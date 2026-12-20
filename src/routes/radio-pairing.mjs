@@ -1,4 +1,4 @@
-import { cleanupRadioListeners } from "../storage/radio-listener-expiry.mjs";
+import { cleanupRadioListeners, listenerCleanupStatements } from "../storage/radio-listener-expiry.mjs";
 import { sha256 } from "../auth.mjs";
 import { ensureChatSessionTable, newChatSession } from "../storage/chat-identity.mjs";
 import { gameNick, ensurePairedNickTables, storePairedNick, pairedNickCookie } from "../storage/radio-paired-nick.mjs";
@@ -117,13 +117,23 @@ export async function handleRadioPairing(request,env,url){
         if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) {
           return Response.json({ paired: false, active: false }, { status: 400, headers: { "Cache-Control": "no-store" } });
         }
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_pairings (token_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+        if(env.RADIO_PAIRING_SCHEMA_READY!=="true") await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_pairings (token_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
         const tokenHash=await sha256(token);
         const pairing = await env.DB.prepare("SELECT client_id FROM radio_plugin_pairings WHERE token_hash = ?").bind(tokenHash).first();
         if (!pairing) return Response.json({ paired: false, active: false }, { headers: { "Cache-Control": "no-store" } });
         const nick=gameNick(body.nick);
         if(nick){await ensurePairedNickTables(env);await storePairedNick(env,tokenHash,nick);}
         const now = Date.now();
+        if(env.RADIO_PLUGIN_STATUS_ATOMIC_READY==="true" && env.RADIO_PAIRING_SCHEMA_READY==="true"){
+          // Preserve cleanup, exact cutoff and the absent-state response. No
+          // caching of pairing identity, nick, presence or current track.
+          const results=await env.DB.batch([
+            ...listenerCleanupStatements(env,now-45000),
+            env.DB.prepare("SELECT EXISTS(SELECT 1 FROM radio_listeners WHERE client_id=? AND last_seen>=?) AS active, s.video_id AS videoId, s.started_at AS startedAt FROM (SELECT 1) AS singleton LEFT JOIN radio_state s ON s.id=1").bind(pairing.client_id,now-45000)
+          ]);
+          const row=results.at(-1).results[0];
+          return Response.json({paired:true,active:Number(row.active)===1,videoId:row.videoId||null,startedAt:row.startedAt||null},{headers:{"Cache-Control":"no-store"}});
+        }
         await cleanupRadioListeners(env, now - 45000);
         const listener = await env.DB.prepare("SELECT client_id FROM radio_listeners WHERE client_id = ? AND last_seen >= ?").bind(pairing.client_id, now - 45000).first();
         const current = await env.DB.prepare("SELECT video_id, started_at FROM radio_state WHERE id = 1").first();
