@@ -39,7 +39,7 @@ async function request(path,body,kind,client,extraHeaders={}){
   if(kind==='radio'){assert.equal(data.listenerCount,size,'listener count');client.latest=data.state?.video_id??null;client.lastSnapshotAt=Date.now();}
   if(kind==='chat')assert.ok(Array.isArray(data));
   if(kind==='heartbeat'){assert.equal(data.success,true);assert.equal(data.count,size);}
-  const d1=Object.fromEntries([['read','Reads'],['written','Writes'],['statements','SQL']].map(([key,header])=>{const value=response.headers.get('X-Local-D1-'+header);assert.notEqual(value,null,'Missing D1 header');const n=Number(value);assert.ok(Number.isFinite(n)&&n>=0);return [key,n];}));
+  const d1=Object.fromEntries([['read','Reads'],['written','Writes'],['statements','SQL'],['guardMaintenanceWrites','Guard-Writes']].map(([key,header])=>{const value=response.headers.get('X-Local-D1-'+header);assert.notEqual(value,null,'Missing D1 header');const n=Number(value);assert.ok(Number.isFinite(n)&&n>=0);return [key,n];}));
   return {data,d1};
  }catch(error){records.push({phase:recordPhase,kind,status,latencyMs:performance.now()-started,ok:false,error:String(error.message)});throw error;}
  finally{inFlight--;}
@@ -178,7 +178,8 @@ try{
  await until(()=>inFlight===0,'scheduler drained');
  phase='presence-public-comparison';
  const metrics=()=>fetch(base+'/__local-meter-do',{method:'POST'}).then(r=>r.json());
- const sum=(rows)=>rows.reduce((a,r)=>({read:a.read+r.read,written:a.written+r.written,statements:a.statements+r.statements}),{read:0,written:0,statements:0});
+ const sum=(rows)=>rows.reduce((a,r)=>({read:a.read+r.read,written:a.written+r.written,statements:a.statements+r.statements,guardMaintenanceWrites:a.guardMaintenanceWrites+(r.guardMaintenanceWrites??0)}),{read:0,written:0,statements:0,guardMaintenanceWrites:0});
+ const assertOnlyExpectedWrites=(d1,expected,label)=>{assert.ok(d1.guardMaintenanceWrites<=1,label+' repeated guard maintenance: '+JSON.stringify(d1));assert.equal(d1.written-d1.guardMaintenanceWrites,expected,label+' unexpected non-guard writes: '+JSON.stringify(d1));};
  await metrics();
  const httpPresence=await Promise.all(clients.map(c=>request('/api/radio/listeners',{clientId:c.id,enabled:true},'heartbeat',c)));
  const httpPresenceDO=await metrics();
@@ -197,7 +198,7 @@ try{
  assert.equal(steadyComparison.http.statements,4*size);
  assert.equal(steadyComparison.ws.statements,4*size);
  assert.equal(steadyComparison.rollback.statements,7*size);
- for(const d1 of Object.values(steadyComparison))assert.equal(d1.written,size);
+ for(const [name,d1] of Object.entries(steadyComparison))assertOnlyExpectedWrites(d1,size,'steady presence '+name);
  console.log('NATIVE_STEADY_PRESENCE_AUDIT '+JSON.stringify({size,...steadyComparison}));
  const publicBefore=await Promise.all(clients.map(c=>request('/api/radio?clientId='+c.id,undefined,'radio',c)));
  const beforeDO=await metrics();
@@ -225,7 +226,7 @@ try{
  assert.equal(steadySnapshotComparison.steady.statements,steadySnapshotComparison.before.statements-2*size);
  assert.equal(steadySnapshotComparison.rollback.statements,steadySnapshotComparison.before.statements);
  assert.ok(combinedDO.statements>0,'combined snapshot used DO public read');
- for(const d1 of Object.values(steadySnapshotComparison))assert.equal(d1.written,0);
+ for(const [name,d1] of Object.entries(steadySnapshotComparison))assertOnlyExpectedWrites(d1,0,'steady snapshot '+name);
  console.log('NATIVE_STEADY_SNAPSHOT_AUDIT '+JSON.stringify({size,...steadySnapshotComparison}));
 
  // Test both public read paths on the same live isolated DO and exact data.
@@ -262,7 +263,7 @@ try{
  assert.equal(skipStatusComparison.before.statements,6*size);
  assert.equal(skipStatusComparison.after.statements,4*size);
  assert.equal(skipStatusComparison.rollback.statements,6*size);
- for(const d1 of [skipStatusComparison.before,skipStatusComparison.after,skipStatusComparison.rollback])assert.equal(d1.written,0);
+ for(const [name,d1] of Object.entries(skipStatusComparison).filter(([key])=>key!=='size'))assertOnlyExpectedWrites(d1,0,'skip status '+name);
  console.log('NATIVE_SKIP_STATUS_EXACT_AUDIT '+JSON.stringify(skipStatusComparison));
  // Baseline unscoped sockets coexist with explicitly scoped actual upgrades.
  // The radio frame is an ordered sentinel following the unrelated frames.

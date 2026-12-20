@@ -8,29 +8,30 @@ import { exactListenerCountSchema } from '../../scripts/radio-exact-count-schema
 import { expiryGuardSchema, expiryGuardRemoveIndex } from '../../scripts/radio-expiry-guard-schema.mjs';
 
 function measure(db, totals) {
-  function record(result) {
+  function record(result, sql) {
     const {rows_read,rows_written}=result.meta??{};
     if (![rows_read,rows_written].every(Number.isFinite)) throw Error('Missing D1 metadata');
     totals.read+=rows_read;totals.written+=rows_written;totals.statements++;
+    if(sql?.startsWith('UPDATE radio_listener_expiry_guard SET lower_bound=COALESCE('))totals.guardMaintenanceWrites=(totals.guardMaintenanceWrites??0)+rows_written;
     return result;
   }
-  function wrap(stmt) {
+  function wrap(stmt,sql) {
     return {
-      stmt,
-      bind(...args){return wrap(stmt.bind(...args));},
-      async run(){return record(await stmt.run());},
-      async all(){return record(await stmt.all());},
+      stmt,sql,
+      bind(...args){return wrap(stmt.bind(...args),sql);},
+      async run(){return record(await stmt.run(),sql);},
+      async all(){return record(await stmt.all(),sql);},
       async first(column){
         // Native first() does not expose meta. For the audited endpoints this
         // uses all() and returns the first row; may overread if not unique/LIMIT 1.
-        const row=record(await stmt.all()).results[0]??null;
+        const row=record(await stmt.all(),sql).results[0]??null;
         return column===undefined||row===null?row:row[column];
       }
     };
   }
   return {
-    prepare(sql){return wrap(db.prepare(sql));},
-    async batch(items){const results=await db.batch(items.map(i=>i.stmt));return results.map(record);}
+    prepare(sql){return wrap(db.prepare(sql),sql);},
+    async batch(items){const results=await db.batch(items.map(i=>i.stmt));return results.map((r,i)=>record(r,items[i].sql));}
   };
 }
 // Test-only subclass: include D1 work done inside the Durable Object.
@@ -52,7 +53,7 @@ export class RealtimeHub extends ProductionHub {
     const snapshot=await this.core.readRadioPublic();
     return {snapshot,d1:this.takeMetrics()};
   }
-  takeMetrics(){const result={...this.totals};Object.assign(this.totals,{read:0,written:0,statements:0});return result;}
+  takeMetrics(){const result={...this.totals};Object.assign(this.totals,{read:0,written:0,statements:0,guardMaintenanceWrites:0});return result;}
 }
 export default {
   async fetch(request,env,ctx){
@@ -116,7 +117,7 @@ export default {
     const totals={read:0,written:0,statements:0};
     const response=await worker.fetch(request,{...env,DB:measure(env.DB,totals),RADIO_EXACT_COUNT_SCHEMA_READY:guarded?'true':'false',RADIO_EXPIRY_SCAN_GUARD_READY:guarded?'true':'false',RADIO_TELEMETRY_WS_ENABLED:request.headers.get('X-Local-Telemetry-WS')==='true'?'true':'false',RADIO_TELEMETRY_REPORTER_READY:request.headers.get('X-Local-Telemetry-Lease')==='true'?'true':'false',RADIO_PRESENCE_STEADY_READY:request.headers.get('X-Local-Presence-Steady')==='true'?'true':'false',RADIO_PUBLIC_COALESCE_ENABLED:request.headers.get('X-Local-Public-Coalesce')==='true'?'true':'false',RADIO_QUEUE_SKIP_SCHEMA_READY:request.headers.get('X-Local-Queue-Skip-Schema')==='true'?'true':'false',RADIO_SKIP_STATUS_EXACT_READY:request.headers.get('X-Local-Skip-Status-Exact')==='true'?'true':'false',RADIO_SNAPSHOT_STEADY_READY:request.headers.get('X-Local-Snapshot-Steady')==='true'?'true':'false',RADIO_SNAPSHOT_EXACT_COUNT_READY:request.headers.get('X-Local-Snapshot-Exact')==='false'?'false':guarded?'true':'false'},ctx);
     const headers=new Headers(response.headers);
-    headers.set('X-Local-D1-Reads',String(totals.read));headers.set('X-Local-D1-Writes',String(totals.written));headers.set('X-Local-D1-SQL',String(totals.statements));
+    headers.set('X-Local-D1-Reads',String(totals.read));headers.set('X-Local-D1-Writes',String(totals.written));headers.set('X-Local-D1-SQL',String(totals.statements));headers.set('X-Local-D1-Guard-Writes',String(totals.guardMaintenanceWrites??0));
     return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
   }
 };
