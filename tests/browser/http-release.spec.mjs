@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 test('release HTTP-only profile preserves active presence and reduces anonymous status polling',async({page})=>{
- test.setTimeout(110000);
+ test.setTimeout(140000);
  const origin='http://127.0.0.1:4173',records=[];
  let active=false,seen=0,sockets=0;
  const live=()=>active&&Date.now()-seen<45000;
@@ -46,5 +46,9 @@ test('release HTTP-only profile preserves active presence and reduces anonymous 
  await page.locator('#radioPowerBtn').evaluate(el=>el.click());
  await expect.poll(()=>active).toBe(false);
  await expect(page.locator('#radioListenerCount')).toHaveText('0');
+ expect(await page.evaluate(()=>({shared:window.OSRS_SHARED_TELEMETRY_ENABLED,idle:window.OSRS_IDLE_HEARTBEAT_ENABLED}))).toEqual({shared:true,idle:true});
+ const idleStart=Date.now();
+ await page.waitForTimeout(17000);
+ expect(records.filter(r=>r.at>=idleStart&&r.path==='/api/radio/listeners')).toHaveLength(0);
  console.log('HTTP_RELEASE_AUDIT '+JSON.stringify({windowSeconds:65,counts,websockets:sockets}));
 });

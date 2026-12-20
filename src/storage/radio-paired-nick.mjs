@@ -1,3 +1,4 @@
+import { missingTable, readWithSchemaFallback } from "./schema-read-fallback.mjs";
 import { cookieValue } from "../auth.mjs";
 const clientPattern=/^[a-zA-Z0-9_-]{12,80}$/;
 export function gameNick(value){
@@ -14,8 +15,11 @@ export async function pairedNick(env,request,clientId){
   const cookie=cookieValue(request,"__Host-mennica_radio_client");
   const id=clientPattern.test(cookie||"")?cookie:String(clientId||"");
   if(!clientPattern.test(id))return {id:"",nick:null};
-  await ensurePairedNickTables(env);
-  const row=await env.DB.prepare("SELECT n.nick FROM radio_plugin_pairings p LEFT JOIN radio_plugin_nicks n ON n.token_hash=p.token_hash WHERE p.client_id=? ORDER BY p.created_at DESC,p.token_hash DESC LIMIT 1").bind(id).first();
+  const row=await readWithSchemaFallback(
+    ()=>env.DB.prepare("SELECT n.nick FROM radio_plugin_pairings p LEFT JOIN radio_plugin_nicks n ON n.token_hash=p.token_hash WHERE p.client_id=? ORDER BY p.created_at DESC,p.token_hash DESC LIMIT 1").bind(id).first(),
+    e=>missingTable(e,["radio_plugin_pairings","radio_plugin_nicks"]),
+    ()=>ensurePairedNickTables(env)
+  );
   return {id,nick:gameNick(row?.nick)};
 }
 export function pairedNickCookie(id){

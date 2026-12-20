@@ -26,6 +26,11 @@ function sessionCookie(token, maxAge=43200) { return `${SESSION_COOKIE}=${encode
 
 async function isDJ(request, env) {
   if (await isAdmin(request, env)) return true;
+  return isDJSession(request, env);
+}
+
+// Internal session lookup; callers must separately check admin if needed.
+async function isDJSession(request, env) {
   const token = cookieValue(request, DJ_SESSION_COOKIE);
   if (!token) return false;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dj_sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)").run();
@@ -33,4 +38,4 @@ async function isDJ(request, env) {
   return !!row;
 }
 
-export { SESSION_COOKIE, DJ_SESSION_COOKIE, toHex, fromHex, hashPassword, sha256, cookieValue, isAdmin, sessionCookie, isDJ };
+export { SESSION_COOKIE, DJ_SESSION_COOKIE, toHex, fromHex, hashPassword, sha256, cookieValue, isAdmin, sessionCookie, isDJ, isDJSession };
