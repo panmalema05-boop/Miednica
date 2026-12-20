@@ -1,0 +1,7 @@
+# HTTP phase 2 (isolated candidate)
+Base: c79f39e8c36233a0ba96e012d96d703c329cfabd. No production config, migration, plugin or realtime activation.
+- Radio GET reads existing wallet, pairing, queue and status schema directly; legacy schema initialization is retained only for identified missing tables/columns and missing singleton. Never cache identity, votes, balances or listener count across users. Mutations retain existing schema setup. Queue and moderation index initialization on cold read is retained; existing table without an optional index is not repaired by pure reads, so assess index availability during deployment preflight.
+- Photo GET uses a joined ordered read (orphan chunks are not public); legacy bootstrap on missing image tables. Wallet GET creates only a missing wallet. Admin status checks the administrator once per request. Guarded status UPDATE writes only on value changes.
+- Browser candidate enables same-browser telemetry sharing and confirmed idle heartbeat suppression; active HTTP presence interval and exact count unchanged. No global reporter or WebSocket.
+- Expected warm radio statement counts 23 to 10 per snapshot in the fixture; photo 17 to 1. These are SQL statement counts, not billed D1 rows. Test matrix compares pinned previous release, sequential fixture only. No hosted or real client results claimed.
+- Rollback: revert candidate commits; no D1 migration or destructive recovery required.

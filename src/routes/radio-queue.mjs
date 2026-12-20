@@ -1,3 +1,5 @@
+import { missingTable, missingColumn, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
+import { readClueWallet } from "../storage/clue-wallet.mjs";
 import { cookieValue, sha256, isDJ } from "../auth.mjs";
 import { pairedNick, pairedNickCookie } from "../storage/radio-paired-nick.mjs";
 export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetchUpstream=fetch){
@@ -18,7 +20,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
     }
     // Mennica Radio: wspolna kolejka YouTube i zsynchronizowany stan utworu
     if (url.pathname === "/api/radio") {
-      await ensureRadioBanTables();
+      if (request.method !== "GET") await ensureRadioBanTables();
       if (request.method === "GET") {
         try {
           const state = await env.DB.prepare(
@@ -27,26 +29,36 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           const walletToken = cookieValue(request, "__Host-clue_wallet");
           let clueSkipBalance = 0, clueStandardSkipBalance = 0, clueHardSkipBalance = 0;
           if (/^[a-f0-9]{64}$/.test(walletToken)) {
-            await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
-        await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
-            const wallet = await env.DB.prepare("SELECT balance, hard_balance FROM clue_skip_balances WHERE token_hash = ?").bind(await sha256(walletToken)).first();
+            const wallet = await readClueWallet(env, await sha256(walletToken));
             clueStandardSkipBalance = Number(wallet?.balance || 0); clueHardSkipBalance = Number(wallet?.hard_balance || 0); clueSkipBalance = clueStandardSkipBalance + clueHardSkipBalance;
           }
           const clientId = String(url.searchParams.get("clientId") || "");
           const identity=await pairedNick(env,request,clientId);
           const responseHeaders={"Cache-Control":"no-store",...(identity.nick?{"Set-Cookie":pairedNickCookie(identity.id)}:{})};
-          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_queue_skip_votes (client_id TEXT NOT NULL, queue_id INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, queue_id))").run();
-          await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_queue_skip_votes_queue ON radio_queue_skip_votes(queue_id)").run();
-          const { results: queue } = await env.DB.prepare(
+          const { results: queue } = await readWithSchemaFallback(
+            ()=>env.DB.prepare(
             "SELECT q.id, q.video_id AS videoId, q.title, q.thumbnail_url AS thumbnailUrl, q.requested_by AS requestedBy, q.created_at AS createdAt, (SELECT COUNT(*) FROM radio_queue_skip_votes v WHERE v.queue_id = q.id) AS skipVoteCount, EXISTS(SELECT 1 FROM radio_queue_skip_votes v WHERE v.queue_id = q.id AND v.client_id = ?) AS skipVotedByMe FROM radio_queue q WHERE q.status = 'queued' AND NOT EXISTS (SELECT 1 FROM radio_banned_tracks b WHERE b.video_id = q.video_id) ORDER BY COALESCE(q.queue_position, q.id) ASC, q.id ASC LIMIT 30"
-          ).bind(clientId).all();
+          ).bind(clientId).all(),
+            e=>missingTable(e,["radio_queue_skip_votes","radio_banned_tracks"])||missingColumn(e,["queue_position"]),
+            async()=>{
+              await ensureRadioBanTables();
+              await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_queue_skip_votes (client_id TEXT NOT NULL, queue_id INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, queue_id))").run();
+              await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_queue_skip_votes_queue ON radio_queue_skip_votes(queue_id)").run();
+            }
+          );
           await env.DB.prepare("DELETE FROM radio_listeners WHERE last_seen < ?").bind(Date.now() - 45000).run();
           const now = Date.now();
           const listeners = await env.DB.prepare("SELECT COUNT(*) AS count FROM radio_listeners WHERE last_seen >= ?").bind(now - 45000).first();
           const listenerCount = Number(listeners?.count || 0);
-          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_listener_status (id INTEGER PRIMARY KEY CHECK(id = 1), has_listeners INTEGER NOT NULL DEFAULT 1)").run();
-          await env.DB.prepare("INSERT OR IGNORE INTO radio_listener_status (id, has_listeners) VALUES (1, 1)").run();
-          const previous = await env.DB.prepare("SELECT has_listeners FROM radio_listener_status WHERE id = 1").first();
+          const readStatus = ()=>env.DB.prepare("SELECT has_listeners FROM radio_listener_status WHERE id = 1").first();
+          let previous;
+          try { previous = await readStatus(); }
+          catch(error) { if(!missingTable(error,["radio_listener_status"])) throw error; }
+          if (!previous) {
+            await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_listener_status (id INTEGER PRIMARY KEY CHECK(id = 1), has_listeners INTEGER NOT NULL DEFAULT 1)").run();
+            await env.DB.prepare("INSERT OR IGNORE INTO radio_listener_status (id, has_listeners) VALUES (1, 1)").run();
+            previous = await readStatus();
+          }
           if (listenerCount === 0 && Number(previous?.has_listeners ?? 1) === 1) {
             await env.DB.batch([
               env.DB.prepare("DELETE FROM radio_queue"),
@@ -55,7 +67,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
             await env.DB.prepare("DELETE FROM radio_skip_votes").run().catch(() => {});
             await env.DB.prepare("DELETE FROM radio_queue_skip_votes").run().catch(() => {});
           }
-          await env.DB.prepare("UPDATE radio_listener_status SET has_listeners = ? WHERE id = 1").bind(listenerCount > 0 ? 1 : 0).run();
+          await env.DB.prepare("UPDATE radio_listener_status SET has_listeners = ? WHERE id = 1 AND has_listeners IS NOT ?").bind(listenerCount > 0 ? 1 : 0, listenerCount > 0 ? 1 : 0).run();
           if (listenerCount === 0 && Number(previous?.has_listeners ?? 1) === 1) {
             return Response.json({ state: null, queue: [], listenerCount: 0, skipVoteCount: 0, skipVotedByMe: false, clueSkipBalance, clueStandardSkipBalance, clueHardSkipBalance, ...(identity.nick?{pairedNick:identity.nick}:{}), serverNow: now }, {
               headers: responseHeaders

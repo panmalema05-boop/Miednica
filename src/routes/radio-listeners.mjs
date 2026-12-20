@@ -82,7 +82,7 @@ export async function handleRadioListeners(request,env,url){
           await env.DB.prepare("DELETE FROM radio_skip_votes").run().catch(() => {});
           await env.DB.prepare("DELETE FROM radio_queue_skip_votes").run().catch(() => {});
         }
-        await env.DB.prepare("UPDATE radio_listener_status SET has_listeners = ? WHERE id = 1").bind(count > 0 ? 1 : 0).run();
+        await env.DB.prepare("UPDATE radio_listener_status SET has_listeners = ? WHERE id = 1 AND has_listeners IS NOT ?").bind(count > 0 ? 1 : 0, count > 0 ? 1 : 0).run();
         return Response.json({ success: true, count }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Nie udało się zaktualizować licznika słuchaczy: " + err.message }, { status: 500 });

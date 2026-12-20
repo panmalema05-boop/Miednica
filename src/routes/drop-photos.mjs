@@ -1,3 +1,4 @@
+import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import { sha256, isAdmin } from "../auth.mjs";
 import { ensureClanAchievementTables } from "../storage/achievements.mjs";
 export async function handleDropPhotos(request,env,url){
@@ -129,14 +130,13 @@ export async function handleDropPhotos(request,env,url){
 
     if (url.pathname === "/api/clan/drops/image" && request.method === "GET") {
       try {
-        await ensureClanAchievementTables(env);
         const photoId = Number(url.searchParams.get("id"));
         if (!Number.isSafeInteger(photoId) || photoId <= 0) return new Response("Not found.", { status: 404 });
-        const photo = await env.DB.prepare("SELECT id FROM clan_drop_photos WHERE id = ?").bind(photoId).first();
-        if (!photo) return new Response("Not found.", { status: 404 });
-        const chunks = await env.DB.prepare(
-          "SELECT chunk_data FROM clan_drop_photo_chunks WHERE photo_id = ? ORDER BY chunk_index ASC"
-        ).bind(photoId).all();
+        const chunks = await readWithSchemaFallback(
+          ()=>env.DB.prepare("SELECT c.chunk_data FROM clan_drop_photo_chunks c JOIN clan_drop_photos p ON p.id = c.photo_id WHERE p.id = ? ORDER BY c.chunk_index ASC").bind(photoId).all(),
+          e=>missingTable(e,["clan_drop_photos","clan_drop_photo_chunks"]),
+          ()=>ensureClanAchievementTables(env)
+        );
         if (!chunks.results?.length) return new Response("Not found.", { status: 404 });
         const byteParts = chunks.results.map(row => new Uint8Array(row.chunk_data));
         const totalLength = byteParts.reduce((total, part) => total + part.length, 0);

@@ -1,7 +1,7 @@
 name: HTTP-only release verification
 on:
   push:
-    branches: [release/http-request-reduction]
+    branches: [release/http-request-reduction, optimization/http-phase2]
   pull_request:
     branches: [main]
 permissions:
@@ -11,11 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: node tests/static-checks.mjs
       - run: node --test tests/*.test.mjs
+      - name: Compare warm SQL with previous release
+        run: |
+          git worktree add --detach /tmp/mennica-phase2-base c79f39e8c36233a0ba96e012d96d703c329cfabd
+          PHASE2_BASELINE=/tmp/mennica-phase2-base node --test tests/http-phase2.test.mjs
       - run: node scripts/build-frontend.mjs dist/public
   browser:
     runs-on: ubuntu-latest

@@ -1,16 +1,18 @@
+import { readClueWallet } from "../storage/clue-wallet.mjs";
 import { cookieValue, toHex, sha256 } from "../auth.mjs";
 export async function handleClueWallet(request,env,url,ensureRadioBanTables){
     // Clue chest wallet: browser-bound balance, capped at three skips.
     if (url.pathname === "/api/clue/balance" && request.method === "GET") {
       try {
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
-        await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
         let token = cookieValue(request, "__Host-clue_wallet");
         const fresh = !/^[a-f0-9]{64}$/.test(token);
         if (fresh) token = toHex(crypto.getRandomValues(new Uint8Array(32)));
         const tokenHash = await sha256(token);
-        await env.DB.prepare("INSERT OR IGNORE INTO clue_skip_balances (token_hash, balance, updated_at) VALUES (?, 0, ?)").bind(tokenHash, Date.now()).run();
-        const row = await env.DB.prepare("SELECT balance, hard_balance FROM clue_skip_balances WHERE token_hash = ?").bind(tokenHash).first();
+        let row = await readClueWallet(env, tokenHash);
+        if (!row) {
+          await env.DB.prepare("INSERT OR IGNORE INTO clue_skip_balances (token_hash, balance, updated_at) VALUES (?, 0, ?)").bind(tokenHash, Date.now()).run();
+          row = await readClueWallet(env, tokenHash);
+        }
         const headers = { "Cache-Control": "no-store" };
         if (fresh) headers["Set-Cookie"] = "__Host-clue_wallet=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=31536000";
         return Response.json({ balance: Number(row?.balance || 0), hardBalance: Number(row?.hard_balance || 0) }, { headers });
