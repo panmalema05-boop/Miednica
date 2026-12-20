@@ -1,0 +1,29 @@
+name: Realtime production candidate dry run
+on:
+  push:
+    branches: [release/realtime-phase3]
+    paths:
+      - 'wrangler.realtime-*.candidate.jsonc'
+      - 'tests/realtime-release-candidate.test.mjs'
+      - '.github/workflows/realtime-candidate-dry-run.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dry-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [a0, a1]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/realtime-release-config.test.mjs tests/realtime-release-candidate.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4
+      - name: Validate Worker bundle only (no Cloudflare credentials or upload)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --dry-run --config wrangler.realtime-${{ matrix.profile }}.candidate.jsonc --outdir /tmp/mennica-dry-run
