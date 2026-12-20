@@ -28,8 +28,8 @@ jobs:
           npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --command "CREATE TABLE radio_plugin_track_progress(id INTEGER PRIMARY KEY CHECK(id=1),video_id TEXT NOT NULL,started_at INTEGER NOT NULL,duration REAL NOT NULL,current_time REAL NOT NULL,playing INTEGER NOT NULL,updated_at INTEGER NOT NULL); INSERT INTO radio_plugin_track_progress VALUES(1,'abcdefghijk',123,300,42,1,1000);"
           npx wrangler d1 migrations apply DB --local --config "$cfg" --persist-to "$state"
           npx wrangler d1 migrations apply DB --local --config "$cfg" --persist-to "$state"
-          npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --json --command "SELECT video_id,current_time,reporter_id FROM radio_plugin_track_progress WHERE id=1;" > "$state/parity.json"
-          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; assert.deepEqual(JSON.parse(fs.readFileSync(process.argv[1]))[0].results[0],{video_id:"abcdefghijk",current_time:42,reporter_id:null}); console.log("A3B_D1_ADDITIVE_MIGRATION_OK");' "$state/parity.json"
+          npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --json --command "SELECT p.video_id,p.current_time AS progress_seconds,p.reporter_id FROM radio_plugin_track_progress p WHERE p.id=1;" > "$state/parity.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; assert.deepEqual(JSON.parse(fs.readFileSync(process.argv[1]))[0].results[0],{video_id:"abcdefghijk",progress_seconds:42,reporter_id:null}); console.log("A3B_D1_ADDITIVE_MIGRATION_OK");' "$state/parity.json"
       - name: Validate A3b build without upload
         env:
           WRANGLER_SEND_METRICS: 'false'
