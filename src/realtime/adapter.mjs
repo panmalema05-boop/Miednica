@@ -1,0 +1,71 @@
+import { createInvalidation, createTelemetryLease } from "./protocol.mjs";
+
+function hub(env) {
+  const binding = env?.REALTIME_HUB;
+  return binding ? binding.get(binding.idFromName("public-v1")) : null;
+}
+
+// Public read-only upgrade. Future route must also enforce site access policy
+// and connection rate limits. Origin checks are not authentication.
+export async function connectRealtime(request, env) {
+  if (request.method !== "GET") return new Response("Method not allowed", {status:405});
+  if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+    return new Response("WebSocket required", {status:426});
+  }
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) {
+    return new Response("Forbidden", {status:403});
+  }
+  try {
+    // Optional Cloudflare rate-limit binding; mandatory when publicly enabled.
+    // Use the edge-provided client IP, never a caller-supplied forwarding header.
+    const limiter = env?.REALTIME_CONNECT_LIMITER;
+    if (env?.REALTIME_ENABLED === "true" || limiter) {
+      const ip = request.headers.get("CF-Connecting-IP");
+      if (!limiter || !ip) return new Response("Unavailable", {status:503});
+      const result = await limiter.limit({key:ip});
+      if (!result.success) return new Response("Too many connections", {
+        status:429, headers:{"Retry-After":"60","Cache-Control":"no-store"}
+      });
+    }
+    const target = hub(env);
+    if (!target) return new Response("Unavailable", {status:503});
+    const internalUrl=new URL("https://realtime.internal/connect");
+    if(env.REALTIME_RADIO_SCOPE_ENABLED==="true"&&url.searchParams.get("scope")==="radio")internalUrl.searchParams.set("scope","radio");
+    return await target.fetch(new Request(internalUrl, {
+      headers: {"Upgrade":"websocket"}
+    }));
+  } catch {
+    return new Response("Unavailable", {status:503});
+  }
+}
+
+// Call only after a successful authoritative write. Never await from the
+// critical write path; the caller must register this promise with waitUntil.
+export async function notifyRealtime(env, topic) {
+  try {
+    createInvalidation(topic);
+    const target = hub(env);
+    if (!target) return false;
+    await target.publish(topic);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function notifyTelemetryLease(env,videoId,startedAt,expiresAt) {
+  try {
+    createTelemetryLease(videoId,startedAt,expiresAt);
+    const target=hub(env);
+    if(!target)return false;
+    await target.publishTelemetryLease(videoId,startedAt,expiresAt);
+    return true;
+  }catch{return false;}
+}
+
+export async function coalesceRadioPublic(env){
+  if(env?.RADIO_PUBLIC_COALESCE_ENABLED!=="true"||env?.RADIO_SKIP_SCHEMA_READY!=="true"||env?.REALTIME_ENABLED!=="true")return null;
+  try{const target=hub(env);return target?await target.readRadioPublic():null;}catch{return null;}
+}
+

@@ -26,6 +26,7 @@ import { handleDiscordCalendar } from "./src/routes/discord-calendar.mjs";
 import { handleClanCoffer } from "./src/routes/clan-coffer.mjs";
 import { handleDiscordFeed } from "./src/routes/discord-feed.mjs";
 import { handleChat } from "./src/routes/chat.mjs";
+import { connectRealtime } from "./src/realtime/adapter.mjs";
 import { handleWom } from "./src/routes/wom.mjs";
 import { isDJ } from "./src/auth.mjs";
 // CLOUDFLARE WORKER — backend API i serwowanie assetów.
@@ -35,8 +36,12 @@ import { isDJ } from "./src/auth.mjs";
 
 // --- Bezpieczne logowanie administratora: haslo w D1, sesja w ciasteczku HttpOnly ---
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Disabled by default. Explicit activation requires connection policy review.
+    if (url.pathname === "/api/realtime" && env.REALTIME_ENABLED === "true") {
+      return connectRealtime(request, env);
+    }
     const rosterResponse = await handleClanRoster(request,env,url);
     if (rosterResponse) return rosterResponse;
     const bossResponse = await handleBoss(request,env,url);
@@ -63,7 +68,7 @@ export default {
     const headerAnnouncementsResponse = await handleHeaderAnnouncements(request,env,url);
     if (headerAnnouncementsResponse) return headerAnnouncementsResponse;
 
-    const chatResponse = await handleChat(request,env,url);
+    const chatResponse = await handleChat(request,env,url,ctx);
     if (chatResponse) return chatResponse;
 
     const weeklyResetResponse = await handleWeeklyReset(request,env,url);
@@ -78,7 +83,7 @@ export default {
     const radioAdminStatusResponse = await handleRadioAdminStatus(request,env,url);
     if (radioAdminStatusResponse) return radioAdminStatusResponse;
 
-    const radioListenersResponse = await handleRadioListeners(request,env,url);
+    const radioListenersResponse = await handleRadioListeners(request,env,url,ctx);
     if (radioListenersResponse) return radioListenersResponse;
 
     const radioEventsResponse = await handleRadioEvents(request,env,url);
@@ -94,7 +99,7 @@ export default {
     const discordFeedResponse = await handleDiscordFeed(request,env,url);
     if (discordFeedResponse) return discordFeedResponse;
 
-    const radioTelemetryResponse = await handleRadioTelemetry(request,env,url);
+    const radioTelemetryResponse = await handleRadioTelemetry(request,env,url,ctx);
     if (radioTelemetryResponse) return radioTelemetryResponse;
 
     const partyFinderResponse = await handlePartyFinder(request,env,url);
@@ -102,19 +107,19 @@ export default {
     const radioPairingResponse = await handleRadioPairing(request,env,url);
     if (radioPairingResponse) return radioPairingResponse;
 
-    const radioSkipResponse = await handleRadioSkip(request,env,url,ensureRadioBanTables);
+    const radioSkipResponse = await handleRadioSkip(request,env,url,ensureRadioBanTables,ctx);
     if (radioSkipResponse) return radioSkipResponse;
 
-    const queueSkipResponse = await handleQueueSkip(request,env,url);
+    const queueSkipResponse = await handleQueueSkip(request,env,url,ctx);
     if (queueSkipResponse) return queueSkipResponse;
 
-    const clueWalletResponse = await handleClueWallet(request,env,url,ensureRadioBanTables);
+    const clueWalletResponse = await handleClueWallet(request,env,url,ensureRadioBanTables,ctx);
     if (clueWalletResponse) return clueWalletResponse;
 
-    const radioQueueResponse = await handleRadioQueue(request,env,url,ensureRadioBanTables);
+    const radioQueueResponse = await handleRadioQueue(request,env,url,ensureRadioBanTables,undefined,ctx);
     if (radioQueueResponse) return radioQueueResponse;
 
-    const radioModerationResponse = await handleRadioModeration(request,env,url,ensureRadioBanTables);
+    const radioModerationResponse = await handleRadioModeration(request,env,url,ensureRadioBanTables,ctx);
     if (radioModerationResponse) return radioModerationResponse;
 
     const gePricesResponse = await handleGePrices(request,url);

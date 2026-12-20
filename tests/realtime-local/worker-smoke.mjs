@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import WebSocket from 'ws';
+const base='http://127.0.0.1:8801';
+const clients=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const id='fixture-client-123', second='fixture-client-456';
+const admin={Cookie:'__Host-admin_session=fixture-admin-token'};
+const wallet={Cookie:'__Host-clue_wallet='+'a'.repeat(64)};
+const token='t'.repeat(48),code='c'.repeat(48);
+const hash=async x=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))).toString('hex');
+async function rawRequest(path,body,status=200,headers={}){
+ const response=await fetch(base+path,body===undefined?{headers}:{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+ const text=await response.text();
+ assert.equal(response.status,status,path+': '+text);
+ return {body:JSON.parse(text),headers:response.headers};
+}
+async function request(...args){return (await rawRequest(...args)).body;}
+function connect(origin=base){
+ return new Promise((resolve,reject)=>{
+  const ws=new WebSocket('ws://127.0.0.1:8801/api/realtime',{origin,handshakeTimeout:5000});
+  clients.push(ws);
+  const messages=[];ws.on('message',data=>messages.push(JSON.parse(data.toString())));
+  ws.once('open',()=>resolve({ws,messages}));ws.once('error',reject);
+ });
+}
+async function expectTopic(client,topic){
+ const end=Date.now()+5000;
+ while(!client.messages.length&&Date.now()<end)await sleep(25);
+ assert.deepEqual(client.messages.shift(),{version:1,type:'invalidate',topic});
+}
+const getRadio=(client=id,headers={})=>request('/api/radio?clientId='+client,undefined,200,headers);
+const both=(a,b,topic='radio')=>Promise.all([expectTopic(a,topic),expectTopic(b,topic)]);
+async function quiet(a,b){await sleep(350);assert.deepEqual(a.messages,[]);assert.deepEqual(b.messages,[]);}
+try{
+ const page=await fetch(base+'/');assert.equal(page.status,200);
+ const html=await page.text();assert.ok(html.includes('OSRS_REALTIME_RADIO_ENABLED=true'));
+ assert.equal((await fetch(base+'/js/realtime-client.js')).status,200);
+ assert.equal((await fetch(base+'/api/realtime')).status,426);
+ assert.ok([404,405].includes((await fetch(base+'/__test/publish?topic=radio',{method:'POST'})).status));
+ await assert.rejects(connect('http://foreign.test'),/403/);
+ const [a,b]=await Promise.all([connect(),connect()]);
+ assert.deepEqual(await request('/api/radio/listeners',{clientId:id,enabled:true}),{success:true,count:1});
+ await Promise.all([expectTopic(a,'radio'),expectTopic(b,'radio')]);
+ assert.deepEqual(await request('/api/radio/listeners',{clientId:second,enabled:true}),{success:true,count:2});await both(a,b);
+ const started=await request('/api/radio/plugin/pair/start',{code,tokenHash:await hash(token),nick:'FixtureNick'});
+ assert.equal(started.success,true);assert.ok(started.expiresAt>Date.now());
+ assert.deepEqual(await request('/api/radio/plugin/pair/status?codeHash='+await hash(code)),{confirmed:false});
+ await request('/api/radio/plugin/pair/confirm',{code,clientId:id},403,{Origin:'http://foreign.test'});
+ const confirmed=await rawRequest('/api/radio/plugin/pair/confirm',{code,clientId:id},200,{Origin:base});
+ assert.deepEqual(confirmed.body,{success:true});
+ const pairedCookies=confirmed.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ');
+ assert.match(pairedCookies,/__Host-mennica_chat_session=[a-f0-9]{64}/);
+ assert.deepEqual(await request('/api/radio/plugin/pair/status?codeHash='+await hash(code)),{confirmed:true});
+ assert.deepEqual(await request('/api/radio/plugin/status',{token}),{paired:true,active:true,videoId:'abcdefghijk',startedAt:123});
+ const own=await getRadio(id,{Cookie:pairedCookies+'; '+wallet.Cookie});
+ const anonymous=await getRadio(second);
+ assert.equal(own.pairedNick,'FixtureNick');assert.equal(own.clueSkipBalance,3);assert.equal(own.clueStandardSkipBalance,2);assert.equal(own.clueHardSkipBalance,1);
+ assert.equal(anonymous.pairedNick,undefined);assert.equal(anonymous.clueSkipBalance,0);
+ const privateChat=await rawRequest('/api/chat',undefined,200,{Cookie:pairedCookies});
+ assert.equal(privateChat.headers.get('X-Mennica-Chat-Nick'),'FixtureNick');
+ assert.equal((await rawRequest('/api/chat')).headers.get('X-Mennica-Chat-Nick'),null);
+ await quiet(a,b);
+ assert.deepEqual(await request('/api/chat',{content:'Paired fixture message',asAdmin:false,expectedNick:'FixtureNick'},200,{Cookie:pairedCookies}),{success:true});await both(a,b,'chat');
+ assert.ok((await request('/api/chat')).some(x=>x.username==='FixtureNick'&&x.content==='Paired fixture message'));
+ const progress={videoId:'abcdefghijk',startedAt:123,duration:180,currentTime:20,playing:true};
+ await request('/api/radio/plugin/track-progress',progress,403,{Origin:'http://foreign.test'});
+ assert.deepEqual(await request('/api/radio/plugin/track-progress',progress,200,{Origin:base}),{success:true});
+ const track=await request('/api/radio/plugin/current-track');
+ assert.equal(track.videoId,progress.videoId);assert.equal(track.startedAt,123);assert.equal(track.duration,180);assert.equal(track.currentTime,20);assert.equal(track.playing,true);assert.equal(track.title,'Fixture A');
+ await quiet(a,b);
+ const initial=await getRadio();assert.equal(initial.state.video_id,'abcdefghijk');assert.equal(initial.state.started_at,123);assert.equal(initial.listenerCount,2);
+ assert.deepEqual(initial.queue.map(x=>x.id),[2,3,4,5,6]);
+ await request('/api/radio/reorder',{before:[2,3,4,5,6],order:[4,2,3,5,6]},403);
+ await request('/api/radio/reorder',{before:[2,3,4,5,6],order:[4,2,3,5,6]},200,admin);await both(a,b);
+ assert.deepEqual((await getRadio()).queue.map(x=>x.id),[4,2,3,5,6]);
+ await request('/api/radio/reorder',{before:[2,3,4,5,6],order:[3,2,4,5,6]},409,admin);await quiet(a,b);
+ const queueVote=await request('/api/radio/queue-skip',{clientId:id,queueId:4});await both(a,b);
+ assert.deepEqual(queueVote,{success:true,votes:1,listeners:2,removed:false});
+ assert.equal((await getRadio(id)).queue[0].skipVotedByMe,1);
+ assert.equal((await getRadio(second)).queue[0].skipVotedByMe,0);
+ assert.deepEqual(await request('/api/radio/queue-skip',{clientId:second,queueId:4}),{success:true,votes:2,listeners:2,removed:true});await both(a,b);
+ await request('/api/radio/admin',{action:'ban-track',videoId:'55555555555'},401);await quiet(a,b);
+ assert.deepEqual(await request('/api/radio/admin',{action:'ban-track',videoId:'55555555555'},200,admin),{success:true,banned:true,removedFromQueue:true});await both(a,b);
+ assert.ok((await request('/api/radio/bans',undefined,200,admin)).banned.some(x=>x.videoId==='55555555555'));
+ assert.deepEqual(await request('/api/radio/admin',{action:'unban-track',videoId:'55555555555'},200,admin),{success:true,unbanned:true});await both(a,b);
+ assert.deepEqual(await request('/api/clue/use',{action:'remove',queueId:6},200,wallet),{success:true,balance:1,hardBalance:1});await both(a,b);
+ assert.deepEqual(await request('/api/clue/balance',undefined,200,wallet),{balance:1,hardBalance:1});
+ assert.equal((await getRadio(second)).clueSkipBalance,0);
+ await request('/api/clue/use',{action:'remove',queueId:6},409,wallet);await quiet(a,b);
+ assert.deepEqual(await request('/api/clue/balance',undefined,200,wallet),{balance:1,hardBalance:1});
+ assert.deepEqual((await getRadio()).queue.map(x=>x.videoId),['lmnopqrstuv','12345678901']);
+ assert.deepEqual(await request('/api/radio/advance',{videoId:'abcdefghijk',startedAt:124},409),{success:false,stale:true});
+ await sleep(350);assert.deepEqual(a.messages,[]);assert.deepEqual(b.messages,[]);
+ const vote={videoId:'abcdefghijk',startedAt:123};
+ const duplicates=await Promise.all([request('/api/radio/skip',{...vote,clientId:id}),request('/api/radio/plugin/skip',{...vote,token})]);
+ for(const result of duplicates)assert.deepEqual(result,{success:true,votes:1,listeners:2,skipped:false});
+ await both(a,b);await both(a,b);
+ assert.deepEqual(await request('/api/radio/plugin/skip-status',{...vote,token}),{active:true,votes:1,listeners:2,voted:true});
+ assert.equal((await getRadio(id)).skipVotedByMe,true);assert.equal((await getRadio(second)).skipVotedByMe,false);
+ assert.deepEqual(await request('/api/radio/skip',{...vote,clientId:second}),{success:true,votes:2,listeners:2,skipped:true});await both(a,b);
+ assert.deepEqual(await request('/api/radio/plugin/skip-status',{...vote,token}),{active:true,votes:0,listeners:0,voted:false,trackChanged:true});
+ assert.deepEqual(await request('/api/radio/plugin/track-progress',progress,409,{Origin:base}),{success:false,stale:true});
+ assert.deepEqual(await request('/api/radio/plugin/pair/revoke',{token}),{success:true});
+ assert.deepEqual(await request('/api/radio/plugin/status',{token}),{paired:false,active:false});
+ assert.equal((await rawRequest('/api/chat',undefined,200,{Cookie:pairedCookies})).headers.get('X-Mennica-Chat-Nick'),null);
+ await request('/api/chat',{content:'revoked',asAdmin:false},401,{Cookie:pairedCookies});await quiet(a,b);
+ const state=await getRadio();assert.equal(state.state.video_id,'lmnopqrstuv');
+ assert.deepEqual(state.queue.map(x=>x.videoId),['12345678901']);
+ b.ws.terminate();
+ assert.deepEqual(await request('/api/radio/advance',{videoId:state.state.video_id,startedAt:state.state.started_at}),{success:true});
+ await expectTopic(a,'radio');
+ const recovered=await connect();
+ const latest=await getRadio();assert.equal(latest.state.video_id,'12345678901');assert.deepEqual(latest.queue,[]);
+ assert.deepEqual(await request('/api/radio/listeners',{clientId:second,enabled:false}),{success:true,count:1});await both(a,recovered);
+ assert.deepEqual(await request('/api/radio/listeners',{clientId:id,enabled:false}),{success:true,count:0});
+ await Promise.all([expectTopic(a,'radio'),expectTopic(recovered,'radio')]);
+ const ended=await getRadio();assert.equal(ended.state?.video_id??null,null);assert.equal(ended.listenerCount,0);
+ const plugin=await request('/api/radio/plugin/events?after=0');assert.equal(typeof plugin.cursor,'number');assert.ok(plugin.events.some(x=>x.message==='Imprezka dobiegla konca... :('));
+ const cursor=await request('/api/radio/plugin/events?after='+plugin.cursor);assert.deepEqual(cursor,{events:[],cursor:plugin.cursor});
+ const denied=await request('/api/chat',{content:'denied'},401);assert.equal(typeof denied.error,'string');
+ await sleep(350);assert.deepEqual(a.messages,[]);assert.deepEqual(recovered.messages,[]);
+ assert.deepEqual(await request('/api/chat',{content:'Synthetic realtime message',asAdmin:true},200,{Cookie:'__Host-admin_session=fixture-admin-token'}),{success:true});
+ await Promise.all([expectTopic(a,'chat'),expectTopic(recovered,'chat')]);
+ const chat=await request('/api/chat');assert.ok(chat.some(m=>m.content==='Synthetic realtime message'));
+ console.log('REALTIME_FULL_WORKER_AUDIT '+JSON.stringify({realWorker:true,localD1:true,schemaProfile:process.env.SCHEMA_PROFILE||'legacy',advance:true,pairing:true,revocation:true,privateStateIsolation:true,concurrentDuplicateVote:true,unanimousSkip:true,queueVote:true,reorder:true,moderation:true,walletSpend:true,telemetry:true,staleRejected:true,multipleSockets:true,reconnectSnapshot:true,listenerCleanup:true,pluginEventsContract:true,chatMutation:true,unauthorizedChatRejected:true,foreignOriginRejected:true,testEndpointAbsent:true}));
+}finally{for(const ws of clients)ws.terminate();}

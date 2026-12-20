@@ -1,8 +1,14 @@
 import { missingTable, missingColumn, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import { readClueWallet } from "../storage/clue-wallet.mjs";
+import { cleanupRadioListeners, listenerCleanupStatements } from "../storage/radio-listener-expiry.mjs";
+import { notifyRealtime, coalesceRadioPublic } from "../realtime/adapter.mjs";
 import { cookieValue, sha256, isDJ } from "../auth.mjs";
 import { pairedNick, pairedNickCookie } from "../storage/radio-paired-nick.mjs";
-export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetchUpstream=fetch){
+export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetchUpstream=fetch,ctx){
+    function publishRadio(){
+      if(!ctx||env.REALTIME_ENABLED!=="true"||!env.REALTIME_HUB||typeof ctx.waitUntil!=="function")return;
+      try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
+    }
     if (url.pathname === "/api/radio/reorder" && request.method === "POST") {
       if (!(await isDJ(request, env))) return Response.json({error:"Dostęp tylko dla administratora lub DJ."},{status:403});
       await ensureRadioBanTables();
@@ -15,6 +21,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
         const sql = "UPDATE radio_queue SET queue_position = (SELECT MIN(COALESCE(queue_position,id)) FROM radio_queue WHERE status='queued') - "+order.length+" + CASE id "+cases+" END WHERE status='queued' AND id IN ("+order.join(",")+") AND (SELECT group_concat(id, ',') FROM ("+visible+")) = ?";
         const result = await env.DB.prepare(sql).bind(before.join(",")).run();
         if (Number(result.meta?.changes || 0) !== order.length) return Response.json({error:"Kolejka zmieniła się. Spróbuj ponownie."},{status:409});
+        publishRadio();
         return Response.json({success:true},{headers:{"Cache-Control":"no-store"}});
       } catch (error) { return Response.json({error:"Nie udało się zmienić kolejności."},{status:500}); }
     }
@@ -23,7 +30,8 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
       if (request.method !== "GET") await ensureRadioBanTables();
       if (request.method === "GET") {
         try {
-          const state = await env.DB.prepare(
+          const publicSnapshot=await coalesceRadioPublic(env);
+          const state = publicSnapshot?publicSnapshot.state:await env.DB.prepare(
             "SELECT s.current_queue_id, s.video_id, s.started_at, q.title, q.thumbnail_url, q.requested_by FROM radio_state s LEFT JOIN radio_queue q ON q.id = s.current_queue_id WHERE s.id = 1"
           ).first();
           const walletToken = cookieValue(request, "__Host-clue_wallet");
@@ -35,7 +43,14 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           const clientId = String(url.searchParams.get("clientId") || "");
           const identity=await pairedNick(env,request,clientId);
           const responseHeaders={"Cache-Control":"no-store",...(identity.nick?{"Set-Cookie":pairedNickCookie(identity.id)}:{})};
-          const { results: queue } = await readWithSchemaFallback(
+          let queue;
+          if(publicSnapshot){
+            const ids=publicSnapshot.queue.map(q=>q.id);
+            const own=ids.length?await env.DB.prepare("SELECT queue_id FROM radio_queue_skip_votes WHERE client_id = ? AND queue_id IN ("+ids.map(()=>"?").join(",")+")").bind(clientId,...ids).all():{results:[]};
+            const ownIds=new Set(own.results.map(row=>row.queue_id));
+            queue=publicSnapshot.queue.map(q=>({...q,skipVotedByMe:ownIds.has(q.id)?1:0}));
+          }else{
+          const { results } = await readWithSchemaFallback(
             ()=>env.DB.prepare(
             "SELECT q.id, q.video_id AS videoId, q.title, q.thumbnail_url AS thumbnailUrl, q.requested_by AS requestedBy, q.created_at AS createdAt, (SELECT COUNT(*) FROM radio_queue_skip_votes v WHERE v.queue_id = q.id) AS skipVoteCount, EXISTS(SELECT 1 FROM radio_queue_skip_votes v WHERE v.queue_id = q.id AND v.client_id = ?) AS skipVotedByMe FROM radio_queue q WHERE q.status = 'queued' AND NOT EXISTS (SELECT 1 FROM radio_banned_tracks b WHERE b.video_id = q.video_id) ORDER BY COALESCE(q.queue_position, q.id) ASC, q.id ASC LIMIT 30"
           ).bind(clientId).all(),
@@ -46,36 +61,62 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
               await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_queue_skip_votes_queue ON radio_queue_skip_votes(queue_id)").run();
             }
           );
-          await env.DB.prepare("DELETE FROM radio_listeners WHERE last_seen < ?").bind(Date.now() - 45000).run();
-          const now = Date.now();
-          const listeners = await env.DB.prepare("SELECT COUNT(*) AS count FROM radio_listeners WHERE last_seen >= ?").bind(now - 45000).first();
-          const listenerCount = Number(listeners?.count || 0);
-          const readStatus = ()=>env.DB.prepare("SELECT has_listeners FROM radio_listener_status WHERE id = 1").first();
-          let previous;
-          try { previous = await readStatus(); }
-          catch(error) { if(!missingTable(error,["radio_listener_status"])) throw error; }
-          if (!previous) {
-            await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_listener_status (id INTEGER PRIMARY KEY CHECK(id = 1), has_listeners INTEGER NOT NULL DEFAULT 1)").run();
-            await env.DB.prepare("INSERT OR IGNORE INTO radio_listener_status (id, has_listeners) VALUES (1, 1)").run();
-            previous = await readStatus();
+          queue=results;
           }
-          if (listenerCount === 0 && Number(previous?.has_listeners ?? 1) === 1) {
-            await env.DB.batch([
-              env.DB.prepare("DELETE FROM radio_queue"),
-              env.DB.prepare("UPDATE radio_state SET current_queue_id = NULL, video_id = NULL, started_at = NULL, updated_at = ? WHERE id = 1").bind(now)
+          let now, listeners;
+          const steadySnapshot = env.RADIO_SNAPSHOT_STEADY_READY === "true" &&
+            env.RADIO_HEARTBEAT_SCHEMA_READY === "true" &&
+            env.RADIO_SNAPSHOT_EXACT_COUNT_READY === "true" &&
+            env.RADIO_EXACT_COUNT_SCHEMA_READY === "true";
+          if (env.RADIO_SNAPSHOT_EXACT_COUNT_READY === "true" && env.RADIO_EXACT_COUNT_SCHEMA_READY === "true") {
+            now = Date.now();
+            const results = await env.DB.batch([
+              ...listenerCleanupStatements(env, now - 45000),
+              env.DB.prepare(steadySnapshot
+                ? "SELECT count, (SELECT has_listeners FROM radio_listener_status WHERE id=1) AS has_listeners FROM radio_listener_exact_count WHERE id=1"
+                : "SELECT count FROM radio_listener_exact_count WHERE id = 1")
             ]);
-            await env.DB.prepare("DELETE FROM radio_skip_votes").run().catch(() => {});
-            await env.DB.prepare("DELETE FROM radio_queue_skip_votes").run().catch(() => {});
+            listeners = results.at(-1).results[0];
+            if (!Number.isSafeInteger(listeners?.count) || listeners.count < 0) throw new Error("Exact listener count schema not initialized");
+          } else {
+            await cleanupRadioListeners(env, Date.now() - 45000);
+            now = Date.now();
+            listeners = await env.DB.prepare("SELECT COUNT(*) AS count FROM radio_listeners WHERE last_seen >= ?").bind(now - 45000).first();
           }
-          await env.DB.prepare("UPDATE radio_listener_status SET has_listeners = ? WHERE id = 1 AND has_listeners IS NOT ?").bind(listenerCount > 0 ? 1 : 0, listenerCount > 0 ? 1 : 0).run();
-          if (listenerCount === 0 && Number(previous?.has_listeners ?? 1) === 1) {
-            return Response.json({ state: null, queue: [], listenerCount: 0, skipVoteCount: 0, skipVotedByMe: false, clueSkipBalance, clueStandardSkipBalance, clueHardSkipBalance, ...(identity.nick?{pairedNick:identity.nick}:{}), serverNow: now }, {
-              headers: responseHeaders
-            });
+          const listenerCount = Number(listeners?.count || 0);
+          // The exact count and party status were already consistent in the
+          // same atomic cleanup/read transaction. Only stable nonempty state
+          // may bypass the otherwise redundant read and no-op UPDATE.
+          if (!(steadySnapshot && listenerCount > 0 && listeners.has_listeners === 1)) {
+            const readStatus = ()=>env.DB.prepare("SELECT has_listeners FROM radio_listener_status WHERE id = 1").first();
+            let previous;
+            try { previous = await readStatus(); }
+            catch(error) { if(!missingTable(error,["radio_listener_status"])) throw error; }
+            if (!previous) {
+              await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_listener_status (id INTEGER PRIMARY KEY CHECK(id = 1), has_listeners INTEGER NOT NULL DEFAULT 1)").run();
+              await env.DB.prepare("INSERT OR IGNORE INTO radio_listener_status (id, has_listeners) VALUES (1, 1)").run();
+              previous = await readStatus();
+            }
+            if (listenerCount === 0 && Number(previous?.has_listeners ?? 1) === 1) {
+              await env.DB.batch([
+                env.DB.prepare("DELETE FROM radio_queue"),
+                env.DB.prepare("UPDATE radio_state SET current_queue_id = NULL, video_id = NULL, started_at = NULL, updated_at = ? WHERE id = 1").bind(now)
+              ]);
+              await env.DB.prepare("DELETE FROM radio_skip_votes").run().catch(() => {});
+              await env.DB.prepare("DELETE FROM radio_queue_skip_votes").run().catch(() => {});
+            }
+            // Keep the update atomic, but avoid rewriting an unchanged status.
+            await env.DB.prepare("UPDATE radio_listener_status SET has_listeners = ? WHERE id = 1 AND has_listeners IS NOT ?").bind(listenerCount > 0 ? 1 : 0, listenerCount > 0 ? 1 : 0).run();
+            if (listenerCount === 0 && Number(previous?.has_listeners ?? 1) === 1) {
+              publishRadio();
+              return Response.json({ state: null, queue: [], listenerCount: 0, skipVoteCount: 0, skipVotedByMe: false, clueSkipBalance, clueStandardSkipBalance, clueHardSkipBalance, ...(identity.nick?{pairedNick:identity.nick}:{}), serverNow: now }, {
+                headers: responseHeaders
+              });
+            }
           }
           let skipVotes = null, ownVote = null;
           try {
-            skipVotes = state?.video_id ? await env.DB.prepare("SELECT COUNT(*) AS count FROM radio_skip_votes WHERE video_id = ? AND started_at = ?").bind(state.video_id, state.started_at).first() : null;
+            skipVotes = publicSnapshot?publicSnapshot.skipVotes:state?.video_id ? await env.DB.prepare("SELECT COUNT(*) AS count FROM radio_skip_votes WHERE video_id = ? AND started_at = ?").bind(state.video_id, state.started_at).first() : null;
             ownVote = state?.video_id && /^[a-zA-Z0-9_-]{12,80}$/.test(clientId) ? await env.DB.prepare("SELECT 1 AS voted FROM radio_skip_votes WHERE client_id = ? AND video_id = ? AND started_at = ?").bind(clientId, state.video_id, state.started_at).first() : null;
           } catch (voteError) {
             if (!/no such table:\s*radio_skip_votes/i.test(String(voteError?.message || voteError))) throw voteError;
@@ -137,6 +178,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
               ]);
             }
           }
+          publishRadio();
           return Response.json({ success: true, title, videoId }, { headers: { "Cache-Control": "no-store" } });
         } catch (err) {
           return Response.json({ error: "Nie udalo sie dodac utworu: " + err.message }, { status: 500 });
@@ -166,6 +208,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           env.DB.prepare("UPDATE radio_queue SET status = 'played' WHERE id = ?").bind(state.current_queue_id),
           env.DB.prepare("UPDATE radio_queue SET status = 'playing' WHERE id = ?").bind(next?.id || -1)
         ]);
+        publishRadio();
         return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Nie udalo sie zmienic utworu: " + err.message }, { status: 500 });
@@ -174,3 +217,4 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
 
   return null;
 }
+

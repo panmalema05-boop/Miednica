@@ -1,4 +1,6 @@
 export async function ensureRadioBanTables(env) {
+      // Enable only after verifying the moderation tables, index and queue_position column.
+      if (env.RADIO_MODERATION_SCHEMA_READY === "true") return;
       const columns = await env.DB.prepare("PRAGMA table_info(radio_queue)").all();
       if (!columns.results?.some(column => column.name === "queue_position")) {
         try { await env.DB.prepare("ALTER TABLE radio_queue ADD COLUMN queue_position INTEGER").run(); }

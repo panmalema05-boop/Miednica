@@ -1,5 +1,11 @@
+import { cleanupRadioListeners, listenerCleanupStatements } from "../storage/radio-listener-expiry.mjs";
+import { notifyRealtime } from "../realtime/adapter.mjs";
 import { sha256 } from "../auth.mjs";
-export async function handleRadioSkip(request,env,url,ensureRadioBanTables){
+export async function handleRadioSkip(request,env,url,ensureRadioBanTables,ctx){
+    function publishRadio(){
+      if(!ctx||env.REALTIME_ENABLED!=="true"||!env.REALTIME_HUB||typeof ctx.waitUntil!=="function")return;
+      try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
+    }
     // RuneLite reads the authoritative vote state for the paired listener and current track.
     if (url.pathname === "/api/radio/plugin/skip-status" && request.method === "POST") {
       try {
@@ -15,15 +21,35 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables){
         const pairing = await env.DB.prepare("SELECT client_id FROM radio_plugin_pairings WHERE token_hash = ?").bind(tokenHash).first();
         if (!pairing) return Response.json({ active: false, votes: 0, listeners: 0, voted: false }, { headers: { "Cache-Control": "no-store" } });
         const clientId = String(pairing.client_id || "");
-        await env.DB.prepare("DELETE FROM radio_listeners WHERE last_seen < ?").bind(now - 45000).run();
+        if (env.RADIO_SKIP_STATUS_EXACT_READY === "true" &&
+            env.RADIO_EXACT_COUNT_SCHEMA_READY === "true" &&
+            env.RADIO_SKIP_SCHEMA_READY === "true") {
+          // Pairing is still resolved before cleanup. Read presence, current
+          // track and exact post-expiry count in one atomic D1 batch.
+          const results = await env.DB.batch([
+            ...listenerCleanupStatements(env, now - 45000),
+            env.DB.prepare("SELECT s.video_id, s.started_at, (SELECT count FROM radio_listener_exact_count WHERE id=1) AS listeners, (SELECT COUNT(*) FROM radio_skip_votes v WHERE v.video_id=s.video_id AND v.started_at=s.started_at) AS votes, EXISTS(SELECT 1 FROM radio_skip_votes v WHERE v.client_id=l.client_id AND v.video_id=s.video_id AND v.started_at=s.started_at) AS own_vote FROM radio_listeners l LEFT JOIN radio_state s ON s.id=1 WHERE l.client_id=? AND l.last_seen>=?").bind(clientId, now - 45000)
+          ]);
+          const row = results.at(-1).results[0];
+          const headers = { "Cache-Control": "no-store" };
+          if (!row) return Response.json({ active: false, votes: 0, listeners: 0, voted: false }, { headers });
+          if (!row.video_id || row.video_id !== videoId || Number(row.started_at) !== startedAt) {
+            return Response.json({ active: true, votes: 0, listeners: 0, voted: false, trackChanged: true }, { headers });
+          }
+          if (!Number.isSafeInteger(row.listeners) || row.listeners < 1) throw new Error("Exact listener count schema not initialized");
+          return Response.json({ active: true, votes: Number(row.votes || 0), listeners: row.listeners, voted: Number(row.own_vote || 0) > 0 }, { headers });
+        }
+        await cleanupRadioListeners(env, now - 45000);
         const listener = await env.DB.prepare("SELECT client_id FROM radio_listeners WHERE client_id = ? AND last_seen >= ?").bind(clientId, now - 45000).first();
         if (!listener) return Response.json({ active: false, votes: 0, listeners: 0, voted: false }, { headers: { "Cache-Control": "no-store" } });
         const current = await env.DB.prepare("SELECT video_id, started_at FROM radio_state WHERE id = 1").first();
         if (!current?.video_id || current.video_id !== videoId || Number(current.started_at) !== startedAt) {
           return Response.json({ active: true, votes: 0, listeners: 0, voted: false, trackChanged: true }, { headers: { "Cache-Control": "no-store" } });
         }
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_skip_votes (client_id TEXT NOT NULL, video_id TEXT NOT NULL, started_at INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, video_id, started_at))").run();
-        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_skip_votes_track ON radio_skip_votes(video_id, started_at)").run();
+        if (env.RADIO_SKIP_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_skip_votes (client_id TEXT NOT NULL, video_id TEXT NOT NULL, started_at INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, video_id, started_at))").run();
+          await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_skip_votes_track ON radio_skip_votes(video_id, started_at)").run();
+        }
         const counts = await env.DB.prepare(
           "SELECT (SELECT COUNT(*) FROM radio_listeners WHERE last_seen >= ?) AS listeners, (SELECT COUNT(*) FROM radio_skip_votes WHERE video_id = ? AND started_at = ?) AS votes, (SELECT COUNT(*) FROM radio_skip_votes WHERE client_id = ? AND video_id = ? AND started_at = ?) AS own_vote"
         ).bind(now - 45000, videoId, startedAt, clientId, videoId, startedAt).first();
@@ -54,15 +80,17 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables){
         const pairing = await env.DB.prepare("SELECT client_id FROM radio_plugin_pairings WHERE token_hash = ?").bind(tokenHash).first();
         if (!pairing) return Response.json({ error: "Connect RuneLite to the Mennica website first." }, { status: 403, headers: { "Cache-Control": "no-store" } });
         const clientId = String(pairing.client_id || "");
-        await env.DB.prepare("DELETE FROM radio_listeners WHERE last_seen < ?").bind(now - 45000).run();
+        await cleanupRadioListeners(env, now - 45000);
         const listener = await env.DB.prepare("SELECT client_id FROM radio_listeners WHERE client_id = ? AND last_seen >= ?").bind(clientId, now - 45000).first();
         if (!listener) return Response.json({ error: "Keep the Mennica website open and the radio turned on to vote." }, { status: 403, headers: { "Cache-Control": "no-store" } });
         const current = await env.DB.prepare("SELECT current_queue_id, video_id, started_at FROM radio_state WHERE id = 1").first();
         if (!current?.video_id || current.video_id !== videoId || Number(current.started_at) !== startedAt) {
           return Response.json({ error: "The track has changed. Refresh the vote." }, { status: 409, headers: { "Cache-Control": "no-store" } });
         }
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_skip_votes (client_id TEXT NOT NULL, video_id TEXT NOT NULL, started_at INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, video_id, started_at))").run();
-        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_skip_votes_track ON radio_skip_votes(video_id, started_at)").run();
+        if (env.RADIO_SKIP_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_skip_votes (client_id TEXT NOT NULL, video_id TEXT NOT NULL, started_at INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, video_id, started_at))").run();
+          await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_skip_votes_track ON radio_skip_votes(video_id, started_at)").run();
+        }
         await env.DB.prepare("DELETE FROM radio_skip_votes WHERE client_id NOT IN (SELECT client_id FROM radio_listeners WHERE last_seen >= ?)").bind(now - 45000).run();
         await env.DB.prepare("INSERT OR IGNORE INTO radio_skip_votes (client_id, video_id, started_at, voted_at) VALUES (?, ?, ?, ?)").bind(clientId, videoId, startedAt, now).run();
         const counts = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM radio_listeners WHERE last_seen >= ?) AS listeners, (SELECT COUNT(*) FROM radio_skip_votes WHERE video_id = ? AND started_at = ?) AS votes").bind(now - 45000, videoId, startedAt).first();
@@ -80,6 +108,7 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables){
             skipped = true;
           }
         }
+        publishRadio();
         return Response.json({ success: true, votes, listeners, skipped }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Could not process RuneLite SKIP vote." }, { status: 500, headers: { "Cache-Control": "no-store" } });
@@ -96,13 +125,15 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables){
         const startedAt = Number(body.startedAt);
         if (!/^[a-zA-Z0-9_-]{12,80}$/.test(clientId)) return Response.json({ error: "Nieprawidłowy identyfikator słuchacza." }, { status: 400 });
         const now = Date.now();
-        await env.DB.prepare("DELETE FROM radio_listeners WHERE last_seen < ?").bind(now - 45000).run();
+        await cleanupRadioListeners(env, now - 45000);
         const listener = await env.DB.prepare("SELECT client_id FROM radio_listeners WHERE client_id = ? AND last_seen >= ?").bind(clientId, now - 45000).first();
         if (!listener) return Response.json({ error: "Włącz radio, aby zagłosować." }, { status: 403 });
         const current = await env.DB.prepare("SELECT current_queue_id, video_id, started_at FROM radio_state WHERE id = 1").first();
         if (!current?.video_id || current.video_id !== videoId || Number(current.started_at) !== startedAt) return Response.json({ error: "Utwór zdążył się zmienić. Odświeżono głosowanie." }, { status: 409 });
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_skip_votes (client_id TEXT NOT NULL, video_id TEXT NOT NULL, started_at INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, video_id, started_at))").run();
-        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_skip_votes_track ON radio_skip_votes(video_id, started_at)").run();
+        if (env.RADIO_SKIP_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_skip_votes (client_id TEXT NOT NULL, video_id TEXT NOT NULL, started_at INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, video_id, started_at))").run();
+          await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_radio_skip_votes_track ON radio_skip_votes(video_id, started_at)").run();
+        }
         await env.DB.prepare("DELETE FROM radio_skip_votes WHERE client_id NOT IN (SELECT client_id FROM radio_listeners WHERE last_seen >= ?)").bind(now - 45000).run();
         await env.DB.prepare("INSERT OR IGNORE INTO radio_skip_votes (client_id, video_id, started_at, voted_at) VALUES (?, ?, ?, ?)").bind(clientId, videoId, startedAt, now).run();
         const counts = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM radio_listeners WHERE last_seen >= ?) AS listeners, (SELECT COUNT(*) FROM radio_skip_votes WHERE video_id = ? AND started_at = ?) AS votes").bind(now - 45000, videoId, startedAt).first();
@@ -120,6 +151,7 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables){
             skipped = true;
           }
         }
+        publishRadio();
         return Response.json({ success: true, votes, listeners, skipped }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         const message = String(err?.message || err);
@@ -132,3 +164,4 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables){
 
   return null;
 }
+

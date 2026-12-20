@@ -1,3 +1,4 @@
+import { cleanupRadioListeners } from "../storage/radio-listener-expiry.mjs";
 import { sha256 } from "../auth.mjs";
 import { ensureChatSessionTable, newChatSession } from "../storage/chat-identity.mjs";
 import { gameNick, ensurePairedNickTables, storePairedNick, pairedNickCookie } from "../storage/radio-paired-nick.mjs";
@@ -123,7 +124,7 @@ export async function handleRadioPairing(request,env,url){
         const nick=gameNick(body.nick);
         if(nick){await ensurePairedNickTables(env);await storePairedNick(env,tokenHash,nick);}
         const now = Date.now();
-        await env.DB.prepare("DELETE FROM radio_listeners WHERE last_seen < ?").bind(now - 45000).run();
+        await cleanupRadioListeners(env, now - 45000);
         const listener = await env.DB.prepare("SELECT client_id FROM radio_listeners WHERE client_id = ? AND last_seen >= ?").bind(pairing.client_id, now - 45000).first();
         const current = await env.DB.prepare("SELECT video_id, started_at FROM radio_state WHERE id = 1").first();
         return Response.json({

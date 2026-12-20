@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {RealtimeHub} from '../src/realtime/hub.mjs';
+import {handleRadioTelemetry} from '../src/routes/radio-telemetry.mjs';
+import {telemetryReporterSchema,telemetryReporterRollback} from '../scripts/radio-telemetry-reporter-schema.mjs';
+
+const videoId='abcdefghijk',startedAt=123,url=new URL('https://example.test/api/radio/plugin/track-progress');
+function fixture(on,push=false){
+ const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE radio_state(id INTEGER PRIMARY KEY, video_id TEXT, started_at INTEGER, current_queue_id INTEGER); INSERT INTO radio_state VALUES(1,'abcdefghijk',123,1); CREATE TABLE radio_queue(id INTEGER PRIMARY KEY,title TEXT); INSERT INTO radio_queue VALUES(1,'Test'); CREATE TABLE radio_plugin_track_progress(id INTEGER PRIMARY KEY,video_id TEXT,started_at INTEGER,duration REAL,current_time REAL,playing INTEGER,updated_at INTEGER)");
+ db.exec(telemetryReporterSchema);
+ let writes=0,requests=0,publishes=0;
+ const listeners=[],pending=[];
+ const hub=new RealtimeHub({getWebSockets:()=>listeners.map(receive=>({send(message){receive(JSON.parse(message));},close(){}}))},{});
+ const env={RADIO_TELEMETRY_WS_ENABLED:String(push),REALTIME_ENABLED:String(push),REALTIME_HUB:{idFromName:()=>1,get:()=>({publishTelemetryLease(...args){publishes++;return hub.publishTelemetryLease(...args);}})},RADIO_TELEMETRY_SCHEMA_READY:'true',RADIO_TELEMETRY_REPORTER_READY:String(on),DB:{prepare(sql){
+  const stmt=db.prepare(sql);let params=[];
+  return {bind(...args){params=args;return this;},first:async()=>stmt.get(...params),run:async()=>{const result=stmt.run(...params);writes+=Number(result.changes);return {meta:{changes:Number(result.changes)}};}};
+ }}};
+ return {db,env,listeners,metrics:()=>({writes,requests}),publishes:()=>publishes,async send(path,options){
+  requests++;
+  return handleRadioTelemetry(new Request(new URL(path,url),{...options,headers:{...options.headers,Origin:url.origin}}),env,new URL(path,url),{waitUntil(p){pending.push(p);}});
+ }};
+}
+const browserCode=readFileSync(new URL('../public/js/radio-telemetry.js',import.meta.url),'utf8');
+function browser(f,index,on,clock,push=false){
+ const reporterId='test-reporter-'+String(index).padStart(4,'0'),ctx={window:{OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:on,OSRS_TELEMETRY_WS_ENABLED:push},Date:{now:clock},AbortController,setTimeout,clearTimeout};
+ vm.createContext(ctx);
+ vm.runInContext(browserCode+';globalThis.telemetry=OSRS_RADIO_TELEMETRY',ctx);
+ const track={video_id:videoId,started_at:startedAt};
+ const receive=m=>ctx.telemetry.observeLease(m,track,clock());if(push)f.listeners.push(receive);
+ return {receive,disconnect(){const i=f.listeners.indexOf(receive);if(i>=0)f.listeners.splice(i,1);ctx.telemetry.clearLease();},report(playing=true,enabled=true){ctx.telemetry.report({player:{getVideoData:()=>({video_id:videoId}),getDuration:()=>300,getCurrentTime:()=>clock()/1000-1000,getPlayerState:()=>playing?1:2},track,playingState:()=>1,send:f.send,reporterId,enabled});}};
+}
+const settle=()=>new Promise(r=>setImmediate(r));
+test('actual telemetry SQL and actual browser code, five sizes, stable 30 seconds; lease expiry and legacy rollback',async()=>{
+ const realNow=Date.now;
+ let now=1000000;Date.now=()=>now;
+ try{
+  for(const size of [1,10,25,50,100]){
+   const results=[];
+   for(const on of [false,true]){
+    const f=fixture(on),clients=Array.from({length:size},(_,i)=>browser(f,i,on,()=>now));
+    now=1000000;
+    for(let second=0;second<30;second++){
+     now=1000000+second*1000;
+     for(const c of clients)c.report();
+     // Response clone/body parsing and promise chains must settle.
+     for(let i=0;i<4;i++)await settle();
+    }
+    const metric=f.metrics();results.push(metric);
+    const row=f.db.prepare('SELECT * FROM radio_plugin_track_progress').get();
+    assert.equal(row.playing,1);assert.ok(row.updated_at>=1026000);
+    if(on&&size>1){
+     const owner=row.reporter_id;
+     now+=12000;
+     const c=clients[owner.endsWith('0000')?1:0];
+     c.report();for(let i=0;i<4;i++)await settle();
+     const next=f.db.prepare('SELECT * FROM radio_plugin_track_progress').get();
+     assert.notEqual(next.reporter_id,owner);assert.equal(next.updated_at,now);
+    }
+    f.env.RADIO_TELEMETRY_REPORTER_READY='false';
+    f.db.exec(telemetryReporterRollback);
+    const res=await f.send(url.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({videoId,startedAt,duration:300,currentTime:30,playing:true})});
+    assert.deepEqual(await res.json(),{success:true});
+    const get=new URL('/api/radio/plugin/current-track',url);
+    const snapshot=await handleRadioTelemetry(new Request(get),f.env,get);
+    assert.deepEqual(Object.keys(await snapshot.json()),['videoId','startedAt','title','duration','currentTime','playing','progressUpdatedAt']);
+    f.db.close();
+   }
+   assert.equal(results[0].writes,size*10);
+   assert.equal(results[0].requests,size*10);
+   assert.equal(results[1].writes,10);
+   assert.ok(results[1].requests<=10+(size-1)*4);
+   console.log('RADIO_REPORTER_LOAD '+JSON.stringify({size,before:results[0],after:results[1]}));
+  }
+ }finally{Date.now=realNow;}
+});
+
+test('server confirmed websocket hints reduce standby HTTP, expire and fall back at five sizes',async()=>{
+ const realNow=Date.now;let now=1000000;Date.now=()=>now;
+ try{
+  for(const size of [1,10,25,50,100]){
+   const rows=[];
+   for(const push of [false,true]){
+    const f=fixture(true,push),clients=Array.from({length:size},(_,i)=>browser(f,i,true,()=>now,push));
+    now=1000000;
+    for(let second=0;second<30;second++){
+     now=1000000+second*1000;
+     for(const c of clients)c.report();
+     for(let i=0;i<4;i++)await settle();
+    }
+    const metric={...f.metrics(),pushes:f.publishes()};rows.push(metric);
+    assert.equal(metric.writes,10);
+    if(push){
+     assert.equal(metric.pushes,10);
+     assert.ok(metric.requests<=size+9);
+     if(size>1){
+      const owner=f.db.prepare('SELECT reporter_id FROM radio_plugin_track_progress').get().reporter_id;
+      const standby=clients[owner.endsWith('0000')?1:0];
+      // lost owner: valid hints must expire even if socket remains open.
+      now+=9000;standby.report();for(let i=0;i<4;i++)await settle();
+      assert.notEqual(f.db.prepare('SELECT reporter_id FROM radio_plugin_track_progress').get().reporter_id,owner);
+      // disconnected transport: HTTP lease still works without hints.
+      const disconnected=clients[owner.endsWith('0000')?0:1];
+      disconnected.disconnect();now+=10000;disconnected.report();for(let i=0;i<4;i++)await settle();
+      assert.equal(f.db.prepare('SELECT reporter_id FROM radio_plugin_track_progress').get().reporter_id,owner);
+     }
+    }
+    f.db.close();
+   }
+   console.log('RADIO_WS_REPORTER_LOAD '+JSON.stringify({size,before:rows[0],after:rows[1]}));
+  }
+ }finally{Date.now=realNow;}
+});
