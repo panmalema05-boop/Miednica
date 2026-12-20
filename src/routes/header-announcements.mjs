@@ -1,11 +1,15 @@
+import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import { isAdmin } from "../auth.mjs";
 export async function handleHeaderAnnouncements(request,env,url){
     // Persistent OSRS header announcements; writes require an administrator session.
     if (url.pathname === "/api/header-announcements") {
       try {
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS header_announcements (id INTEGER PRIMARY KEY CHECK(id = 1), left_text TEXT NOT NULL DEFAULT '', dragon_text TEXT NOT NULL DEFAULT '', rune_text TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
+        const initialize=()=>env.DB.prepare("CREATE TABLE IF NOT EXISTS header_announcements (id INTEGER PRIMARY KEY CHECK(id = 1), left_text TEXT NOT NULL DEFAULT '', dragon_text TEXT NOT NULL DEFAULT '', rune_text TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
+        const publicRead=request.method==="GET"&&env.PUBLIC_CLAN_READ_FIRST_ENABLED==="true";
+        if(!publicRead)await initialize();
         if (request.method === "GET") {
-          const row = await env.DB.prepare("SELECT left_text, dragon_text, rune_text, updated_at FROM header_announcements WHERE id = 1").first();
+          const read=()=>env.DB.prepare("SELECT left_text, dragon_text, rune_text, updated_at FROM header_announcements WHERE id = 1").first();
+          const row=publicRead?await readWithSchemaFallback(read,e=>missingTable(e,["header_announcements"]),initialize):await read();
           return Response.json({ announcements: { left: row?.left_text || "", dragon: row?.dragon_text || "", rune: row?.rune_text || "" }, updated_at: row?.updated_at || null }, { headers: { "Cache-Control": "no-store" } });
         }
         if (request.method === "POST") {

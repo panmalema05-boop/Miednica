@@ -1,3 +1,4 @@
+import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import {isAdmin,sha256} from '../auth.mjs';
 import {gameNick, ensurePairedNickTables} from '../storage/radio-paired-nick.mjs';
 
@@ -43,8 +44,17 @@ export async function handleBoss(request,env,url){
     if(!b||typeof b!=='object')return fail('Brak danych');
   }
   const db=env.DB;
-  await setup(db);
-  const {rev,data}=await db.prepare('SELECT rev,data FROM bw_config WHERE id=1').first();
+  // Only public website GET uses read-first. Admin, pairing/session and KC
+  // keep their original initialization, authorization and write paths.
+  const publicRead=path==='/api/boss-week'&&!post&&env.PUBLIC_CLAN_READ_FIRST_ENABLED==='true';
+  const readConfig=()=>db.prepare('SELECT rev,data FROM bw_config WHERE id=1').first();
+  const bootstrap=async()=>{ready.delete(db);await setup(db);};
+  let config;
+  if(publicRead){
+    config=await readWithSchemaFallback(readConfig,e=>missingTable(e,['bw_config']),bootstrap);
+    if(!config){await bootstrap();config=await readConfig();}
+  }else{await setup(db);config=await readConfig();}
+  const {rev,data}=config;
   let state=JSON.parse(data); const now=Date.now();
   const c=state.rounds.find(x=>!x.closed&&now<x.end)||state.rounds.at(-1);
   if(pluginSession){
@@ -61,7 +71,9 @@ export async function handleBoss(request,env,url){
   }
   if(!post){
     if(!admin){
-      const visible=c&&!c.hidden?await results(db,c):null;
+      const visible=c&&!c.hidden?(publicRead
+        ?await readWithSchemaFallback(()=>results(db,c),e=>missingTable(e,['bw_log']),bootstrap)
+        :await results(db,c)):null;
       return reply({round:visible});
     }
     const pick=state.rounds.find(x=>x.id===url.searchParams.get('id'))||c;

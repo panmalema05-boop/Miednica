@@ -1,3 +1,4 @@
+import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import { sha256, isAdmin } from "../auth.mjs";
 
 // One canonical, complete snapshot. Any active RuneLite pairing can write it.
@@ -68,8 +69,10 @@ export async function handleClanRoster(request, env, url) {
   if (!["GET", "POST"].includes(request.method)) return reply({ error: "Method not allowed." }, 405);
   try {
     if (request.method === "GET") {
-      await ensureRoster(env);
-      const row = await env.DB.prepare("SELECT members FROM clan_roster_snapshot WHERE id=1").first();
+      const publicRead=url.searchParams.get("admin")!=="1"&&env.PUBLIC_CLAN_READ_FIRST_ENABLED==="true";
+      const read=()=>env.DB.prepare("SELECT members FROM clan_roster_snapshot WHERE id=1").first();
+      if(!publicRead)await ensureRoster(env);
+      const row=publicRead?await readWithSchemaFallback(read,e=>missingTable(e,["clan_roster_snapshot"]),()=>ensureRoster(env)):await read();
       if (url.searchParams.get("admin") === "1") {
         if (!await isAdmin(request, env)) return reply({error:"Unauthorized."},403);
         await ensureSyncTime(env);
