@@ -1,0 +1,180 @@
+        /* =========================================================
+           ANIMOWANE POSTACIE OSRS W PUSTYCH PRZESTRZENIACH NAGLOWKA
+           ========================================================= */
+        .osrs-header-scene {
+            position: absolute;
+            bottom: 10px;
+            width: 155px;
+            height: 190px;
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            user-select: none;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+
+        .osrs-header-scene:hover {
+            filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.35));
+        }
+
+        .osrs-flip-left {
+            transform-box: fill-box;
+            transform-origin: center;
+            transform: scaleX(-1);
+        }
+
+        /* Lewa zewnetrzna: Lowczyni z Twisted Bow */
+        .osrs-header-scene.left-scene {
+            right: calc(50% + 770px);
+            left: auto;
+            top: auto;
+            bottom: 14px;
+            width: 170px;
+            height: 205px;
+        }
+
+        /* Lewa wewnetrzna: Wojownik Full Dragon */
+        .osrs-header-scene.left-scene-dragon {
+            right: calc(50% + 600px);
+            left: auto;
+            top: auto;
+            bottom: 10px;
+            width: 155px;
+            height: 190px;
+        }
+
+        /* Prawa wewnetrzna: Rycerz Full Rune */
+        .osrs-header-scene.right-scene-rune {
+            left: calc(50% + 755px);
+            right: auto;
+            top: auto;
+            bottom: 10px;
+            width: 155px;
+            height: 190px;
+            z-index: 8;
+        }
+        /* Rycerz i jego dialog musza byc nad kufrem oraz tabliczka. */
+        .osrs-header-scene.right-scene-rune .osrs-overhead-chat {
+            z-index: 50;
+        }
+
+        /* Prawa zewnetrzna: Lowca przy ognisku */
+        .osrs-header-scene.right-scene {
+            left: calc(50% + 765px);
+            right: auto;
+            top: auto;
+            bottom: 8px;
+            width: 180px;
+            height: 190px;
+        }
+
+        .osrs-overhead-chat {
+            position: absolute; left: 50%; top: 14px; z-index: 20;
+            width: max-content; max-width: min(360px, 44vw);
+            color: #ffff00; font-family: "RuneScape Chat Font", var(--font-ui);
+            font-size: clamp(12px, 0.78vw, 16px); font-weight: 400; line-height: 1.25;
+            text-align: center; white-space: normal; overflow-wrap: anywhere;
+            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 3px #000;
+            transform: translateX(-50%); pointer-events: none; user-select: none;
+        }
+        .osrs-overhead-chat[hidden] { display: none; }
+        .osrs-overhead-chat.is-speaking { animation: osrsOverheadSpeak 180ms ease-out both; }
+        @keyframes osrsOverheadSpeak {
+            from { opacity: 0; transform: translate(-50%, 4px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        .osrs-char-breathe {
+            transform-origin: 50% 88%;
+            animation: osrsCharIdle 2.8s ease-in-out infinite;
+        }
+
+        @keyframes osrsCharIdle {
+            0%, 100% { transform: translateY(0) scaleY(1); }
+            50% { transform: translateY(-2px) scaleY(1.015); }
+        }
+
+        .osrs-bow-draw {
+            transform-origin: 48% 54%;
+            animation: osrsBowAim 3.6s ease-in-out infinite;
+        }
+
+        @keyframes osrsBowAim {
+            0%, 100% { transform: rotate(0deg); }
+            35% { transform: rotate(-6deg); }
+            55% { transform: rotate(-7deg); }
+            72% { transform: rotate(2deg); }
+        }
+
+        .osrs-magic-arrow {
+            animation: osrsArrowShoot 3.6s ease-in infinite;
+        }
+
+        @keyframes osrsArrowShoot {
+            0%, 48% { opacity: 0; transform: translate(0, 0); }
+            54% { opacity: 1; transform: translate(4px, -2px); }
+            78% { opacity: 1; transform: translate(56px, -22px); }
+            84%, 100% { opacity: 0; transform: translate(68px, -27px); }
+        }
+
+        .osrs-dragon-slash {
+            transform-origin: 36% 48%;
+            animation: osrsSlashAnim 2.8s ease-in-out infinite;
+        }
+
+        @keyframes osrsSlashAnim {
+            0%, 100% { transform: rotate(0deg); }
+            35% { transform: rotate(-16deg); }
+            55% { transform: rotate(12deg); }
+        }
+
+        .osrs-rune-guard {
+            transform-origin: 64% 48%;
+            animation: osrsGuardAnim 3.2s ease-in-out infinite;
+        }
+
+        @keyframes osrsGuardAnim {
+            0%, 100% { transform: rotate(0deg); }
+            45% { transform: rotate(10deg); }
+            75% { transform: rotate(-6deg); }
+        }
+
+        .osrs-flame-flicker {
+            transform-origin: 50% 100%;
+            animation: osrsFlameDance 0.9s ease-in-out infinite alternate;
+        }
+
+        @keyframes osrsFlameDance {
+            0% { transform: scaleY(0.92) skewX(-2deg); }
+            100% { transform: scaleY(1.08) skewX(3deg); }
+        }
+
+        @media (max-width: 1900px) {
+            .osrs-header-scene.left-scene-dragon,
+            .osrs-header-scene.right-scene-rune {
+                display: none;
+            }
+            .osrs-header-scene.left-scene {
+                right: calc(50% + 605px);
+                width: 175px;
+                height: 210px;
+                bottom: 14px;
+            }
+            .osrs-header-scene.right-scene {
+                left: calc(50% + 605px);
+                width: 185px;
+                height: 190px;
+                bottom: 8px;
+            }
+        }
+
+        @media (max-width: 1580px) {
+            .osrs-header-scene {
+                display: none;
+            }
+        }
+

@@ -1,0 +1,55 @@
+name: Browser smoke checks
+on:
+  push:
+    branches: [refactor/modular-architecture, member-rank-news-ticker]
+  pull_request:
+    branches: [member-rank-news-ticker]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - run: npx playwright test --grep-invert 'profile independent canvas effects|capture local frontend performance evidence|profile full page without selected canvas modules'
+      - name: Measure modernized frontend in isolation
+        run: npx playwright test tests/browser/performance-evidence.spec.mjs --workers=1 --output=modernized-results
+      - name: Profile canvas effects in isolation
+        run: npx playwright test tests/browser/canvas-profile.spec.mjs --workers=1 --output=canvas-profile-results
+      - name: Measure pre-refactor baseline
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git worktree add --detach /tmp/mennica-baseline 5d42b90e88e83ad34534d79c040eb43ce65fef94
+          mv public public-modernized
+          ln -s /tmp/mennica-baseline/public public
+          trap 'rm public; mv public-modernized public' EXIT
+          npx playwright test tests/browser/performance-evidence.spec.mjs --workers=1 --output=baseline-results
+      - name: Profile full page with canvas modules omitted individually
+        run: npx playwright test tests/browser/full-page-profile.spec.mjs --workers=1 --output=full-page-profile-results
+      - name: Build and verify bundled preview
+        run: |
+          node scripts/build-frontend.mjs dist/public
+          mv public public-unbundled
+          ln -s dist/public public
+          trap 'rm public; mv public-unbundled public' EXIT
+          npx playwright test --grep-invert 'profile independent canvas effects|capture local frontend performance evidence|profile full page without selected canvas modules' --output=bundled-functional-results
+          npx playwright test tests/browser/performance-evidence.spec.mjs --workers=1 --output=bundled-performance-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            test-results/
+            baseline-results/
+            modernized-results/
+            bundled-functional-results/
+            bundled-performance-results/
+            full-page-profile-results/
+            canvas-profile-results/

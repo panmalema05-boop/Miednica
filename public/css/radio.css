@@ -1,0 +1,940 @@
+/* ==========================================================================
+   MENNICA RADIO — „Gildia Bardów”, wersja Old School
+   Płaskie, matowe panele z interfejsu OSRS (ciemny brąz, fazowane krawędzie
+   1–2 px), żelazne nity, kamienna faktura. Bez połysku i poświat.
+   Prefiks .mennica-radio-* (patrz ARCHITECTURE.md).
+   ========================================================================== */
+.mennica-radio-dock{
+ --o-panel:#3e3529;--o-panel-d:#2b241b;--o-deep:#1d1812;--o-edge:#110d09;--o-hi:#6e604f;--o-mid:#5a4d3c;
+ --o-orange:#ff981f;--o-text:#e0d5c0;--o-muted:#9a8b6e;--o-green:#2fa12f;--o-red:#b32b1f;
+ --o-grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .06  0 0 0 0 .04  0 0 0 .38 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+ position:fixed;right:16px;bottom:14px;z-index:49;
+ width:min(740px,calc(100vw - 28px));max-width:calc(100vw - 20px);
+ box-sizing:border-box;color:var(--o-text);font-family:var(--font-ui,Arial,sans-serif);
+ box-shadow:0 10px 26px rgba(0,0,0,.75);
+}
+.mennica-radio-dock *{box-sizing:border-box}
+
+/* ---------- RAMA: kamienna płyta z fazą OSRS ---------- */
+.mennica-radio-dock .mennica-radio-frame{
+ position:relative;overflow:hidden;border:3px solid var(--o-edge);
+ background:var(--o-grain),var(--o-panel);
+ box-shadow:inset 2px 2px 0 var(--o-hi),inset -2px -2px 0 #17120d;
+}
+.mennica-radio-dock .mennica-radio-frame:before{
+ content:"";position:absolute;inset:6px;pointer-events:none;z-index:3;border:1px solid rgba(0,0,0,.5)
+}
+/* żelazne nity w narożnikach */
+.mennica-radio-corner{position:absolute;width:10px;height:10px;z-index:4;pointer-events:none;border-radius:50%;
+ background:#51463a;border:1px solid #0d0a06;box-shadow:inset 1px 1px 0 #8a7a62,1px 1px 0 rgba(0,0,0,.6)}
+.mennica-radio-corner:before,.mennica-radio-corner:after{content:none}
+.mennica-radio-corner.tl{left:9px;top:9px}.mennica-radio-corner.tr{right:9px;top:9px}
+.mennica-radio-corner.bl{left:9px;bottom:9px}.mennica-radio-corner.br{right:9px;bottom:9px}
+
+/* ---------- NAGŁÓWEK ---------- */
+.mennica-radio-dock .mennica-radio-head{
+ position:relative;z-index:2;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:8px 26px 8px 26px;background:var(--o-grain),var(--o-panel-d);
+ border-bottom:2px solid var(--o-edge);box-shadow:0 1px 0 var(--o-mid),inset 0 1px 0 rgba(110,96,79,.55);
+}
+.mennica-radio-head:after{content:none}
+.mennica-radio-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mennica-radio-sigil{
+ flex:none;display:grid;place-items:center;width:36px;height:36px;font-size:18px;color:var(--o-orange);text-shadow:1px 1px 0 #000;
+ background:var(--o-deep);border:2px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-hi),inset 2px 2px 0 rgba(0,0,0,.65)
+}
+.mennica-radio-brand-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mennica-radio-brand-text{font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-weight:800;font-size:19px;line-height:1.05;letter-spacing:3px;white-space:nowrap;color:var(--o-orange);text-shadow:2px 2px 0 #000}
+.mennica-radio-brand-sub{display:flex;align-items:center;gap:7px;font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--o-muted);text-shadow:1px 1px 0 #000}
+.mennica-radio-brand-sub:before,.mennica-radio-brand-sub:after{content:"";height:1px;width:12px;background:var(--o-mid)}
+.mennica-radio-head-actions{display:flex;align-items:center;gap:12px;min-width:0}
+
+.mennica-radio-online{
+ display:inline-flex;align-items:center;gap:8px;padding:5px 10px;white-space:nowrap;
+ font-size:9px;font-weight:800;letter-spacing:1.4px;color:#86c477;text-shadow:1px 1px 0 #000;
+ background:var(--o-deep);border:2px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-mid),inset 2px 2px 0 rgba(0,0,0,.6)
+}
+.mennica-radio-online:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--o-green);border:1px solid #000}
+.mennica-radio-online[data-state="offline"]{color:#c7776b}
+.mennica-radio-online[data-state="offline"]:before{background:var(--o-red)}
+.mennica-radio-toggle{
+ width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--o-orange);font:900 22px/1 var(--font-ui,Arial,sans-serif);text-shadow:1px 1px 0 #000;
+ background:var(--o-panel);border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d
+}
+.mennica-radio-toggle:hover{background:#4a4033}
+.mennica-radio-toggle:active{box-shadow:inset 1px 1px 0 #17120d,inset -1px -1px 0 var(--o-hi)}
+
+/* ---------- CIAŁO ---------- */
+.mennica-radio-dock .mennica-radio-main{position:relative;z-index:2;padding:14px 16px 16px;background:transparent}
+.mennica-radio-dock .mennica-radio-track{
+ position:relative;display:grid;grid-template-columns:184px minmax(0,1fr) 124px;align-items:stretch;gap:16px;min-width:0;padding:12px;
+ background:var(--o-grain),var(--o-panel-d);border:2px solid var(--o-edge);
+ box-shadow:0 0 0 1px var(--o-mid),inset 2px 2px 0 rgba(0,0,0,.5)
+}
+.mennica-radio-art-wrap{position:relative;align-self:center;width:100%;aspect-ratio:16/9;padding:4px;background:var(--o-mid);box-shadow:0 0 0 2px var(--o-edge),2px 3px 0 2px rgba(0,0,0,.45)}
+.mennica-radio-art-wrap:before{content:"";position:absolute;inset:4px;border:1px solid var(--o-edge);z-index:3;pointer-events:none}
+.mennica-radio-art-glow{display:none}
+.mennica-radio-dock #radioYoutubePlayer,.mennica-radio-dock .mennica-radio-art{
+ position:absolute!important;inset:4px!important;display:flex;align-items:center;justify-content:center;
+ width:calc(100% - 8px)!important;height:calc(100% - 8px)!important;max-width:none!important;min-width:0;
+ border:0!important;outline:0;overflow:hidden;pointer-events:none;font-size:40px;color:var(--o-mid);background:#120d08
+}
+.mennica-radio-dock iframe#radioYoutubePlayer{display:block!important;background:#000}
+
+.mennica-radio-dock .mennica-radio-track-info{display:flex;flex-direction:column;justify-content:center;min-width:0;max-width:100%;padding:0;overflow:hidden}
+.mennica-radio-dock .mennica-radio-track-title{
+ min-width:0;font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:16px;font-weight:800;line-height:1.3;letter-spacing:.3px;color:var(--o-orange);text-shadow:1px 1px 0 #000;
+ overflow-wrap:anywhere;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.mennica-radio-dock .mennica-radio-track-sub{margin-top:5px;color:var(--o-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere;text-shadow:1px 1px 0 #000}
+.mennica-radio-timebar{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:11px}
+.mennica-radio-dock .mennica-radio-time{margin:0;color:var(--o-text);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px;text-shadow:1px 1px 0 #000}
+
+.mennica-radio-eq{display:flex;align-items:flex-end;gap:3px;height:20px}
+.mennica-radio-eq i{display:block;width:4px;height:4px;background:#b7791f;border:1px solid #000;opacity:.4}
+.mennica-radio-dock:has(#radioPowerBtn[aria-pressed="true"]) .mennica-radio-eq i{opacity:1;animation:radioEq 900ms steps(6,end) infinite alternate}
+.mennica-radio-eq i:nth-child(2){animation-duration:620ms!important;animation-delay:-.2s!important}
+.mennica-radio-eq i:nth-child(3){animation-duration:1100ms!important;animation-delay:-.5s!important}
+.mennica-radio-eq i:nth-child(4){animation-duration:730ms!important;animation-delay:-.1s!important}
+.mennica-radio-eq i:nth-child(5){animation-duration:980ms!important;animation-delay:-.7s!important}
+.mennica-radio-eq i:nth-child(6){animation-duration:560ms!important;animation-delay:-.3s!important}
+.mennica-radio-eq i:nth-child(7){animation-duration:840ms!important;animation-delay:-.6s!important}
+
+/* pasek postępu: płaski, jak pasek w OSRS */
+.mennica-radio-dock .mennica-radio-progress{position:relative;width:100%;height:12px;margin:7px 0 10px;overflow:hidden;background:var(--o-deep);border:2px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-mid),inset 1px 1px 0 rgba(0,0,0,.7)}
+.mennica-radio-dock .mennica-radio-progress span{position:relative;display:block;width:0;height:100%;background:#b0791f;border-right:2px solid #6b470e;transition:width .25s linear}
+.mennica-radio-progress span:after{content:none}
+
+.mennica-radio-dock .mennica-radio-volume{display:flex;align-items:center;gap:9px;min-width:0;margin:0 0 11px;color:var(--o-text);font-size:12px}
+.mennica-radio-dock .mennica-radio-volume input{-webkit-appearance:none;appearance:none;flex:1;min-width:35px;width:100%;height:16px;margin:0;background:transparent;cursor:pointer}
+.mennica-radio-volume input::-webkit-slider-runnable-track{height:6px;background:var(--o-deep);border:1px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-mid)}
+.mennica-radio-volume input::-moz-range-track{height:6px;background:var(--o-deep);border:1px solid var(--o-edge)}
+.mennica-radio-volume input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:16px;margin-top:-6px;background:#7d6f5a;border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 #a39378}
+.mennica-radio-volume input::-moz-range-thumb{width:8px;height:12px;border-radius:0;background:#7d6f5a;border:2px solid var(--o-edge)}
+.mennica-radio-dock .mennica-radio-volume output{width:38px;color:var(--o-orange);text-align:right;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:1px 1px 0 #000}
+
+/* ---------- PRZYCISKI ---------- */
+.mennica-radio-dock .mennica-radio-controls{display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0}
+.mennica-radio-dock .mennica-radio-control{
+ min-height:34px;padding:4px 14px;cursor:pointer;font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--o-orange);text-shadow:1px 1px 0 #000;
+ background:var(--o-panel);border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d
+}
+.mennica-radio-dock .mennica-radio-control:hover{background:#4a4033}
+.mennica-radio-dock .mennica-radio-control:active{box-shadow:inset 1px 1px 0 #17120d,inset -1px -1px 0 var(--o-hi)}
+.mennica-radio-control:focus-visible,.mennica-radio-toggle:focus-visible,.mennica-radio-skip:focus-visible,.mennica-radio-add button:focus-visible{outline:2px solid var(--o-orange);outline-offset:2px}
+.mennica-radio-power-button{display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.mennica-radio-power-button[aria-pressed="true"]{background:var(--o-panel-d);color:#e8b84a;box-shadow:inset 1px 1px 0 #0a0705,inset -1px -1px 0 var(--o-mid)}
+.mennica-radio-notes{display:inline-flex;align-items:center;gap:1px;min-width:27px;font-size:18px;line-height:1}
+.mennica-radio-notes span{display:inline-block}
+.mennica-radio-power-button[aria-pressed="true"] .mennica-radio-notes span:first-child{animation:radioNoteDance 650ms steps(4,end) infinite alternate}
+.mennica-radio-power-button[aria-pressed="true"] .mennica-radio-notes span:last-child{animation:radioNoteDance 520ms steps(4,end) infinite alternate-reverse}
+.mennica-radio-power-button[aria-pressed="false"] .mennica-radio-notes{opacity:.5;filter:grayscale(1)}
+.mennica-radio-power-button[aria-pressed="false"] .mennica-radio-notes span{animation:radioNoteSleep 2.8s ease-in-out infinite}
+.mennica-radio-power-button[aria-pressed="false"] .mennica-radio-notes span:last-child{animation-delay:.25s}
+.mennica-radio-power{display:inline-flex;width:13px;height:13px;border-radius:50%;font-size:0;background:var(--o-red);border:2px solid #000}
+.mennica-radio-power[data-state="on"]{background:var(--o-green)}
+
+.mennica-radio-skip{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:4px 13px;cursor:pointer;
+ font:800 10px var(--font-ui,Arial,sans-serif);letter-spacing:1.2px;color:#e3c6bb;text-shadow:1px 1px 0 #000;
+ background:#5b2119;border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08
+}
+.mennica-radio-skip:hover:not(:disabled){background:#6b281e}
+.mennica-radio-skip-earned{
+ display:inline-flex;align-items:center;justify-content:center;min-width:54px;min-height:32px;padding:4px 9px;cursor:pointer;
+ color:var(--o-text);font:800 9px var(--font-ui,Arial,sans-serif);letter-spacing:1px;text-shadow:1px 1px #000;
+ background:var(--o-panel-d);border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d
+}
+.mennica-radio-skip-earned:hover:not(:disabled){background:#4a4033;color:#ffe28a}
+.mennica-radio-skip-earned:disabled{opacity:.45;cursor:not-allowed}
+.mennica-radio-skip-earned[hidden]{display:none!important}
+.mennica-radio-skip svg{width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+.mennica-radio-skip small{color:#c9a69b;font-size:10px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.mennica-radio-skip:disabled{opacity:.45;cursor:not-allowed}
+.mennica-radio-skip.is-voted{color:#f3dcd4;background:#7d281d;border-color:#2a0c08;box-shadow:inset 1px 1px 0 #b0493a,inset -1px -1px 0 #3a110b}
+.mennica-radio-skip.is-voted small{color:#f3dcd4}
+.mennica-radio-skip.is-clue-skip{
+ color:var(--o-text);background:var(--o-panel-d);border-color:var(--o-edge);
+ box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d;
+}
+.mennica-radio-skip.is-clue-skip:hover:not(:disabled){color:#ffe28a;background:#4a4033}
+.mennica-radio-skip.is-clue-skip svg,.mennica-radio-skip.is-clue-skip small{display:none!important}
+
+/* ---------- LICZNIK SŁUCHACZY ---------- */
+.mennica-radio-dock .mennica-radio-listener-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;padding:6px 4px;border:0;border-left:1px solid var(--o-mid);text-align:center}
+.mennica-radio-dock .mennica-radio-listener-panel .mennica-radio-next-label{margin:0;color:var(--o-muted);font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:9px;font-weight:700;letter-spacing:1.6px;line-height:1.4;text-shadow:1px 1px 0 #000}
+.mennica-radio-dock .mennica-radio-listener-number{
+ display:grid;place-items:center;width:64px;height:64px;font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:28px;font-weight:800;line-height:1;color:var(--o-orange);font-variant-numeric:tabular-nums;text-shadow:2px 2px 0 #000;
+ background:var(--o-deep);border:2px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-hi),inset 2px 2px 0 rgba(0,0,0,.65)
+}
+.mennica-radio-dock .mennica-radio-listener-live{display:flex;align-items:center;gap:6px;margin-top:2px;color:#86c477;font-size:8px;font-weight:800;letter-spacing:1px;white-space:nowrap;text-shadow:1px 1px 0 #000}
+.mennica-radio-listener-live i{width:7px;height:7px;border-radius:50%;background:var(--o-green);border:1px solid #000}
+
+/* ---------- KOLEJKA ---------- */
+.mennica-radio-dock .mennica-radio-queue-heading{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:13px;padding:8px 12px;
+ font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:12px;font-weight:800;letter-spacing:3px;color:var(--o-orange);text-shadow:1px 1px 0 #000;
+ background:var(--o-grain),var(--o-panel-d);border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #0a0705
+}
+.mennica-radio-queue-heading:before,.mennica-radio-queue-heading:after{content:"✠";font-size:11px;color:var(--o-hi);text-shadow:1px 1px 0 #000}
+.mennica-radio-dock .mennica-radio-queue{
+ max-height:168px;overflow-y:auto;margin:0;padding:6px;background:var(--o-deep);border:2px solid var(--o-edge);border-top:0;
+ box-shadow:0 0 0 1px var(--o-mid),inset 0 4px 8px rgba(0,0,0,.55);scrollbar-width:thin;scrollbar-color:#6e604f #17120d
+}
+.mennica-radio-queue::-webkit-scrollbar{width:11px}
+.mennica-radio-queue::-webkit-scrollbar-track{background:#120d08;border-left:1px solid #000}
+.mennica-radio-queue::-webkit-scrollbar-thumb{background:#6e604f;border:2px solid #120d08}
+.mennica-radio-queue:empty:before{content:"Kolejka jest pusta — dodaj pieśń, bardzie!";display:block;padding:14px 6px;text-align:center;color:var(--o-muted);font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:11px;letter-spacing:1px}
+.mennica-radio-dock .mennica-radio-queue-row{
+ position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:11px;min-height:46px;margin:0 0 4px;padding:7px 9px 7px 8px;
+ color:var(--o-text);font-size:11px;background:var(--o-panel-d);border:1px solid #0a0705;box-shadow:inset 1px 1px 0 rgba(110,96,79,.4)
+}
+.mennica-radio-queue-actions{display:flex;align-items:center;gap:5px}
+.mennica-radio-queue-row:nth-child(even){background:#322a20}
+.mennica-radio-queue-row:last-child{margin-bottom:0}
+.mennica-radio-queue-row:hover{background:#40372b}
+.mennica-radio-queue-row.is-admin{grid-template-columns:34px minmax(0,1fr) auto auto;gap:8px}
+.mennica-radio-queue-number{display:grid;place-items:center;width:30px;height:30px;font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:11px;font-weight:800;color:var(--o-orange);text-shadow:1px 1px 0 #000;font-variant-numeric:tabular-nums;background:var(--o-deep);border:1px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-mid),inset 1px 1px 0 rgba(0,0,0,.7)}
+.mennica-radio-queue-details{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mennica-radio-dock .mennica-radio-queue-details strong{color:var(--o-text);font-size:12px;font-weight:700;line-height:1.3;white-space:normal;overflow-wrap:anywhere;text-shadow:1px 1px 0 #000}
+.mennica-radio-dock .mennica-radio-queue-details small{color:var(--o-muted);font-size:10px;text-shadow:1px 1px 0 #000}
+.mennica-radio-queue-earned{
+ display:inline-flex;align-items:center;justify-content:center;min-width:50px;min-height:32px;padding:3px 7px;cursor:pointer;
+ color:var(--o-text);font:800 9px var(--font-ui,Arial,sans-serif);letter-spacing:1px;text-shadow:1px 1px #000;
+ background:var(--o-panel-d);border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d
+}
+.mennica-radio-queue-earned:hover:not(:disabled){background:#4a4033;color:#ffe28a}
+.mennica-radio-queue-earned:disabled{opacity:.45;cursor:not-allowed}
+.mennica-radio-queue-earned[hidden]{display:none!important}
+.mennica-radio-queue-skip{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:50px;min-height:32px;padding:3px 7px;cursor:pointer;
+ font:800 9px var(--font-ui,Arial,sans-serif);letter-spacing:1px;color:#e3c6bb;text-shadow:1px 1px 0 #000;
+ background:#5b2119;border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08
+}
+.mennica-radio-queue-skip small{font-size:8px;color:#c9a69b;font-variant-numeric:tabular-nums}
+.mennica-radio-queue-skip:hover:not(:disabled){background:#6b281e}
+.mennica-radio-queue-skip.is-voted{background:#7d281d;color:#f3dcd4;box-shadow:inset 1px 1px 0 #b0493a,inset -1px -1px 0 #3a110b}
+.mennica-radio-queue-skip.is-clue-skip{color:#d0c8b8;background:#514b40;border-color:#211d18;box-shadow:inset 1px 1px 0 #81796b,inset -1px -1px 0 #29251f}
+.mennica-radio-queue-skip.is-clue-skip small{display:none}
+.mennica-radio-queue-skip.is-clue-skip:hover:not(:disabled){background:#625b4f;color:#eee7d8}
+.mennica-radio-queue-skip:disabled{opacity:.7;cursor:default}
+.mennica-radio-queue-admin-remove{display:inline-flex;align-items:center;justify-content:center;min-width:50px;min-height:32px;padding:3px 7px;cursor:pointer;color:#f0c7a8;font:800 9px var(--font-ui,Arial,sans-serif);letter-spacing:1px;text-shadow:1px 1px #000;background:#5b2119;border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08}
+.mennica-radio-queue-admin-remove:hover{background:#713024;color:#fff0df}
+.mennica-radio-queue-admin-remove:focus-visible,.mennica-radio-dj-skip:focus-visible{outline:2px solid var(--o-orange);outline-offset:2px}
+.mennica-radio-dj-skip{min-width:112px;padding:4px 10px;font-size:10px;letter-spacing:.7px}
+.mennica-radio-dj-skip[hidden],.mennica-radio-skip[hidden]{display:none!important}
+/* ---------- DODAWANIE ---------- */
+.mennica-radio-dock .mennica-radio-add-area{margin-top:14px;padding-top:12px;border-top:0;position:relative}
+.mennica-radio-add-area:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-top:1px solid var(--o-edge);border-bottom:1px solid var(--o-mid)}
+.mennica-radio-dock .mennica-radio-add-label{display:block;margin-bottom:8px;padding:0 4px;font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--o-orange);text-shadow:1px 1px 0 #000}
+.mennica-radio-dock .mennica-radio-add{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(140px,2fr) auto;align-items:stretch;gap:8px;min-width:0;margin:0}
+.mennica-radio-dock .mennica-radio-add input{
+ width:100%;min-width:0;height:38px;padding:8px 11px;font:600 12px var(--font-ui,Arial,sans-serif);color:var(--o-text);
+ background:var(--o-deep);border:2px solid var(--o-edge);border-radius:0;box-shadow:0 0 0 1px var(--o-mid),inset 2px 2px 0 rgba(0,0,0,.65)
+}
+.mennica-radio-add input::placeholder{color:#7d705a}
+.mennica-radio-dock .mennica-radio-add input:focus{outline:0;box-shadow:0 0 0 1px var(--o-orange),inset 2px 2px 0 rgba(0,0,0,.65)}
+.mennica-radio-dock .mennica-radio-add button{
+ min-width:92px;padding:0 16px;cursor:pointer;font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-size:12px;font-weight:800;letter-spacing:1.4px;color:var(--o-orange);text-shadow:1px 1px 0 #000;
+ background:#4f4332;border:2px solid var(--o-edge);border-radius:0;box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d
+}
+.mennica-radio-add button:hover:not(:disabled){background:#5d4f3b}
+.mennica-radio-add button:active:not(:disabled){box-shadow:inset 1px 1px 0 #17120d,inset -1px -1px 0 var(--o-hi)}
+.mennica-radio-add button:disabled{opacity:.55;cursor:wait}
+.mennica-radio-dock .mennica-radio-feedback{min-height:16px;margin-top:9px;padding:0 4px;font-size:11px;line-height:1.45;color:var(--o-muted);overflow-wrap:anywhere;text-shadow:1px 1px 0 #000}
+
+/* ---------- ZWINIĘTE ---------- */
+.mennica-radio-dock.collapsed{width:min(400px,calc(100vw - 20px))}
+.mennica-radio-dock.collapsed .mennica-radio-main{display:none}
+.mennica-radio-dock.collapsed .mennica-radio-head{border-bottom:0;gap:8px;padding:7px 24px 7px 22px;min-height:48px}
+.mennica-radio-dock.collapsed .mennica-radio-brand{gap:8px;flex:1 1 auto}
+.mennica-radio-dock.collapsed .mennica-radio-head-actions{flex:none;gap:8px}
+.mennica-radio-dock.collapsed .mennica-radio-brand-sub{display:none}
+.mennica-radio-dock.collapsed .mennica-radio-brand-text{font-size:14px;letter-spacing:2px}
+.mennica-radio-dock.collapsed .mennica-radio-sigil{width:32px;height:32px;font-size:16px}
+.mennica-radio-dock.collapsed .mennica-radio-online{font-size:8px;letter-spacing:1px;padding:4px 8px}
+
+/* ---------- ANIMACJE ---------- */
+@keyframes radioEq{from{height:3px}to{height:20px}}
+@keyframes radioNoteDance{from{transform:translateY(3px) rotate(-12deg)}to{transform:translateY(-4px) rotate(12deg)}}
+@keyframes radioNoteSleep{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(2px);opacity:.28}}
+
+/* ---------- RESPONSYWNOŚĆ ---------- */
+@media(max-width:760px){
+ .mennica-radio-dock{right:10px;bottom:10px;left:auto;width:min(580px,calc(100vw - 20px));max-width:calc(100vw - 20px)}
+ .mennica-radio-dock .mennica-radio-main{padding:11px}
+ .mennica-radio-dock .mennica-radio-track{grid-template-columns:136px minmax(0,1fr);gap:12px;padding:10px}
+ .mennica-radio-dock .mennica-radio-listener-panel{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 12px;border-left:0;border-top:1px solid var(--o-mid);padding:10px 0 0;text-align:left}
+ .mennica-radio-dock .mennica-radio-listener-panel .mennica-radio-next-label{grid-column:1;align-self:end}
+ .mennica-radio-dock .mennica-radio-listener-number{grid-column:2;grid-row:1/3;width:52px;height:52px;font-size:24px}
+ .mennica-radio-dock .mennica-radio-listener-live{grid-column:1;margin-top:0}
+ .mennica-radio-dock .mennica-radio-queue{max-height:140px}
+}
+@media(max-width:480px){
+ .mennica-radio-dock{right:8px;bottom:8px;width:calc(100vw - 16px);max-width:calc(100vw - 16px)}
+ .mennica-radio-dock .mennica-radio-head{padding:7px 24px 7px 22px;min-height:50px}
+ .mennica-radio-brand{gap:9px}
+ .mennica-radio-sigil{width:32px;height:32px;font-size:16px}
+ .mennica-radio-brand-text{font-size:15px;letter-spacing:2px}
+ .mennica-radio-brand-sub{font-size:8px;letter-spacing:2.5px}
+ .mennica-radio-online{font-size:8px;padding:4px 7px;letter-spacing:1px}
+ .mennica-radio-dock .mennica-radio-main{padding:8px}
+ .mennica-radio-dock .mennica-radio-track{grid-template-columns:108px minmax(0,1fr);gap:9px;padding:8px}
+ .mennica-radio-dock .mennica-radio-track-title{font-size:13px}
+ .mennica-radio-dock .mennica-radio-track-sub{font-size:10px}
+ .mennica-radio-timebar{margin-top:7px}
+ .mennica-radio-eq{height:16px}
+ .mennica-radio-dock .mennica-radio-controls{gap:6px}
+ .mennica-radio-dock .mennica-radio-control{min-height:32px;padding:3px 9px;font-size:9px;letter-spacing:.8px}
+ .mennica-radio-skip{min-height:32px;padding:3px 9px}
+ .mennica-radio-dock .mennica-radio-queue-heading{font-size:10px;letter-spacing:2px;padding:7px}
+ .mennica-radio-dock .mennica-radio-add-label,.mennica-radio-dock .mennica-radio-feedback{padding:0 6px}
+ .mennica-radio-dock .mennica-radio-add{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ .mennica-radio-dock .mennica-radio-add input:first-child{grid-column:1/-1}
+ .mennica-radio-dock .mennica-radio-add input:nth-child(2){grid-column:1}
+ .mennica-radio-dock .mennica-radio-add button{grid-column:2;grid-row:2;min-width:72px;padding:0 10px}
+ .mennica-radio-dock .mennica-radio-brand-sub{display:none}
+ .mennica-radio-dock .mennica-radio-brand-text{font-size:14px;letter-spacing:1.5px}
+ .mennica-radio-dock .mennica-radio-head-actions{gap:8px}
+ .mennica-radio-dock .mennica-radio-feedback{padding:0 14px 8px 14px}
+ .mennica-radio-dock.collapsed .mennica-radio-online{font-size:0;gap:0;padding:6px}
+ .mennica-radio-dock.collapsed .mennica-radio-brand-text{font-size:13px;letter-spacing:1.5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mennica-radio-eq i,.mennica-radio-power-button .mennica-radio-notes span{animation:none!important}
+ .mennica-radio-progress span{transition:none}
+}
+
+
+/* KOMPAKTOWY UKŁAD RADIA — mniej pustej przestrzeni, bez zmiany motywu OSRS */
+.mennica-radio-dock:not(.collapsed){width:min(640px,calc(100vw - 28px))}
+.mennica-radio-dock .mennica-radio-main{padding:9px 11px 11px}
+.mennica-radio-dock .mennica-radio-track{grid-template-columns:150px minmax(0,1fr) 92px;gap:11px;padding:8px}
+.mennica-radio-dock .mennica-radio-track-title{font-size:14px;line-height:1.2}
+.mennica-radio-dock .mennica-radio-track-sub{margin-top:3px;font-size:10px;line-height:1.25}
+.mennica-radio-dock .mennica-radio-timebar{margin-top:7px}
+.mennica-radio-dock .mennica-radio-progress{height:9px;margin:5px 0 7px}
+.mennica-radio-dock .mennica-radio-volume{margin-bottom:7px;gap:7px}
+.mennica-radio-dock .mennica-radio-control{min-height:30px;padding:3px 10px}
+.mennica-radio-dock .mennica-radio-listener-number{width:52px;height:52px;font-size:23px}
+.mennica-radio-dock .mennica-radio-queue-heading{margin-top:8px;padding:6px 9px;font-size:10px}
+.mennica-radio-dock .mennica-radio-queue{max-height:220px;padding:4px}
+.mennica-radio-dock .mennica-radio-queue-row{min-height:38px;margin-bottom:3px;padding:4px 7px;gap:8px}
+.mennica-radio-dock .mennica-radio-queue-number{width:26px;height:26px}
+.mennica-radio-dock .mennica-radio-queue-details strong{font-size:11px}
+.mennica-radio-dock .mennica-radio-queue-details small{font-size:9px}
+.mennica-radio-dock .mennica-radio-add-area{margin-top:9px;padding-top:8px}
+.mennica-radio-dock .mennica-radio-add-label{margin-bottom:5px;font-size:10px}
+.mennica-radio-dock .mennica-radio-add input{height:33px;padding:6px 8px}
+.mennica-radio-dock .mennica-radio-add button{font-size:10px;padding:0 11px}
+.mennica-radio-dock .mennica-radio-feedback{min-height:12px;margin-top:5px;font-size:10px}
+.mennica-radio-dock .mennica-radio-remove-current{margin-top:5px;padding:4px 8px}
+@media(max-width:760px){
+ .mennica-radio-dock:not(.collapsed){width:min(540px,calc(100vw - 20px))}
+ .mennica-radio-dock .mennica-radio-main{padding:7px}
+ .mennica-radio-dock .mennica-radio-track{grid-template-columns:112px minmax(0,1fr);gap:8px;padding:7px}
+ .mennica-radio-dock .mennica-radio-listener-panel{padding:7px 0 0;gap:2px 9px}
+ .mennica-radio-dock .mennica-radio-listener-number{width:44px;height:44px;font-size:20px}
+ .mennica-radio-dock .mennica-radio-queue{max-height:170px}
+}
+@media(max-width:480px){
+ .mennica-radio-dock .mennica-radio-track{grid-template-columns:88px minmax(0,1fr);gap:7px;padding:6px}
+ .mennica-radio-dock .mennica-radio-track-title{font-size:12px}
+ .mennica-radio-dock .mennica-radio-controls{gap:5px}
+ .mennica-radio-dock .mennica-radio-control{min-height:29px;padding:3px 7px}
+ .mennica-radio-dock .mennica-radio-add-area{margin-top:7px;padding-top:7px}
+}
+
+
+/* Pusty odtwarzacz: zachowaj ramkę OSRS, ale usuń obraz filmu i pokaż neutralny znak */
+.mennica-radio-art-wrap.is-empty:after{
+ content:"♫";position:absolute;inset:4px;z-index:4;display:grid;place-items:center;
+ color:#8b7654;background:#120d08;font:700 42px/1 Georgia,serif;text-shadow:2px 2px #000;
+}
+.mennica-radio-art-wrap.is-empty #radioYoutubePlayer{visibility:hidden!important}
+
+
+/* Odsunięcie licznika od pionowej przegrody — kropka statusu ma własny margines */
+.mennica-radio-dock .mennica-radio-listener-panel{padding-left:13px;padding-right:6px;box-sizing:border-box}
+.mennica-radio-dock .mennica-radio-listener-live{gap:8px;padding-left:2px}
+.mennica-radio-dock .mennica-radio-listener-live i{flex:0 0 7px;margin-left:1px}
+
+
+/* Szczury OSRS Wiki — taniec na górnej krawędzi radia */
+.mennica-radio-dock{isolation:isolate}
+.mennica-radio-dancers{position:absolute;z-index:5;left:8px;right:8px;top:-42px;height:48px;pointer-events:none;overflow:visible}
+.mennica-radio-dancer{position:absolute;left:0;bottom:0;width:46px;height:36px;object-fit:contain;object-position:center bottom;image-rendering:pixelated;transform-origin:50% 85%;filter:drop-shadow(1px 2px 1px #000);animation:radioRatDance .48s ease-in-out infinite alternate}
+.mennica-radio-dancer:nth-child(2){animation-duration:.39s;animation-delay:-.16s}
+.mennica-radio-dancer:nth-child(3){animation-duration:.53s;animation-delay:-.28s}
+.mennica-radio-dancer:nth-child(4){animation-duration:.43s;animation-delay:-.1s}
+.mennica-radio-dancer:nth-child(5){animation-duration:.36s;animation-delay:-.22s}
+@keyframes radioRatDance{0%{transform:translateY(0) rotate(-8deg) scaleY(.96)}35%{transform:translateY(-5px) rotate(7deg) scaleY(1.05)}70%{transform:translateY(-1px) rotate(-5deg) scaleY(.98)}100%{transform:translateY(-7px) rotate(9deg) scaleY(1.04)}}
+.mennica-radio-dock .mennica-radio-listener-live{gap:5px;letter-spacing:.7px;text-transform:none;font-size:9px}
+.mennica-radio-dock .mennica-radio-power-label{text-transform:none;letter-spacing:.3px;font-size:11px}
+@media(max-width:480px){.mennica-radio-dancers{top:-36px;height:41px}.mennica-radio-dancer{width:37px;height:30px}}
+@media(prefers-reduced-motion:reduce){.mennica-radio-dancer{animation:none!important}}
+
+
+/* Oddzielne logowanie DJ i ustawianie hasła przez administratora */
+.mennica-radio-auth{display:grid;gap:8px;margin:10px 0;padding:9px;background:#17110c;border:1px solid #6f5734}
+.mennica-radio-auth:has(>.mennica-radio-admin-password[hidden]){display:none}
+.mennica-radio-auth form,.mennica-radio-admin-password{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mennica-radio-auth label{width:100%;font:700 10px var(--font-ui,Arial,sans-serif);letter-spacing:.7px;color:#d9bd7a}
+.mennica-radio-auth input{flex:1 1 150px;min-width:0;padding:7px 9px;color:#f0e2bd;background:#090705;border:1px solid #80653c;font:12px var(--font-ui,Arial,sans-serif)}
+.mennica-radio-auth button{padding:7px 10px;color:#f4dfad;background:#4b3820;border:1px solid #a68a50;font:800 9px var(--font-ui,Arial,sans-serif);cursor:pointer}
+.mennica-radio-auth button:disabled{opacity:.55;cursor:wait}
+.mennica-radio-auth [hidden]{display:none!important}
+
+
+
+/* ---------- SKRZYNIA CLUE — ten sam kamienny panel OSRS co radio ---------- */
+.mennica-radio-dock{overflow:visible}
+.mennica-radio-chest-toggle{
+ position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);z-index:52;
+ width:34px;height:48px;display:grid;place-items:center;padding:0 0 3px;cursor:pointer;
+ color:var(--o-orange);font:800 24px/1 var(--font-rpg,'RuneScape UF','RuneScape',Georgia,serif);text-shadow:1px 1px 0 #000;
+ background:var(--o-grain),var(--o-panel);border:3px solid var(--o-edge);
+ box-shadow:inset 2px 2px 0 var(--o-hi),inset -2px -2px 0 #17120d,0 2px 5px #0009;
+}
+.mennica-radio-chest-toggle:hover{background:var(--o-grain),#4a4033;color:#ffd17a}
+.mennica-radio-dock.collapsed .mennica-radio-chest-toggle,.mennica-radio-dock.collapsed .mennica-radio-chest-panel{display:none!important}
+.mennica-radio-chest-toggle-hard{display:none}
+.mennica-radio-chest-panel.is-open ~ .mennica-radio-chest-toggle-hard{display:grid}
+.mennica-radio-chest-panel{
+ position:absolute;right:calc(100% + 54px);top:0;z-index:51;width:218px;
+ max-height:min(480px,calc(100vh - 28px));padding:12px;
+ display:flex;flex-direction:column;align-items:center;gap:10px;overflow:hidden;
+ color:var(--o-text);font-family:var(--font-ui,Arial,sans-serif);
+ background:var(--o-grain),var(--o-panel);border:3px solid var(--o-edge);
+ box-shadow:inset 2px 2px 0 var(--o-hi),inset -2px -2px 0 #17120d,0 10px 26px rgba(0,0,0,.75);
+ opacity:0;visibility:hidden;pointer-events:none;transform:translateX(12px);
+ transition:transform .22s ease,opacity .22s ease,visibility .22s;
+}
+.mennica-radio-chest-panel:before{content:"";position:absolute;inset:6px;pointer-events:none;z-index:0;border:1px solid rgba(0,0,0,.5)}
+.mennica-radio-chest-panel>*{z-index:1}
+.mennica-radio-chest-panel.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0)}
+.mennica-radio-chest-balance{width:100%;padding:6px 8px;text-align:center;color:var(--o-orange);font:800 11px var(--font-ui,Arial,sans-serif);background:var(--o-deep);border:1px solid var(--o-mid);text-shadow:1px 1px #000}
+.mennica-radio-chest-balance strong{padding-left:4px;color:var(--o-text);font:900 16px/1 var(--font-rpg,'Cinzel',Georgia,serif)}
+.mennica-radio-chest-title .mennica-radio-chest-odds{display:inline;padding:0 0 0 4px;min-height:0;color:var(--o-text);font:900 16px/1 var(--font-rpg,'Cinzel',Georgia,serif);letter-spacing:0;background:none;border:0;box-shadow:none;text-shadow:1px 1px 0 #000}
+.mennica-radio-chest-title,.mennica-radio-chest-action-label{
+ width:100%;min-height:38px;display:flex;align-items:center;justify-content:center;
+ padding:7px 10px;color:var(--o-text);
+ font:700 12px/1.4 var(--font-ui,Arial,sans-serif);letter-spacing:.8px;
+ text-align:center;text-transform:uppercase;
+ background:var(--o-grain),var(--o-panel-d);
+ border:2px solid var(--o-edge);border-top-color:var(--o-hi);border-left-color:var(--o-mid);
+ box-shadow:inset 1px 1px 0 rgba(255,255,255,.08),inset -2px -2px 0 #120d08,0 2px 4px #0009;
+ text-shadow:1px 1px 0 #000;
+ image-rendering:pixelated;
+}
+.mennica-radio-chest-action-label{width:auto;min-height:30px;padding:5px 9px;font-size:14px;letter-spacing:.55px}
+
+.mennica-radio-chest-open{
+ position:relative;width:100%;min-height:174px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+ cursor:pointer;color:var(--o-text);font:800 10px var(--font-ui,Arial,sans-serif);letter-spacing:1px;
+ background:var(--o-grain),var(--o-panel-d);border:2px solid var(--o-edge);
+ box-shadow:0 0 0 1px var(--o-mid),inset 2px 2px 0 rgba(0,0,0,.5);overflow:visible;
+}
+.mennica-radio-chest-open img{display:block;width:142px;height:116px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(2px 4px 2px #000);transition:filter .15s}
+.mennica-radio-chest-action-label{color:var(--o-text);text-shadow:1px 1px #000}
+.mennica-radio-chest-open:hover:not(:disabled) img{filter:drop-shadow(2px 5px 3px #000) brightness(1.12)}
+.mennica-radio-chest-open:disabled{cursor:pointer;opacity:.96}
+.mennica-radio-chest-open.is-opening img{animation:radioClueCasketOpen .68s steps(5,end) both}
+.mennica-radio-chest-loot{
+ position:absolute;left:50%;top:5px;transform:translate(-50%,18px) scale(.25);
+ display:flex;flex-direction:column;align-items:center;gap:1px;min-width:76px;
+ opacity:0;pointer-events:none;white-space:nowrap;
+}
+@keyframes radioClueLootPop{0%{opacity:0;transform:translate(-50%,18px) scale(.25)}22%{opacity:1;transform:translate(-50%,0) scale(1.08)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+.mennica-radio-chest-loot.is-visible{animation:radioClueLootPop .95s cubic-bezier(.16,.85,.25,1.2) both}
+.mennica-radio-chest-loot.is-visible .mennica-radio-chest-number{position:relative;z-index:2;will-change:transform,opacity;backface-visibility:hidden;transform:translate3d(0,0,0);animation:radioClueNumberFly .9s cubic-bezier(.2,.72,.22,1) .04s both}
+.mennica-radio-chest-loot.is-visible .mennica-radio-chest-outcome{position:relative;z-index:2;will-change:transform,opacity;backface-visibility:hidden;transform:translate3d(0,0,0);animation:radioClueOutcomeFly .9s cubic-bezier(.2,.72,.22,1) .04s both}
+.mennica-radio-chest-number,.mennica-radio-chest-outcome{
+ display:block;padding:4px 9px;color:#f4d28a;
+ font:900 22px/1.05 'RuneScape UF','RuneScape',Georgia,serif;letter-spacing:.65px;
+ text-transform:uppercase;text-align:center;
+ background:linear-gradient(180deg,#49351f 0%,#21170e 100%);
+ border:2px solid #a98750;border-top-color:#d0b078;border-left-color:#c09a5e;
+ box-shadow:inset 1px 1px 0 #f4d69a55,inset -2px -2px 0 #100b07,0 3px 6px #000b;
+ text-shadow:1px 1px 0 #201306,2px 2px 0 #000;
+ -webkit-font-smoothing:none;font-smooth:never;
+}
+.mennica-radio-chest-outcome{font-size:17px;color:#e8d8b5}
+
+.mennica-radio-chest-loot.is-win .mennica-radio-chest-number{color:#ffe28a}
+.mennica-radio-chest-loot.is-win .mennica-radio-chest-outcome{color:#a8ef83;font-size:17px;text-shadow:1px 1px 0 #17300c,2px 2px 0 #000}
+@keyframes radioClueCasketOpen{0%{transform:translateY(0) scale(1) rotate(0)}20%{transform:translateY(-7px) scale(1.06) rotate(-5deg)}45%{transform:translateY(1px) scale(.96) rotate(4deg)}70%{transform:translateY(-5px) scale(1.08) rotate(-2deg);filter:brightness(1.65)}100%{transform:translateY(0) scale(1) rotate(0);filter:brightness(1.12)}}
+@keyframes radioClueNumberFly{0%{opacity:0;transform:translate3d(0,22px,0) scale(.25)}18%{opacity:1;transform:translate3d(-5px,-15px,0) scale(1.2)}45%{transform:translate3d(-26px,-48px,0) scale(1)}72%{opacity:1;transform:translate3d(-42px,-62px,0) scale(1)}100%{opacity:0;transform:translate3d(-58px,-80px,0) scale(.82)}}
+ @keyframes radioClueOutcomeFly{0%{opacity:0;transform:translate3d(0,22px,0) scale(.25)}18%{opacity:1;transform:translate(5px,-15px) scale(1.15)}45%{transform:translate(28px,-42px) scale(1)}72%{opacity:1;transform:translate(45px,-54px) scale(1)}100%{opacity:0;transform:translate3d(64px,-72px,0) scale(.82)}}
+@media(max-width:760px){
+ .mennica-radio-chest-toggle{right:auto;left:0;top:-46px;transform:none}
+ .mennica-radio-chest-panel{position:fixed;left:10px;right:auto;top:auto;bottom:10px;width:min(218px,calc(100vw - 30px));max-height:calc(100vh - 20px)}
+}
+@media(max-width:480px){
+ .mennica-radio-chest-panel{width:min(196px,calc(100vw - 30px));padding:9px;gap:8px}
+ .mennica-radio-chest-open{min-height:156px}
+ .mennica-radio-chest-open img{width:126px;height:102px}
+ .mennica-radio-chest-toggle{width:32px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mennica-radio-chest-panel{transition:none}
+ .mennica-radio-chest-open.is-opening img{animation:none}
+}
+
+/* Druga skrzynia: hard reward casket, z osobnym przyciskiem po lewej stronie pierwszego panelu. */
+.mennica-radio-chest-title,.mennica-radio-chest-action-label{color:var(--o-orange)!important}
+.mennica-radio-chest-panel-hard{right:calc(100% + 54px + 218px + 52px);}
+.mennica-radio-chest-toggle-hard{right:calc(100% + 54px + 218px + 8px);}
+.mennica-radio-dock.collapsed .mennica-radio-chest-toggle-hard{display:none}
+
+/* Trzymaj kontrolki odtwarzania w jednym rzędzie — miejsce na skip ze skrzyń. */
+.mennica-radio-dock .mennica-radio-controls{flex-wrap:nowrap;gap:6px}
+.mennica-radio-dock .mennica-radio-power-button{margin-left:-3px;padding-left:10px;padding-right:10px;flex:0 1 auto}
+.mennica-radio-dock .mennica-radio-skip{margin-left:-3px;padding-left:9px;padding-right:9px;flex:0 0 auto}
+.mennica-radio-dock .mennica-radio-skip-earned{flex:0 0 auto;min-width:50px}
+@media(max-width:480px){
+ .mennica-radio-dock .mennica-radio-controls{flex-wrap:nowrap;gap:4px}
+ .mennica-radio-dock .mennica-radio-power-button{gap:5px;margin-left:-3px;padding-left:7px;padding-right:7px}
+ .mennica-radio-dock .mennica-radio-skip{gap:5px;margin-left:-3px;padding-left:6px;padding-right:6px;font-size:9px}
+ .mennica-radio-dock .mennica-radio-skip-earned{min-width:44px;padding-left:5px;padding-right:5px;font-size:8px}
+}
+
+
+
+/* Uchwyt zmiany rozmiaru radia — widoczny nad lewym górnym narożnikiem ramy. */
+.mennica-radio-dock .radio-resize-handle{
+ position:absolute!important;top:-9px!important;left:-9px!important;right:auto!important;bottom:auto!important;
+ width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+ z-index:100!important;background:#6e604f;border:2px solid #1d1812;
+ box-shadow:1px 1px 3px rgba(0,0,0,.9);cursor:nwse-resize;touch-action:none;
+}
+.mennica-radio-dock .radio-resize-handle:after{content:"+";color:#f1d58c;font-size:13px;font-weight:900;line-height:1;text-shadow:1px 1px 0 #000}
+.mennica-radio-dock .radio-resize-handle:hover{background:#8c775e}
+.mennica-radio-dock:not(.collapsed){display:flex;flex-direction:column}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-frame{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.mennica-radio-dock .mennica-radio-feedback{padding-left:30px!important;padding-right:24px!important;text-indent:0}
+
+
+/* DYNAMICZNE SKALOWANIE CAŁEGO RADIA — rozmiar ramki steruje podglądem i kolejką. */
+.mennica-radio-dock:not(.collapsed){
+ container-type:size;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-frame{
+ width:100%;height:100%;min-width:0;min-height:0;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-main{
+ display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;
+ overflow-y:auto;overflow-x:hidden;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-track{
+ flex:0 0 clamp(150px,32cqh,420px);
+ min-height:150px;
+ grid-template-columns:minmax(150px,30%) minmax(0,1fr) minmax(92px,18%);
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap{
+ width:100%;aspect-ratio:auto;height:clamp(96px,22cqh,360px);min-height:96px;
+ align-self:stretch;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-queue{
+ flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-queue-row{
+ min-height:clamp(38px,5cqh,64px);padding-block:clamp(4px,.8cqh,10px);
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-queue-details strong{
+ font-size:clamp(11px,1.8cqi,16px);
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-queue-details small{
+ font-size:clamp(9px,1.25cqi,12px);
+}
+
+/* Skrzynie są zakotwiczone przy PRAWEJ krawędzi radia i jadą razem z ramką. */
+.mennica-radio-dock:not(.collapsed) .mennica-radio-chest-toggle{
+ left:calc(100% + 10px);right:auto;top:50%;transform:translateY(-50%);
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel{
+ left:calc(100% + 54px);right:auto;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel-hard{
+ left:calc(100% + 54px + 218px + 52px);right:auto;
+}
+@media(max-width:760px){
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-toggle{
+  left:calc(100% + 6px);right:auto;top:50%;transform:translateY(-50%);
+ }
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel{
+  position:fixed;left:10px;right:auto;top:auto;bottom:10px;
+ }
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel-hard{
+  left:10px;right:auto;
+ }
+}
+
+
+/* Korekta położenia: plus skrzyń na środku LEWEJ krawędzi radia. */
+.mennica-radio-dock:not(.collapsed) .mennica-radio-chest-toggle{
+ left:auto;right:calc(100% + 10px);top:50%;transform:translateY(-50%);
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel{
+ left:auto;right:calc(100% + 54px);
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel-hard{
+ left:auto;right:calc(100% + 54px + 218px + 52px);
+}
+.mennica-radio-dock.collapsed .radio-resize-handle{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* Osobny uchwyt miniatury — podgląd można powiększać niezależnie od ramki radia. */
+.mennica-radio-dock:not(.collapsed) .mennica-radio-track{position:relative;min-height:120px}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap{
+ position:absolute;left:8px;top:8px;right:8px;bottom:8px;z-index:12;
+ width:auto;height:auto;min-width:0;min-height:0;max-width:none;max-height:none;
+ aspect-ratio:auto;align-self:auto;overflow:visible;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-track-info{grid-column:2;min-width:0}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-listener-panel{grid-column:3;min-width:0}
+.mennica-radio-dock .radio-art-resize-handle{
+ position:absolute;left:-8px;top:-8px;z-index:30;width:19px;height:19px;
+ display:grid;place-items:center;cursor:nwse-resize;touch-action:none;
+ background:#6e604f;border:2px solid #1d1812;box-shadow:1px 1px 3px #000b;
+}
+.mennica-radio-dock .radio-art-resize-handle:after{
+ content:"+";font:900 12px/1 Arial,sans-serif;color:#f1d58c;text-shadow:1px 1px #000;
+}
+.mennica-radio-dock .radio-art-resize-handle:hover{background:#8c775e}
+.mennica-radio-dock .mennica-radio-track-sub,
+.mennica-radio-dock .mennica-radio-queue-details small{
+ color:#d8b978!important;font-weight:700;text-shadow:1px 1px 0 #000,0 0 5px #000;
+}
+.mennica-radio-dock .mennica-radio-track-sub{display:inline-block;width:fit-content;max-width:100%;padding:2px 6px;background:rgba(95,65,25,.38);border-left:2px solid #c99542;border-radius:2px}
+.mennica-radio-dock .mennica-radio-queue-details small{display:inline-block;width:fit-content;max-width:100%;padding:2px 5px;background:rgba(95,65,25,.28);border-left:2px solid #c99542;border-radius:2px}
+@media(max-width:760px){
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-toggle{left:auto;right:calc(100% + 6px);top:50%;transform:translateY(-50%)}
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel{left:auto;right:calc(100% + 46px);position:absolute;top:0;bottom:auto}
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel-hard{left:auto;right:calc(100% + 46px + 218px + 42px)}
+}
+
+
+/* Pływający podgląd YouTube: po rozpoczęciu zmiany rozmiaru wychodzi poza
+   kontenery radia i otrzymuje najwyższy priorytet warstw na stronie. */
+body > .radio-art-floating{
+ position:fixed!important;z-index:2147483647!important;max-width:none!important;max-height:none!important;
+ overflow:visible!important;pointer-events:auto!important;
+}
+body > .radio-art-floating #radioYoutubePlayer,
+body > .radio-art-floating .mennica-radio-art{
+ position:absolute!important;inset:4px!important;display:flex;align-items:center;justify-content:center;
+ width:calc(100% - 8px)!important;height:calc(100% - 8px)!important;max-width:none!important;min-width:0;
+ border:0!important;outline:0;overflow:hidden;pointer-events:none;font-size:40px;color:#5a4d3c;background:#120d08;
+}
+body > .radio-art-floating iframe#radioYoutubePlayer{display:block!important;background:#000}
+body > .radio-art-floating .radio-art-resize-handle{position:absolute;left:-8px;top:-8px;z-index:2147483647;width:19px;height:19px;display:grid;place-items:center;cursor:nwse-resize;touch-action:none;background:#6e604f;border:2px solid #1d1812;box-shadow:1px 1px 3px #000b}
+body > .radio-art-floating .radio-art-resize-handle:after{content:"+ ";font:900 12px/1 Arial,sans-serif;color:#f1d58c;text-shadow:1px 1px #000}
+
+/* Druga skrzynia jest odkrywana wyłącznie po otwarciu pierwszej.
+   Jej plusik i panel są zakotwiczone przy lewej krawędzi panelu nr 1. */
+.mennica-radio-dock .mennica-radio-chest-toggle-hard{
+ position:absolute!important;top:50%!important;right:calc(100% + 54px + 218px + 10px)!important;left:auto!important;
+ transform:translateY(-50%)!important;z-index:2147483000!important;
+}
+.mennica-radio-dock .mennica-radio-chest-toggle-hard.is-available{display:grid!important;visibility:visible!important;pointer-events:auto!important}
+.mennica-radio-dock .mennica-radio-chest-panel-hard{
+ position:absolute!important;top:0!important;right:calc(100% + 54px + 218px + 54px)!important;left:auto!important;
+ z-index:2147482999!important;
+}
+.mennica-radio-dock .mennica-radio-chest-toggle{z-index:2147483000!important}
+.mennica-radio-dock .mennica-radio-chest-panel{z-index:2147482999!important}
+@media(max-width:760px){
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-toggle-hard{
+  right:calc(100% + 46px + 218px + 8px)!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important;
+ }
+ .mennica-radio-dock:not(.collapsed) .mennica-radio-chest-panel-hard{
+  right:calc(100% + 46px + 218px + 46px)!important;left:auto!important;top:0!important;bottom:auto!important;
+ }
+}
+
+
+/* Skrzynie: każdy panel i jego plusik są w jednym wspólnym kotwiczeniu.
+   Cały zestaw przesuwa się razem z menu radia; panel nie ma własnego,
+   niezależnego offsetu od krawędzi okna. */
+.mennica-radio-dock .radio-chest-anchor{
+ position:absolute!important;width:34px;height:48px;top:50%;transform:translateY(-50%);
+ z-index:2147483000;overflow:visible;
+}
+.mennica-radio-dock .radio-chest-anchor-normal{right:calc(100% + 10px)}
+.mennica-radio-dock .radio-chest-anchor-hard{
+ right:calc(100% + 10px + 34px + 10px + 218px + 10px);
+ display:none;
+}
+.mennica-radio-dock .radio-chest-anchor-hard.is-available{display:block}
+.mennica-radio-dock .radio-chest-anchor-hard.is-available .mennica-radio-chest-toggle-hard{display:grid!important;visibility:visible!important;pointer-events:auto!important}
+.mennica-radio-dock .radio-chest-anchor .mennica-radio-chest-toggle{
+ position:absolute!important;inset:0 auto auto 0!important;right:auto!important;top:0!important;
+ width:34px;height:48px;transform:none!important;z-index:2;
+}
+.mennica-radio-dock .radio-chest-anchor .mennica-radio-chest-panel{
+ position:absolute!important;right:calc(100% + 10px)!important;left:auto!important;
+ top:50%!important;bottom:auto!important;transform:translate(8px,-50%)!important;
+ z-index:1;width:218px;
+}
+.mennica-radio-dock .radio-chest-anchor .mennica-radio-chest-panel.is-open{
+ transform:translate(0,-50%)!important;
+}
+.mennica-radio-dock .radio-chest-anchor-hard .mennica-radio-chest-panel-hard{
+ right:calc(100% + 10px)!important;left:auto!important;
+}
+.mennica-radio-dock.collapsed .radio-chest-anchor{display:none!important}
+@media(max-width:760px){
+ .mennica-radio-dock .radio-chest-anchor-normal{right:calc(100% + 6px)}
+ .mennica-radio-dock .radio-chest-anchor-hard{
+  right:calc(100% + 6px + 34px + 8px + 218px + 8px);
+ }
+ .mennica-radio-dock .radio-chest-anchor .mennica-radio-chest-panel{
+  position:absolute!important;right:calc(100% + 8px)!important;left:auto!important;
+  top:50%!important;bottom:auto!important;width:min(218px,calc(100vw - 30px));
+ }
+}
+
+
+/* Miniatura aktualnego utworu jest niezależnym, pływającym oknem:
+   można ją przeciągać za dowolny fragment ramki, a reset przywraca ją do radia. */
+.mennica-radio-dock .radio-art-position-reset,
+body > .radio-art-floating .radio-art-position-reset{
+ position:absolute;left:16px;top:-8px;z-index:2147483647;width:19px;height:19px;
+ display:grid;place-items:center;padding:0;border:2px solid #1d1812;border-radius:2px;
+ background:#6e604f;color:#f1d58c;font:900 15px/1 Arial,sans-serif;
+ text-shadow:1px 1px #000;box-shadow:1px 1px 3px #000b;cursor:pointer;
+}
+.mennica-radio-dock .radio-art-position-reset:hover,
+body > .radio-art-floating .radio-art-position-reset:hover{background:#9a805b;color:#fff0bd}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap{cursor:grab;touch-action:none}
+body > .radio-art-floating{cursor:grab;touch-action:none}
+body > .radio-art-floating:active{cursor:grabbing}
+
+/* KOREKTA PODGLĄDU: miniatura zajmuje wyłącznie pierwszą kolumnę karty utworu. */
+.mennica-radio-dock:not(.collapsed) .mennica-radio-track{
+ position:relative;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap{
+ position:relative;grid-column:1;grid-row:1;inset:auto;z-index:1;
+ width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;
+ aspect-ratio:auto;align-self:stretch;overflow:hidden;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-track-info{grid-column:2;grid-row:1;position:relative;z-index:2;min-width:0}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-listener-panel{grid-column:3;grid-row:1;position:relative;z-index:2;min-width:0}
+
+/* Pierwsze otwarcie radia: jawna wysokość ograniczona do ekranu, zakotwiczenie przy dolnej krawędzi. */
+.mennica-radio-dock:not(.collapsed){top:auto!important;bottom:14px;max-height:calc(100vh - 24px);overflow:hidden}
+@media(max-width:760px){.mennica-radio-dock:not(.collapsed){bottom:10px;max-height:calc(100vh - 20px)}}
+@media(max-width:480px){.mennica-radio-dock:not(.collapsed){bottom:8px;max-height:calc(100vh - 16px)}}
+
+
+/* Uchwyt radia i podglądu: trzymaj całe kontrolki wewnątrz widocznego obszaru. */
+.mennica-radio-dock:not(.collapsed) > .radio-resize-handle{
+ top:4px!important;left:4px!important;right:auto!important;bottom:auto!important;
+ z-index:2147483001!important;width:24px;height:24px;
+}
+.mennica-radio-dock .radio-art-resize-handle{
+ top:4px!important;left:4px!important;z-index:40!important;
+ width:22px;height:22px;
+}
+body > .radio-art-floating .radio-art-resize-handle{
+ top:4px!important;left:4px!important;width:22px;height:22px;
+}
+
+
+/* Elementy wysuwane poza radio (szczury i kotwice skrzyń) nie mogą być
+   obcinane przez ramę samego docka. Przewijanie treści pozostaje w .main. */
+.mennica-radio-dock:not(.collapsed){overflow:visible!important}
+
+/* Reset miniatury w jednej linii z uchwytem zmiany rozmiaru. */
+.mennica-radio-dock .radio-art-position-reset{
+ top:4px!important;left:30px!important;width:22px;height:22px;
+}
+body > .radio-art-floating .radio-art-position-reset{
+ top:4px!important;left:30px!important;width:22px;height:22px;
+}
+
+
+
+
+/* Podczas pływania usuń size containment docka, który przechwytuje
+   position:fixed i powoduje teleportowanie/uciekanie podglądu. */
+.mennica-radio-dock.radio-art-floating-active{container-type:normal!important}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating{
+ position:fixed!important;inset:auto!important;right:auto!important;bottom:auto!important;
+ z-index:2147483647!important;max-width:none!important;max-height:none!important;
+ min-width:120px!important;min-height:68px!important;aspect-ratio:auto!important;
+ grid-column:auto!important;grid-row:auto!important;align-self:auto!important;
+ overflow:visible!important;pointer-events:auto!important;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating #radioYoutubePlayer,
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating .mennica-radio-art{
+ position:absolute!important;inset:4px!important;width:calc(100% - 8px)!important;
+ height:calc(100% - 8px)!important;max-width:none!important;
+}
+
+/* Stabilne pływanie miniatury bez przenoszenia iframe YouTube:
+   wyłączamy containment i clipping przodków tylko na czas przeciągania. */
+.mennica-radio-dock.radio-art-floating-active{container-type:normal!important;overflow:visible!important}
+.mennica-radio-dock.radio-art-floating-active .mennica-radio-frame,
+.mennica-radio-dock.radio-art-floating-active .mennica-radio-main,
+.mennica-radio-dock.radio-art-floating-active .mennica-radio-track{
+ overflow:visible!important;contain:none!important;transform:none!important;
+ filter:none!important;perspective:none!important;will-change:auto!important;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating{
+ position:fixed!important;inset:auto!important;right:auto!important;bottom:auto!important;
+ z-index:2147483647!important;max-width:none!important;max-height:none!important;
+ min-width:120px!important;min-height:68px!important;aspect-ratio:auto!important;
+ grid-column:auto!important;grid-row:auto!important;align-self:auto!important;
+ overflow:visible!important;pointer-events:auto!important;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating #radioYoutubePlayer,
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating .mennica-radio-art{
+ position:absolute!important;inset:4px!important;width:calc(100% - 8px)!important;
+ height:calc(100% - 8px)!important;max-width:none!important;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating .radio-art-resize-handle{
+ top:4px!important;left:4px!important;z-index:2147483647!important;cursor:nwse-resize;
+}
+.mennica-radio-dock:not(.collapsed) .mennica-radio-art-wrap.radio-art-floating .radio-art-position-reset{
+ top:4px!important;left:30px!important;z-index:2147483647!important;
+}
+
+/* TOP LAYER dla pływającego podglądu. Popover pozostaje w tym samym miejscu
+   drzewa DOM, więc YouTube nie przeładowuje iframe; top layer omija clipping,
+   transformacje i containment wszystkich przodków. */
+#radioArtWrap:popover-open{
+ display:block!important;
+ position:fixed!important;
+ inset:auto!important;
+ right:auto!important;
+ bottom:auto!important;
+ margin:0!important;
+ z-index:2147483647!important;
+ max-width:none!important;
+ max-height:none!important;
+ min-width:120px!important;
+ min-height:68px!important;
+ overflow:visible!important;
+ pointer-events:auto!important;
+}
+#radioArtWrap:popover-open #radioYoutubePlayer,
+#radioArtWrap:popover-open .mennica-radio-art{
+ position:absolute!important;
+ inset:4px!important;
+ width:calc(100% - 8px)!important;
+ height:calc(100% - 8px)!important;
+ max-width:none!important;
+ min-width:0!important;
+ overflow:hidden!important;
+}
+#radioArtWrap:popover-open .radio-art-resize-handle{
+ position:absolute!important;
+ top:4px!important;
+ left:4px!important;
+ z-index:2147483647!important;
+}
+#radioArtWrap:popover-open .radio-art-position-reset{
+ position:absolute!important;
+ top:4px!important;
+ left:30px!important;
+ z-index:2147483647!important;
+}
+
+/* Mniejszy przycisk usuwania obok informacji o aktualnym utworze. */
+.mennica-radio-current-admin-remove{min-width:42px;min-height:23px;padding:2px 6px;margin-left:7px;font-size:9px;letter-spacing:.3px;vertical-align:middle}
+
+
+/* Informacja o autorze aktualnego utworu: bez ramki, sam zolty tekst. */
+.mennica-radio-dock #radioCurrentBy{
+ color:#ffd84d!important;
+ background:transparent!important;
+ border:0!important;
+ border-left:0!important;
+ border-radius:0!important;
+ padding:0!important;
+ text-shadow:1px 1px 0 #000,0 0 5px #000!important;
+}
+
+
+/* Przycisk minimalizowania radia: taki sam znak X jak w oknach czatu. */
+.mennica-radio-dock .mennica-radio-toggle{
+ width:22px;height:22px;border-radius:50%;
+ background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5);
+ color:#fff;font:700 14px/1 Arial,sans-serif;text-shadow:none;
+ box-shadow:none;
+}
+.mennica-radio-dock .mennica-radio-toggle:hover{background:#000}
+
+
+/* Przycisk rozwijania radia: ten sam pikselowy uchwyt co zmiana rozmiaru, w kolorze OSRS orange. */
+.mennica-radio-dock .mennica-radio-toggle{
+ width:22px;height:22px;min-width:22px;padding:0;border-radius:0;
+ display:grid;place-items:center;cursor:pointer;
+ color:#ff981f;font:900 13px/1 Arial,sans-serif;text-shadow:1px 1px 0 #000;
+ background:#6e604f;border:2px solid #1d1812;
+ box-shadow:1px 1px 3px rgba(0,0,0,.9);
+}
+.mennica-radio-dock .mennica-radio-toggle:hover{background:#8c775e}
+.mennica-radio-dock .mennica-radio-toggle:active{box-shadow:inset 1px 1px 0 #1d1812}
+
+/* Mniejszy uchwyt zmiany rozmiaru calego radia z kierunkowymi strzalkami. */
+.mennica-radio-dock:not(.collapsed) > .radio-resize-handle{
+ width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;
+ border-width:1px!important;
+}
+.mennica-radio-dock .radio-resize-handle:after{
+ content:"↖↘"!important;
+ color:#ff981f!important;
+ font-size:9px!important;font-weight:900!important;letter-spacing:-3px;
+ line-height:1!important;white-space:nowrap;
+ text-shadow:1px 1px 0 #000!important;
+ transform:translateX(-1px);
+}
+
+
+/* ---------- MODERACJA: bany dostępne wyłącznie po zalogowaniu DJ/admin ---------- */
+/* Link moderacji: wygląd przycisku Włącz radio, bez ikon i animacji nutek. */
+.mennica-radio-dock .mennica-radio-bans-link{
+ display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 14px;
+ cursor:pointer;color:var(--o-orange);font:800 11px var(--font-rpg,'Cinzel',Georgia,serif);letter-spacing:1.2px;text-shadow:1px 1px 0 #000;
+ text-decoration:none;white-space:nowrap;background:var(--o-panel);border:2px solid var(--o-edge);
+ box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d;
+}
+.mennica-radio-dock .mennica-radio-bans-link:hover{background:#4a4033}
+.mennica-radio-dock .mennica-radio-bans-link:active{box-shadow:inset 1px 1px 0 #17120d,inset -1px -1px 0 var(--o-hi)}
+.mennica-radio-dock .mennica-radio-bans-link[hidden],
+.mennica-radio-dock.collapsed .mennica-radio-bans-link{display:none!important}
+
+/* BAN używa dokładnie tej samej czerwieni, typografii i fazowanych krawędzi co USUŃ. */
+.mennica-radio-dock .mennica-radio-queue-admin-ban{
+ display:inline-flex;align-items:center;justify-content:center;min-width:50px;min-height:32px;padding:3px 7px;cursor:pointer;
+ color:#f0c7a8;font:800 9px var(--font-ui,Arial,sans-serif);letter-spacing:1px;text-shadow:1px 1px #000;
+ background:#5b2119;border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08;
+}
+.mennica-radio-dock .mennica-radio-queue-admin-ban:hover{background:#713024;color:#fff0df}
+.mennica-radio-dock .mennica-radio-queue-admin-ban:focus-visible{outline:2px solid var(--o-orange);outline-offset:2px}
+.mennica-radio-dock .mennica-radio-current-admin-ban{min-width:34px;min-height:23px;padding:2px 6px;margin-left:5px;font-size:9px;vertical-align:middle}
+.mennica-radio-dock .mennica-radio-queue-actions{flex-wrap:wrap;gap:4px}
+@media(max-width:560px){
+ .mennica-radio-dock .mennica-radio-head{gap:6px;padding-left:12px;padding-right:12px}
+ .mennica-radio-dock .mennica-radio-brand{gap:6px}
+ .mennica-radio-dock .mennica-radio-brand-text{font-size:15px;letter-spacing:1.5px}
+ .mennica-radio-dock .mennica-radio-bans-link{font-size:8px;padding:3px 5px}
+}
+
+/* DJ/admin queue reorder handle */
+.mennica-radio-queue-grip{width:100%;height:100%;padding:0;border:0;background:transparent;color:inherit;font-size:21px;cursor:grab;touch-action:none;user-select:none;line-height:1}
+.mennica-radio-queue-grip:focus-visible{outline:2px solid #d6b56c;outline-offset:1px}
+.mennica-radio-queue-row.is-dragging{opacity:.75;outline:1px solid #d6b56c;background:#514331;cursor:grabbing}
+
+.mennica-radio-queue-arrows{display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.mennica-radio-queue-arrows button{display:grid;place-items:center;min-width:22px;min-height:17px;padding:0 3px;border:1px solid var(--o-edge,#69563a);background:var(--o-deep,#211b14);color:var(--o-orange,#d6b56c);font-size:10px;line-height:1;cursor:pointer}
+.mennica-radio-queue-arrows button:hover:not(:disabled){background:#514331}
+.mennica-radio-queue-arrows button:disabled{opacity:.3;cursor:default}
+
+/* Keep the player and forms fixed; only the queue consumes remaining height.
+   Main scrolling remains a fallback when the radio is resized below the controls' minimum height. */
+.mennica-radio-dock:not(.collapsed) .mennica-radio-main > :not(.mennica-radio-queue):not(.mennica-radio-track){flex-shrink:0}

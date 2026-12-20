@@ -1,0 +1,24 @@
+/* Shared rank + nickname convention. The hosting element retains its font,
+   color, width, layout and ellipsis. Only the icon scales with local font size.
+   The ticker keeps its pre-existing measured icon geometry in clan-roster.css. */
+.mennica-ranked-name { display: inline; }
+.mennica-ranked-name > img.mennica-rank-icon {
+    display: inline-block;
+    width: var(--mennica-rank-size, 1.15em);
+    height: var(--mennica-rank-size, 1.15em);
+    max-width: none;
+    object-fit: contain;
+    image-rendering: auto;
+    margin-inline-end: 0.3em;
+    border: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    filter: none;
+    vertical-align: middle;
+}
+
+/* Match nickname text only in the Drops and Collection Log lists. */
+#clanAchievements :is(#clanAchievementsList, #clanCollectionLogList) .mennica-ranked-name {
+    --mennica-rank-size: 1em;
+}

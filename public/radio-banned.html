@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Zbanowane utwory — Mennica Radio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/radio-bans.css">
+  <script src="/js/radio-bans.js" defer></script>
+</head>
+<body>
+  <main class="radio-bans-shell">
+    <header class="radio-bans-header">
+      <div>
+        <div class="radio-bans-brand">♫ MENNICA RADIO</div>
+        <h1>Zbanowane utwory</h1>
+        <p>Lista filmów zablokowanych w radiu. Dostęp dla administratorów i DJ-ów.</p>
+      </div>
+      <a class="radio-bans-back" href="/">Powrót do radia</a>
+    </header>
+
+    <div class="radio-bans-notice" id="radioBansNotice" role="status" aria-live="polite">Sprawdzanie uprawnień…</div>
+
+    <div id="radioBansApp" hidden>
+      <section class="radio-bans-panel" aria-labelledby="radioBansListTitle">
+        <div class="radio-bans-toolbar">
+          <div>
+            <h2 id="radioBansListTitle">Aktywne blokady</h2>
+            <p id="radioBansCount">Ładowanie listy…</p>
+          </div>
+          <label class="radio-bans-search">
+            <span>Szukaj utworu</span>
+            <input id="radioBansSearch" type="search" placeholder="Tytuł, ID filmu lub moderator…" autocomplete="off">
+          </label>
+        </div>
+        <div class="radio-bans-list" id="radioBansList" aria-live="polite"></div>
+      </section>
+
+      <section class="radio-bans-panel" aria-labelledby="radioBansHistoryTitle">
+        <div class="radio-bans-toolbar">
+          <div>
+            <h2 id="radioBansHistoryTitle">Historia moderacji</h2>
+            <p>Ostatnie 200 operacji banowania i odbanowywania.</p>
+          </div>
+        </div>
+        <ol class="radio-bans-history" id="radioBansHistory"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

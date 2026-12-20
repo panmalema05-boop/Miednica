@@ -1,0 +1,43 @@
+        /* =========================================================
+           MONUMENTALNE POCHODNIE / KOKSOWNIKI OSRS LOGIN SCREEN
+           ========================================================= */
+        .osrs-brazier-wrap {
+            position: relative;
+            width: 154px;
+            height: 236px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            pointer-events: none;
+            user-select: none;
+            filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.95));
+        }
+
+        .osrs-brazier-canvas {
+            width: 154px;
+            height: 236px;
+            display: block;
+        }
+
+        @media (max-width: 820px) {
+            .osrs-brazier-wrap {
+                width: 108px;
+                height: 166px;
+            }
+            .osrs-brazier-canvas {
+                width: 108px;
+                height: 166px;
+            }
+        }
+
+        .auth-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            background-color: var(--osrs-panel-dark);
+            padding: 10px 20px;
+            border: 2px solid var(--osrs-border-light);
+            border-radius: 4px;
+        }
+

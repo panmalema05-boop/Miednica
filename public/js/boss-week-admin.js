@@ -1,0 +1,146 @@
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id);
+ const names=["Scurrius","Zulrah","Vorkath","Giant Mole","Dagannoth Supreme","Dagannoth Rex","Dagannoth Prime","Sarachnis","Kalphite Queen","Kree'arra","Commander Zilyana","General Graardor","K'ril Tsutsaroth","The Hueycoatl","Corporeal Beast","Nex","Chaos Fanatic","Scorpia","King Black Dragon","Chaos Elemental","Callisto","Venenatis"];
+ const fmt=n=>n.toLocaleString('pl-PL');
+ const zone='Europe/Warsaw';
+ const date=t=>new Date(t).toLocaleString('sv-SE',{timeZone:zone}).slice(0,16).replace(' ','T');
+ function parse(value){
+   const t=Date.parse(value+'Z');
+   if(!Number.isFinite(t))return null;
+   const options=[t-3600000,t-7200000].filter(x=>date(x)===value);
+   return options.length===1?options[0]:null;
+ }
+ const status={planned:'Zaplanowany',paused:'Wstrzymany',active:'Aktywny',ended:'Zakończony'};
+ let data,round,busy=false;
+ const api='/api/boss-week/admin';
+ const message=t=>$('message').textContent=t;
+ const row=(id,fields,playerIndex)=>{
+   const tr=$(id).insertRow();
+   fields.forEach((v,i)=>{const cell=tr.insertCell();if(i===playerIndex)window.OSRS_CLAN_RANKS.set(cell,v);else cell.textContent=v??'';});
+ };
+ names.forEach((name,i)=>{
+   const line=document.createElement('label');line.className='bw-boss-option';
+   line.innerHTML='<input type="checkbox" '+(i<3?'checked ':'')+'id="use'+i+'"><img alt="" loading="lazy" src="/boss-week/'+name+'.png"><span>'+name+'</span><input aria-label="Cel KC dla '+name+'" type="number" min="1" max="10000000" id="goal'+i+'" value="'+([1000,500,400][i]??100)+'">';
+   const selected=line.querySelector('input[type="checkbox"]'), goal=line.querySelector('input[type="number"]');
+   const sync=()=>{goal.disabled=!selected.checked;goal.required=selected.checked};
+   selected.addEventListener('change',sync);
+   sync();
+   $('bosses').append(line);
+ });
+ $('start').value=date(Date.now());$('end').value=date(Date.now()+604800000);
+ async function request(url,opts){
+   const r=await fetch(url,opts);const body=await r.json();
+   if(!r.ok)throw Error(body.error||'Błąd serwera');
+   return body;
+ }
+ async function load(id){
+   data=await request(api+(id?'?id='+encodeURIComponent(id):''));
+   round=data.round;
+   $('rounds').replaceChildren(...data.rounds.map(c=>new Option(c.title+' · '+date(c.start).slice(0,10),c.id,false,c.id===round?.id)));
+   const info=$('info');
+   info.replaceChildren();
+   if(round){
+     for(const [text,kind] of [[status[round.phase],round.phase],[round.hidden?'Ukryty':'Widoczny',''],['Start: '+date(round.start).replace('T',' '),''],['Koniec: '+date(round.end).replace('T',' '),'']]){
+       const item=document.createElement('span');
+       item.textContent=text;
+       if(kind)item.dataset.phase=kind;
+       info.append(item);
+     }
+   }else info.textContent='Utwórz pierwsze wyzwanie.';
+   $('controls').hidden=$('scores').hidden=!round;
+   $('goals').replaceChildren();
+   if(!round)return;
+   const ended=round.phase==='ended';
+   for(const id of ['pause','finish','extend','adjust','reset'])$(id).hidden=ended;
+   $('pause').textContent=round.paused?'Wznów':'Wstrzymaj';
+   $('visibility').textContent=round.hidden?'Pokaż':'Ukryj';
+   $('boss').replaceChildren(...Object.keys(round.goals).map(n=>new Option(n,n)));
+   for(const [boss,goal] of Object.entries(round.goals)){
+     const sum=round.scores.filter(x=>x.boss===boss).reduce((s,x)=>s+x.kc,0);
+     const line=document.createElement('div');
+     line.className='bw-goal';
+     line.dataset.name=boss;
+     const portrait=document.createElement('img');
+     portrait.src='/boss-week/'+boss+'.png';
+     portrait.alt='';
+     const name=document.createElement('strong');
+     name.textContent=boss;
+     const score=document.createElement('span');
+     score.textContent=fmt(sum)+' / '+fmt(goal)+' KC';
+     const progress=document.createElement('progress');
+     progress.max=goal;
+     progress.value=Math.min(sum,goal);
+     progress.setAttribute('aria-label','Postęp KC dla '+boss);
+     line.append(portrait,name,score,progress);
+     if(!ended){
+       const btn=document.createElement('button');btn.textContent='Zmień cel';
+       btn.onclick=()=>{const v=prompt('Nowy cel KC dla '+boss,goal);if(v)save('goal',{boss,goal:Number(v)})};
+       line.append(btn);
+     }
+     $('goals').append(line);
+   }
+   $('ranking').replaceChildren();$('history').replaceChildren();
+   round.scores.forEach(x=>row('ranking',[x.player,x.boss,fmt(x.kc)],0));
+   data.history.forEach(x=>row('history',[date(x.ts).replace('T',' '),x.player,x.boss,x.delta||'',x.reason],1));
+ }
+ async function save(action,extra={}){
+   if(busy||!data)return;
+   busy=true;
+   try{
+     const r=await request(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id:round?.id,rev:data.rev,...extra})});
+     await load(r.id);message('Zapisano zmiany.');
+   }catch(e){message(e.message)}finally{busy=false}
+ }
+ $('rounds').onchange=$('refresh').onclick=()=>load($('rounds').value).catch(e=>message(e.message));
+ $('create').onsubmit=e=>{
+   e.preventDefault();
+   const goals={};names.forEach((n,i)=>{if($('use'+i).checked)goals[n]=Number($('goal'+i).value)});
+   const start=parse($('start').value),end=parse($('end').value);
+   if(!start||!end)return message('Wybierz jednoznaczną godzinę w Warszawie.');
+   save('create',{title:$('title').value,goals,start,end});
+ };
+ $('adjust').onsubmit=e=>{
+   e.preventDefault();
+   if(confirm('Zapisać korektę wyniku?'))save('adjust',{boss:$('boss').value,player:$('player').value,reason:$('reason').value,delta:Number($('delta').value)});
+ };
+ for(const action of ['visibility','pause','finish','reset'])$(action).onclick=()=>{
+   if(action==='finish'&&!confirm('Zamknąć konkurs i zablokować wynik?'))return;
+   if(action==='reset'&&!confirm('Zarchiwizować wynik i rozpocząć nową rundę od zera?'))return;
+   save(action);
+ };
+ $('extend').onclick=()=>{const v=prompt('Nowy koniec w Warszawie (RRRR-MM-DDTGG:MM)',date(round.end));if(v)save('extend',{end:parse(v)})};
+ $('csv').onclick=()=>{
+   const csv=['Gracz;Boss;KC',...round.scores.map(x=>[x.player.replace(/^-/,"'-"),x.boss,x.kc].join(';'))].join('\r\n');
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='mennica-kc.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+ const rosterPanel=document.createElement('section');
+ rosterPanel.id='bw-roster';
+ rosterPanel.innerHTML='<div class="bw-flex"><h2>Synchronizacja klanowiczów</h2><button type="button" id="bw-roster-refresh">Odśwież listę</button></div><p id="bw-roster-status" role="status">Ładowanie…</p><input id="bw-roster-search" type="search" placeholder="Szukaj nicku lub rangi" aria-label="Szukaj klanowicza"><div class="scroll"><table><thead><tr><th>Nick</th><th>Ranga</th></tr></thead><tbody id="bw-roster-rows"></tbody></table></div>';
+ $('scores').after(rosterPanel);
+ let roster=[];
+ function renderRoster(){
+   const query=$('bw-roster-search').value.trim().toLowerCase();
+   const body=$('bw-roster-rows');body.replaceChildren();
+   for(const member of roster.filter(m=>(m.name+' '+m.rank).toLowerCase().includes(query))){
+     const tr=body.insertRow(),nick=tr.insertCell(),rank=tr.insertCell();
+     const src=window.OSRS_CLAN_RANKS.iconUrl(member.rank);
+     if(src){const img=document.createElement('img');img.src=src;img.alt='';img.className='bw-roster-icon';nick.append(img);}
+     nick.append(document.createTextNode(member.name));rank.textContent=member.rank;
+   }
+ }
+ async function loadRoster(){
+   const btn=$('bw-roster-refresh');btn.disabled=true;
+   try{
+     const result=await request('/api/clan/roster?admin=1',{cache:'no-store'});
+     roster=result.members;
+     $('bw-roster-status').textContent=(result.source==='plugin'?'RuneLite':'Lista awaryjna — brak synchronizacji')+' · '+roster.length+' klanowiczów · '+(result.syncedAt?'Ostatnia synchronizacja: '+new Date(result.syncedAt).toLocaleString('pl-PL',{timeZone:zone}):'Brak zapisanej daty synchronizacji');
+     renderRoster();
+   }catch(e){$('bw-roster-status').textContent='Nie udało się odświeżyć: '+e.message; }
+   finally{btn.disabled=false;}
+ }
+ $('bw-roster-search').oninput=renderRoster;
+ $('bw-roster-refresh').onclick=loadRoster;
+ loadRoster();
+ load().catch(e=>message(e.message));
+})();

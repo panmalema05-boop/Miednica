@@ -1,0 +1,38 @@
+/* Wylogowanie administratora i DJ w pasku czatu */
+.chat-logout-btn{flex:0 0 auto;padding:3px 7px;border:1px solid #5b211b;background:linear-gradient(#9b3428,#5a1d17);color:#fff1d0;font:700 10px var(--font-ui);cursor:pointer}
+.chat-logout-btn:hover{background:linear-gradient(#bd4534,#78251d)}
+.chat-logout-btn[hidden]{display:none}
+@media (max-width:520px){.chat-logout-btn{display:inline-flex;align-items:center;justify-content:center;padding:3px 5px;font-size:9px}}
+
+
+/* KOMPAKTOWY UKŁAD CZATU — zachowuje klasyczną paletę OSRS */
+.osrs-chat-wrapper{width:min(460px,calc(100vw - 28px))}
+.osrs-chat-header{padding:2px 6px;min-height:18px}
+.osrs-chat-body{height:112px;min-height:0;padding:5px 7px 3px;line-height:1.28;font-size:11px}
+.osrs-chat-input-row{min-height:21px;padding:1px 6px 2px;gap:3px}
+.osrs-chat-tabs{min-height:24px;padding:2px;gap:2px}
+.osrs-tab{padding:3px 1px 2px;font-size:9px}
+.osrs-report-clock{flex-basis:49px;padding:1px 2px}
+.osrs-report-clock .report-label{font-size:8px}
+#chatClock{font-size:10px}
+.osrs-chat-wrapper.minimized .osrs-chat-header{min-height:20px}
+@media(max-width:540px){
+ .osrs-chat-wrapper{width:calc(100vw - 20px)}
+ .osrs-chat-body{height:104px}
+ .osrs-chat-tabs{min-height:23px}
+ .osrs-tab{font-size:8px}
+ .osrs-report-clock{flex-basis:43px}
+}
+
+
+/* Kompaktowy nagłówek czatu — przycisk rozwijania w stylistyce radia */
+.osrs-chat-header{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
+.osrs-chat-toggle{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;padding:0;cursor:pointer;color:#f1d58c;font:800 18px/1 Arial,sans-serif;text-shadow:1px 1px 0 #000;background:linear-gradient(#514638,#30271d);border:2px solid #17120d;outline:1px solid #786448;box-shadow:inset 1px 1px 0 #a18a62,inset -1px -1px 0 #17120d}
+.osrs-chat-toggle:hover{background:linear-gradient(#6a573c,#382d20)}
+.osrs-chat-toggle:focus-visible{outline:2px solid #f1d58c;outline-offset:3px}
+.osrs-chat-wrapper.minimized .osrs-chat-input-row{display:none!important}
+.osrs-chat-wrapper.minimized .osrs-chat-body{display:none!important}
+
+.osrs-chat-toggle{font-size:21px;font-weight:900}
+
+

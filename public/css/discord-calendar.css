@@ -1,0 +1,68 @@
+#discordCalendar{box-sizing:border-box;width:260px;max-width:100%;padding:8px;background:rgba(25,18,12,.48);border:0;outline:0;box-shadow:none;backdrop-filter:blur(2px);filter:drop-shadow(0 2px 5px rgba(0,0,0,.42));color:#ead9bd;text-shadow:1px 1px 2px #000;font:600 12px var(--font-ui,Arial,sans-serif);text-align:center;align-self:flex-end}
+#discordCalendar .dc-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+#discordCalendar .dc-month{text-transform:uppercase;color:#f0a044;letter-spacing:1.2px;text-shadow:1px 2px 2px #000;font:800 13px var(--font-rpg,Georgia,serif)}
+#discordCalendar button{background:transparent;color:inherit;border:1px solid transparent;min-height:25px;cursor:pointer;font:inherit}
+#discordCalendar .dc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+#discordCalendar button:disabled{cursor:default}
+#discordCalendar .dc-today{border-color:rgba(240,160,68,.65);color:#ffcf8a}
+#discordCalendar .dc-event{background:rgba(88,135,53,.28);color:#b9ed91;border-color:rgba(155,207,120,.55)}
+#discordCalendar .dc-status{margin-top:5px;font-size:10px}
+#discordCalendar .dc-detail{text-align:left;overflow-wrap:anywhere;max-height:120px;overflow:auto;margin-top:6px;padding:5px;border-top:1px solid rgba(240,160,68,.22)}
+#discordCalendar .dc-detail a{color:#ffbd69;display:block;font-weight:bold}
+#discordCalendar .dc-detail[hidden]{display:none}
+@media(max-width:1400px){#discordCalendar{width:230px}}
+@media(max-width:1000px){#discordCalendar{width:100%;max-width:260px;align-self:center}}
+
+/* Desktop: center the calendar in the space beside the logo, independently of the invite. */
+@media (min-width: 1500px) {
+  .header-corner #discordCalendar {
+    position: absolute;
+    top: clamp(110px, 7.5vw, 145px);
+    right: clamp(20px, 4vw, 90px);
+    max-width: none;
+  }
+}
+
+@media (min-width: 1500px) {
+  .header-corner #discordCalendar { width: 310px; padding: 10px; font-size: 14px; }
+  #discordCalendar .dc-month { font-size: 16px; }
+  #discordCalendar .dc-grid { gap: 4px; }
+  #discordCalendar .dc-grid button { min-height: 32px; }
+  #discordCalendar .dc-status { font-size: 12px; }
+}
+
+#discordCalendar .dc-detail { max-height: 220px; line-height: 1.5; }
+#discordCalendar .dc-event-detail { display: grid; gap: 4px; }
+#discordCalendar .dc-event-detail + .dc-event-detail { border-top: 1px solid #78603c; margin-top: 8px; padding-top: 8px; }
+#discordCalendar .dc-event-detail > a { font-size: 1.1em; margin-bottom: 4px; }
+#discordCalendar .dc-description { border-top: 1px solid #78603c; margin-top: 4px; padding-top: 6px; white-space: pre-wrap; }
+#discordCalendar .dc-description > strong { display: block; color: #ffbd69; margin-bottom: 3px; }
+
+/* Match the minimalist clan activity and name changes panels. */
+#discordCalendar .dc-nav { padding: 2px 0 5px; }
+#discordCalendar .dc-nav button { width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; color: #f0a044; background: rgba(240,160,68,.12); font: 700 18px/24px var(--font-ui); }
+#discordCalendar .dc-nav button:hover { background: rgba(240,160,68,.25); color: #ffd08c; }
+#discordCalendar .dc-grid > span { color: #c6ad8c; }
+#discordCalendar .dc-grid button { border-radius: 3px; }
+#discordCalendar .dc-grid .dc-event:hover, #discordCalendar .dc-grid .dc-event:focus-visible { background: rgba(88,135,53,.48); }
+#discordCalendar .dc-status { color: #c7b18a; }
+#discordCalendar .dc-detail { background: transparent; color: #ead9bd; }
+#discordCalendar .dc-event-detail strong { color: #ffcf8a; }
+
+#discordCalendar .dc-detail { max-height: none; overflow: visible; font-size: 11px; line-height: 1.35; padding: 4px; }
+#discordCalendar .dc-event-detail { gap: 2px; }
+#discordCalendar .dc-description { margin-top: 3px; padding-top: 4px; }
+#discordCalendar .dc-grid .dc-event { animation: dc-event-pulse 2.8s ease-in-out infinite; }
+@keyframes dc-event-pulse { 0%,100% { background-color: rgba(88,135,53,.28); } 50% { background-color: rgba(88,135,53,.53); } }
+#discordCalendar .dc-grid .dc-event:hover, #discordCalendar .dc-grid .dc-event:focus-visible { animation: none; background-color: rgba(88,135,53,.53); }
+@media (prefers-reduced-motion: reduce) { #discordCalendar .dc-grid .dc-event { animation: none; } }
+
+/* The manual popover lives in the browser top layer, outside header clipping. */
+#discordCalendar .dc-detail[popover] {
+  position: fixed; inset: auto; margin: 0; box-sizing: border-box;
+  border: 1px solid rgba(240,160,68,.35); border-radius: 4px;
+  background: rgba(25,18,12,.96); color: #ead9bd;
+  box-shadow: 0 3px 12px rgba(0,0,0,.55);
+  font: 600 11px/1.35 var(--font-ui,Arial,sans-serif);
+  padding: 8px; overflow-y: auto; overscroll-behavior: contain;
+}

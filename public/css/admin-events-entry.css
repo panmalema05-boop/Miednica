@@ -1,0 +1,32 @@
+.bw-admin-entry {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:8px auto 14px;
+  color:#e7d8b3;
+  font:600 12px/1.4 "Plus Jakarta Sans",sans-serif;
+}
+.bw-admin-entry[hidden],.bw-admin-discord-link[hidden] {display:none}
+.bw-admin-discord-link {
+  border:1px solid rgba(221,177,93,.7);
+  border-radius:4px;
+  background:linear-gradient(#3b3020,#211b14);
+  color:#f4d28e;
+  padding:7px 12px;
+  font:700 11px/1.2 "Cinzel",serif;
+  letter-spacing:.03em;
+  text-decoration:none;
+  cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.25);
+}
+.bw-admin-discord-link:hover {
+  color:#fff0c1;
+  border-color:#f0ca7a;
+  filter:brightness(1.12);
+}
+#bwAdminStatus {margin:0;min-height:1em;font-size:11px}
+@media(max-width:600px) {
+  .bw-admin-entry {padding:0 10px}
+}

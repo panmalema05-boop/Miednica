@@ -1,0 +1,174 @@
+        /* Swiateczne lampki w logo */
+        .xmas-bulb { filter: drop-shadow(0 0 3px currentColor); animation: xmasTwinkle 1.8s ease-in-out infinite; }
+        .xmas-bulb.xb0 { color: #ff2a2a; animation-delay: 0s; }
+        .xmas-bulb.xb1 { color: #2aff4a; animation-delay: -0.45s; }
+        .xmas-bulb.xb2 { color: #ffd62a; animation-delay: -0.9s; }
+        .xmas-bulb.xb3 { color: #35c8ff; animation-delay: -1.35s; }
+        @keyframes xmasTwinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+        @media (prefers-reduced-motion: reduce) { .xmas-bulb { animation: none; } }
+
+        /* DUZY PRZYCISK "WEJDZ NA DISCO!" */
+        .btn-discord-invite {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 16px 44px;
+            margin-top: 6px;
+            margin-bottom: 8px;
+            background: linear-gradient(180deg, #6b77f6 0%, var(--discord-blurple) 55%, #4752c4 100%);
+            color: #ffffff;
+            border: 2px solid #bfe6ff;
+            border-radius: 14px;
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 1.45rem;
+            letter-spacing: 0.3px;
+            text-decoration: none;
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+            box-shadow: 0 6px 0 #343c99, 0 10px 26px rgba(88, 101, 242, 0.55), 0 0 22px rgba(160, 220, 255, 0.35);
+            transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+        }
+
+        .btn-discord-invite svg {
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+        }
+
+        .btn-discord-invite:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+            box-shadow: 0 8px 0 #343c99, 0 14px 32px rgba(88, 101, 242, 0.7);
+        }
+
+        .btn-discord-invite:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #343c99, 0 4px 12px rgba(88, 101, 242, 0.5);
+        }
+
+        .auth-bar-corner {
+            position: static;
+            justify-content: center;
+            margin: 0;
+            padding: 6px 10px;
+            gap: 10px;
+            background-color: rgba(27, 23, 18, 0.7);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+            z-index: 5;
+        }
+
+        .auth-bar-corner .btn-discord {
+            padding: 6px 14px;
+            font-size: 0.78rem;
+            gap: 6px;
+        }
+
+        .auth-bar-corner .user-avatar {
+            width: 28px;
+            height: 28px;
+        }
+
+        .invite-snowcap {
+            position: absolute;
+            top: -13px;
+            left: 10px;
+            width: calc(100% - 20px);
+            height: 24px;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
+        }
+
+        .invite-icicles {
+            position: absolute;
+            bottom: -17px;
+            left: 14px;
+            width: calc(100% - 28px);
+            height: 22px;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.4));
+        }
+
+        .invite-flake {
+            font-size: 1.3rem;
+            color: #e6f6ff;
+            text-shadow: 0 0 8px #9fdcff, 0 2px 0 rgba(0, 0, 0, 0.35);
+            animation: flakeSpin 6s linear infinite;
+            display: inline-block;
+        }
+
+        .invite-flake.f2 {
+            animation-direction: reverse;
+        }
+
+        @keyframes flakeSpin {
+            from { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.2); }
+            to { transform: rotate(360deg) scale(1); }
+        }
+
+        /* PRAWY GORNY ROG NAGLOWKA: LOGOWANIE + DISCO */
+        .header-corner {
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 22px;
+            min-width: 184px;
+        }
+
+        .header-corner .btn-discord-invite {
+            margin: 0;
+            padding: 9px 18px;
+            gap: 9px;
+            font-size: 1rem;
+            border-radius: 10px;
+            border-width: 2px;
+            box-shadow: 0 4px 0 #343c99, 0 6px 16px rgba(88, 101, 242, 0.5), 0 0 14px rgba(160, 220, 255, 0.3);
+        }
+
+        .header-corner .btn-discord-invite:hover {
+            box-shadow: 0 5px 0 #343c99, 0 9px 20px rgba(88, 101, 242, 0.65);
+        }
+
+        .header-corner .btn-discord-invite:active {
+            box-shadow: 0 1px 0 #343c99;
+        }
+
+        .header-corner .btn-discord-invite svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .header-corner .invite-flake {
+            font-size: 0.95rem;
+        }
+
+        .header-corner .invite-snowcap {
+            top: -10px;
+            height: 18px;
+        }
+
+        .header-corner .invite-icicles {
+            bottom: -12px;
+            height: 15px;
+        }
+
+        @media (max-width: 1100px) {
+            .header-corner {
+                position: static;
+                margin-top: 16px;
+                width: 100%;
+                max-width: 260px;
+            }
+        }
+

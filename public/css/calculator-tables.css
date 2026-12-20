@@ -1,0 +1,415 @@
+        /* =========================================================
+           ZWARTA TABELA OSRS DLA ARKUSZY GOOGLE SHEETS
+           ========================================================= */
+        .prayer-book-panel {
+            padding: 12px;
+        }
+
+        .prayer-sheet-section {
+            background-color: var(--osrs-panel-dark);
+            border-top: 2px solid #6e604f;
+            border-left: 2px solid #6e604f;
+            border-right: 2px solid #14100c;
+            border-bottom: 2px solid #14100c;
+            outline: 2px solid #000000;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+            overflow: hidden;
+        }
+
+        .prayer-sheet-header {
+            background: linear-gradient(180deg, #3b3125 0%, #241d15 100%);
+            border-bottom: 2px solid #14100c;
+            padding: 9px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .prayer-sheet-title {
+            color: var(--osrs-yellow);
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .prayer-sheet-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .prayer-search-input {
+            background-color: #1b1712;
+            border: 1px solid #6e604f;
+            color: var(--osrs-yellow);
+            font-family: var(--font-ui);
+            font-weight: 600;
+            font-size: 0.84rem;
+            padding: 6px 10px;
+            outline: none;
+            min-width: 190px;
+        }
+
+        .prayer-search-input::placeholder {
+            color: #8c7b65;
+        }
+
+        .prayer-search-input:focus {
+            border-color: var(--osrs-yellow);
+        }
+
+        .prayer-sheet-link {
+            background-color: #494034;
+            border-top: 1px solid #786956;
+            border-left: 1px solid #786956;
+            border-right: 1px solid #1d1812;
+            border-bottom: 1px solid #1d1812;
+            color: var(--osrs-cyan);
+            text-decoration: none;
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 0.8rem;
+            padding: 5px 10px;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        .prayer-sheet-link:hover {
+            color: #ffffff;
+            background-color: #5c4e3c;
+        }
+
+        .prayer-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            max-height: 560px;
+            overflow-y: auto;
+        }
+
+        #panel-prayer .prayer-table-wrapper,
+        #panel-herblore .prayer-table-wrapper,
+        #panel-cooking .prayer-table-wrapper,
+        #panel-runecraft .prayer-table-wrapper {
+            max-height: none;
+            overflow-y: visible;
+        }
+
+        .prayer-table-wrapper::-webkit-scrollbar-track {
+            background: #211b14;
+        }
+
+        .prayer-table-wrapper::-webkit-scrollbar-thumb {
+            background: #5c4e3c;
+            border: 1px solid #8c775e;
+        }
+
+        .osrs-data-table {
+            width: 100%;
+            min-width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-ui);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            font-size: 0.86rem;
+            line-height: 1.45;
+            text-align: left;
+        }
+
+        #grimyHerbsTable,
+        #cleanHerbsTable {
+            font-size: 0.72rem;
+        }
+
+        #grimyHerbsTable th,
+        #cleanHerbsTable th {
+            padding: 8px 6px;
+        }
+
+        #grimyHerbsTable td,
+        #cleanHerbsTable td {
+            padding: 7px 6px;
+        }
+
+        /* Wyrównanie szerokości kolumn we wszystkich tabelach w zakładce Lunars */
+        #panel-lunars .osrs-data-table {
+            table-layout: fixed;
+            min-width: 860px;
+        }
+
+        #panel-lunars .osrs-data-table th:nth-child(1),
+        #panel-lunars .osrs-data-table td:nth-child(1) {
+            width: 190px;
+            padding-left: 12px;
+            padding-right: 16px;
+            text-align: left !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #panel-lunars .osrs-data-table th:nth-child(2),
+        #panel-lunars .osrs-data-table td:nth-child(2),
+        #panel-lunars .osrs-data-table td.osrs-cell-num:nth-child(2) {
+            width: 125px;
+            padding-left: 14px;
+            padding-right: 14px;
+            text-align: right !important;
+        }
+
+        #panel-lunars .osrs-data-table th:nth-child(3),
+        #panel-lunars .osrs-data-table td:nth-child(3) {
+            width: 185px;
+            padding-left: 16px;
+            padding-right: 14px;
+            text-align: left !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #panel-lunars .osrs-data-table th:nth-child(n+4),
+        #panel-lunars .osrs-data-table td:nth-child(n+4),
+        #panel-lunars .osrs-data-table td.osrs-cell-num:nth-child(n+4) {
+            width: 112px;
+            padding-left: 12px;
+            padding-right: 12px;
+            text-align: right !important;
+        }
+
+        /* Symetryczne wyrównanie kolumn we wszystkich tabelach w zakładce Crafting */
+        #panel-crafting .osrs-data-table {
+            table-layout: fixed;
+            min-width: 880px;
+        }
+
+        #panel-crafting .osrs-data-table th:nth-child(1),
+        #panel-crafting .osrs-data-table td:nth-child(1) {
+            width: 58px;
+            text-align: center;
+        }
+
+        #panel-crafting .osrs-data-table th:nth-child(2),
+        #panel-crafting .osrs-data-table td:nth-child(2) {
+            width: 215px;
+            padding-right: 16px;
+            text-align: left;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #panel-crafting .osrs-data-table th:nth-child(n+3),
+        #panel-crafting .osrs-data-table td:nth-child(n+3) {
+            width: 115px;
+            text-align: right;
+        }
+
+        .osrs-data-table th {
+            background: linear-gradient(180deg, #4f4334 0%, #362d22 100%);
+            color: var(--osrs-yellow);
+            padding: 10px 12px;
+            border-bottom: 2px solid #000000;
+            border-right: 1px solid #2b241b;
+            text-shadow: 1px 1px 0 #000;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .osrs-data-table th:hover {
+            background: linear-gradient(180deg, #5e503e 0%, #42372a 100%);
+            color: #ffffff;
+        }
+
+        .osrs-data-table td {
+            padding: 9px 12px;
+            border-bottom: 1px solid #241d15;
+            border-right: 1px solid #261f17;
+            color: var(--text-light);
+            text-shadow: 1px 1px 0 #000;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .osrs-data-table tbody tr:nth-child(odd) {
+            background-color: #322a20;
+        }
+
+        .osrs-data-table tbody tr:nth-child(even) {
+            background-color: #2b241b;
+        }
+
+        .osrs-data-table tbody tr:hover {
+            background-color: #463b2d;
+        }
+
+        .osrs-cell-num {
+            color: var(--osrs-green) !important;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .osrs-cell-highlight {
+            color: var(--osrs-orange) !important;
+        }
+
+        .osrs-cell-subprice {
+            color: #b8a892;
+            font-size: 0.78rem;
+            margin-left: 6px;
+        }
+
+        .osrs-th-group {
+            background: linear-gradient(180deg, #5e503e 0%, #3d3326 100%) !important;
+            color: var(--osrs-orange) !important;
+            text-align: center !important;
+            border-bottom: 1px solid #1d1812 !important;
+            border-right: 2px solid #1d1812 !important;
+            padding: 6px 8px !important;
+            font-size: 0.78rem;
+        }
+
+        .osrs-col-divider {
+            border-right: 2px solid #000000 !important;
+        }
+
+        .osrs-cell-top-profit {
+            background-color: rgba(255, 215, 0, 0.22) !important;
+            color: var(--osrs-yellow) !important;
+            font-weight: bold;
+            box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.55);
+        }
+
+        .miscallenia-best-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 220px;
+            padding: 28px 24px;
+            background-color: var(--osrs-panel-dark);
+            border-top: 2px solid #6e604f;
+            border-left: 2px solid #6e604f;
+            border-right: 2px solid #14100c;
+            border-bottom: 2px solid #14100c;
+            outline: 2px solid #000000;
+            gap: 16px;
+        }
+
+        .miscallenia-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(220px, 1fr));
+            gap: 18px;
+            width: 100%;
+            max-width: 720px;
+        }
+
+        @media (max-width: 640px) {
+            .miscallenia-cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .miscallenia-rank-card {
+            background: linear-gradient(180deg, #352c21 0%, #241d15 100%);
+            border-top: 2px solid #6e604f;
+            border-left: 2px solid #6e604f;
+            border-right: 2px solid #14100c;
+            border-bottom: 2px solid #14100c;
+            outline: 1px solid #000;
+            padding: 20px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .miscallenia-rank-card.rank-1 {
+            border-top-color: #ffd700;
+            border-left-color: #ffd700;
+            box-shadow: inset 0 0 16px rgba(255, 215, 0, 0.12);
+        }
+
+        .miscallenia-best-label {
+            font-size: 0.82rem;
+            color: var(--osrs-orange);
+            text-transform: uppercase;
+        }
+
+        .miscallenia-best-activity {
+            font-size: 1.55rem;
+            color: var(--osrs-yellow);
+        }
+
+        .miscallenia-best-income {
+            font-size: 1.35rem;
+            color: var(--osrs-green);
+        }
+
+        .wood-chip-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            will-change: transform, opacity;
+        }
+
+        .prayer-amen-fly {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-family: var(--font-rpg);
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--osrs-cyan);
+            text-shadow: 2px 2px 0 #000;
+            will-change: transform, opacity;
+        }
+
+        @media (max-width: 1640px) {
+            .osrs-workspace {
+                gap: 20px;
+                max-width: 100%;
+            }
+            .container {
+                max-width: calc(100vw - 40px);
+            }
+            .osrs-side-stones {
+                position: sticky;
+                top: 16px;
+                margin-left: 0;
+                margin-right: 0;
+                flex-shrink: 0;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .osrs-workspace {
+                flex-direction: column;
+            }
+            .osrs-side-stones {
+                flex-direction: row;
+                flex-wrap: wrap;
+                position: static;
+                width: 100%;
+                padding: 8px;
+                background-color: rgba(27, 23, 18, 0.94);
+                border: 2px solid var(--osrs-border-light);
+                justify-content: center;
+            }
+            .osrs-stone-tab {
+                flex: 1;
+                min-width: 130px;
+                max-width: 185px;
+                border-radius: 4px;
+                padding: 10px 12px;
+            }
+            .osrs-stone-tab:hover,
+            .osrs-stone-tab.active {
+                transform: none;
+            }
+        }
+

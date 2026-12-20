@@ -1,0 +1,116 @@
+        /* =========================================================
+           IZOLOWANY BLOK PODIUM: WEEKLY EXPERIENCE TOP 3 (WOM #14406)
+           ========================================================= */
+        .osrs-wom-section {
+            margin-top: 20px;
+            width: 100%;
+            max-width: 920px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .osrs-wom-heading {
+            font-size: 0.92rem;
+            color: var(--osrs-yellow);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-shadow: 1px 2px 0 #000;
+        }
+
+        .osrs-wom-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(210px, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+
+        @media (max-width: 760px) {
+            .osrs-wom-row {
+                grid-template-columns: 1fr;
+                max-width: 340px;
+            }
+        }
+
+        .osrs-wom-card {
+            background-color: #362e23;
+            background-image: linear-gradient(180deg, #42382b 0%, #2b241b 100%);
+            border-top: 2px solid #6e604f;
+            border-left: 2px solid #6e604f;
+            border-right: 2px solid #1d1812;
+            border-bottom: 2px solid #1d1812;
+            outline: 2px solid #000000;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            text-decoration: none;
+            text-align: left;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+        .osrs-wom-card:hover {
+            transform: translateY(-2px);
+            border-top-color: var(--osrs-yellow);
+            border-left-color: var(--osrs-yellow);
+        }
+
+        .osrs-wom-card.rank-1 {
+            border-top-color: #ffd700;
+            border-left-color: #ffd700;
+            box-shadow: 0 4px 14px rgba(255, 215, 0, 0.16);
+        }
+
+        .osrs-wom-card.rank-2 {
+            border-top-color: #d9e2ec;
+            border-left-color: #d9e2ec;
+        }
+
+        .osrs-wom-card.rank-3 {
+            border-top-color: #e08e55;
+            border-left-color: #e08e55;
+        }
+
+        .osrs-wom-trophy-slot {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            background-color: #211b14;
+            border: 1px solid #594c3b;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .osrs-wom-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .osrs-wom-rank-tag {
+            font-size: 0.68rem;
+            color: var(--osrs-orange);
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+
+        .osrs-wom-player {
+            font-size: 0.88rem;
+            color: var(--osrs-yellow);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin: 1px 0;
+        }
+
+        .osrs-wom-xp {
+            font-size: 0.76rem;
+            color: var(--osrs-green);
+        }
+

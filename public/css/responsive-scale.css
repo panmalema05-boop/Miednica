@@ -1,0 +1,354 @@
+/* MENNICA RESPONSIVE LAYOUT
+ * Stage 1: reclaim whitespace with fluid spacing while preserving module order.
+ * Stage 2: responsive-scale.js proportionally scales the complete composition
+ * only when the compact 1280x720 layout no longer fits.
+ * Below the 55% floor, the complete composition remains available by scrolling.
+ */
+html {
+    overflow-x: auto;
+    overflow-y: auto;
+}
+html[data-mennica-scale] body {
+    min-width: 1280px;
+    min-height: 720px;
+}
+
+/* PHASE 1 — reclaim outer whitespace before scaling.
+   The sidebar keeps its left-hand position; the central workspace gets more
+   of the available width as the viewport narrows. */
+@media (max-width: 1640px) {
+    header {
+        padding: clamp(54px, 5vw, 86px) clamp(12px, 1.25vw, 20px) clamp(22px, 2vw, 32px);
+    }
+    .title-wrapper {
+        gap: clamp(12px, 1.15vw, 22px);
+        margin-bottom: clamp(10px, 0.95vw, 18px);
+    }
+    .container {
+        width: 100%;
+        max-width: min(1420px, calc(100% - 420px));
+        padding: clamp(14px, 1.55vw, 26px) clamp(10px, 0.95vw, 16px);
+    }
+    .osrs-workspace {
+        flex-direction: row;
+        gap: clamp(0px, 0.8vw, 14px);
+        max-width: 100%;
+    }
+    .osrs-side-stones {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        position: sticky;
+        top: 16px;
+        width: 238px;
+        padding: 6px 12px 6px 18px;
+        margin-left: -210px;
+        margin-right: clamp(12px, 1.25vw, 24px);
+        background: transparent;
+        border: 0;
+        justify-content: flex-start;
+        flex-shrink: 0;
+    }
+    .osrs-stone-tab {
+        flex: 0 0 auto;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+/* Keep all four header characters visible without changing their order.
+   Their offsets contract with the header width while the central logo stays put. */
+@media (max-width: 1900px) {
+    header {
+        --mennica-header-outer-offset: clamp(460px, calc(50vw - 187px), 773px);
+        --mennica-header-inner-offset: clamp(428px, calc(31vw + 5px), 600px);
+    }
+    .osrs-header-scene.left-scene {
+        right: calc(50% + var(--mennica-header-outer-offset));
+    }
+    .osrs-header-scene.right-scene {
+        left: calc(50% + var(--mennica-header-outer-offset));
+    }
+    .osrs-header-scene.left-scene-dragon {
+        right: calc(50% + var(--mennica-header-inner-offset));
+    }
+    .osrs-header-scene.right-scene-rune {
+        left: calc(50% + var(--mennica-header-inner-offset));
+    }
+}
+
+/* Preserve the same horizontal composition at narrow widths. The page scale
+   handles fitting; these rules prevent old breakpoints from stacking modules
+   or hiding the Clan Coffer and header characters. */
+@media (max-width: 900px) {
+    .osrs-workspace { flex-direction: row; }
+    .osrs-side-stones {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        position: sticky;
+        width: 238px;
+        padding: 6px 12px 6px 18px;
+        background: transparent;
+        border: 0;
+        justify-content: flex-start;
+    }
+    .osrs-stone-tab {
+        flex: 0 0 auto;
+        min-width: 0;
+        max-width: none;
+        border-radius: 0;
+        padding: 10px 12px;
+    }
+    #clanCoffer.clan-coffer { display: flex !important; }
+}
+@media (max-width: 1900px) {
+    .osrs-header-scene.left-scene-dragon,
+    .osrs-header-scene.right-scene-rune { display: block; }
+    .osrs-header-scene.left-scene {
+        right: calc(50% + 770px);
+        width: 170px;
+        height: 205px;
+        bottom: 14px;
+    }
+    .osrs-header-scene.right-scene {
+        left: calc(50% + 765px);
+        width: 180px;
+        height: 190px;
+        bottom: 8px;
+    }
+}
+@media (max-width: 1580px) {
+    .osrs-header-scene { display: block; }
+}
+@media (max-width: 1100px) {
+    .header-corner {
+        position: absolute;
+        margin-top: 0;
+        width: auto;
+        max-width: 260px;
+    }
+}
+@media (max-width: 820px) {
+    .osrs-brazier-wrap { width: 154px; height: 236px; }
+    .osrs-brazier-canvas { width: 154px; height: 236px; }
+}
+@media (max-width: 1100px) {
+    #panel-news .news-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .osrs-wom-row { grid-template-columns: repeat(3, minmax(210px, 1fr)); max-width: none; }
+    .osrs-ge-row { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; }
+}
+@media (max-width: 640px) {
+    #panel-news .news-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .miscallenia-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 460px) {
+    .np-article { flex-direction: row; align-items: flex-start; }
+    .np-photo { width: 112px; }
+}
+
+/* Dynamic text must wrap within its own component rather than widen the page. */
+#osrsChat .chat-line,
+#osrsChat .chat-message,
+.mennica-radio-dock .mennica-radio-track-title,
+.mennica-radio-dock .mennica-radio-track-sub {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.prayer-table-wrapper,
+.osrs-data-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* The scroll state is explicit for diagnostics: nothing is hidden when the
+   viewport is smaller than the minimum scale can accommodate. */
+html[data-mennica-scale="scroll"] {
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+/* Keep manually resized chat/radio dimensions untouched. Page zoom scales their
+   rendered size; it does not overwrite the inline dimensions stored by widgets. */
+
+
+/* CLAN HEADER PANELS — keep both panels anchored to the left edge.
+   Earlier breakpoints changed the activity panel to position:relative and
+   centered the name-change panel with translateX(-50%). That made them jump
+   into the header flow/center and overlap the Mennica logo while resizing.
+   These final responsive overrides keep a stable left anchor and let both
+   panels contract gently without changing their content or behavior. */
+@media (max-width: 1580px) {
+    header > .clan-activity-panel,
+    header > .clan-name-changes-panel {
+        position: absolute !important;
+        left: clamp(12px, calc((100vw - 768px) * 0.035 + 12px), 44px) !important;
+        right: auto !important;
+        transform: none !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        width: clamp(190px, 17.5vw, 280px) !important;
+        max-width: calc(50% - 28px) !important;
+        align-self: auto !important;
+        z-index: 12;
+    }
+
+    header > .clan-activity-panel {
+        top: 48px !important;
+        margin-bottom: 0 !important;
+    }
+
+    header > .clan-name-changes-panel {
+        top: 250px !important;
+    }
+}
+
+/* At very narrow widths keep a safe inset; the page's minimum-scale/scroll
+   behavior takes over rather than centering either panel over the logo. */
+@media (max-width: 700px) {
+    header > .clan-activity-panel,
+    header > .clan-name-changes-panel {
+        left: 12px !important;
+        width: min(205px, calc(50% - 20px)) !important;
+        max-width: calc(50% - 20px) !important;
+    }
+    header > .clan-activity-panel { top: 8px !important; }
+    header > .clan-name-changes-panel { top: 210px !important; }
+}
+
+/* Desktop reference: viewport units are not normalized by root CSS zoom.
+   Keep the reference workspace width independent of physical viewport width. */
+html[data-mennica-scale="desktop-reference"] .container {
+    max-width: 1420px;
+}
+
+/* Preserve reference sidebar spacing under fractional CSS zoom.
+   Chromium rounds individual tab borders and line boxes at fractional zoom. */
+html[data-mennica-layout-profile="1080p"] .osrs-side-stones {
+    min-height: 735px;
+}
+html[data-mennica-layout-profile="1080p"] .osrs-workspace {
+    min-height: 853.625px;
+}
+
+/* 1440p is the reference composition. Keep profile-specific adjustments
+   below scoped to their own profile; never override the reference globally. */
+html[data-mennica-layout-profile="1080p"] {
+    --mennica-profile-workspace-width: 1420px;
+}
+html[data-mennica-layout-profile="1080p"] .container {
+    max-width: var(--mennica-profile-workspace-width);
+}
+
+/* FULL HD COMPONENT PROFILE — independent adjustment points.
+   Add declarations inside these scoped rules when a component needs correction.
+   Empty rules intentionally preserve the current cascade and reference appearance.
+   Do not override widget-owned inline drag/resize dimensions. */
+html[data-mennica-layout-profile="1080p"] header { min-height: 695.3125px; box-sizing: border-box; }
+html[data-mennica-layout-profile="1080p"] .title-wrapper { min-height: 236px; }
+html[data-mennica-layout-profile="1080p"] .osrs-header-scene.left-scene { /* Left boss */ }
+html[data-mennica-layout-profile="1080p"] .osrs-header-scene.right-scene { /* Right boss */ }
+html[data-mennica-layout-profile="1080p"] .osrs-header-scene.left-scene-dragon { /* Inner left boss */ }
+html[data-mennica-layout-profile="1080p"] .osrs-header-scene.right-scene-rune { /* Inner right boss */ }
+html[data-mennica-layout-profile="1080p"] .clan-activity-panel { /* Clan activity */ }
+html[data-mennica-layout-profile="1080p"] .clan-name-changes-panel { /* Name changes */ }
+html[data-mennica-layout-profile="1080p"] .header-corner { /* Header corner */ }
+html[data-mennica-layout-profile="1080p"] #osrsChat { /* Chat placement */ }
+html[data-mennica-layout-profile="1080p"] #mennicaRadioDock { /* Radio placement */ }
+
+
+/* QHD ONLY — native layout at 100%, no global CSS zoom.
+   Keep the same centered workspace, left navigation and header composition.
+   The 1080p and compact rules above are intentionally untouched. */
+html[data-mennica-layout-profile="1440p"] {
+    font-size: 120%;
+    --qhd-side-width: 290px;
+    --qhd-workspace-width: 1840px;
+}
+html[data-mennica-layout-profile="1440p"] body {
+    min-width: 0;
+    padding-bottom: 288px;
+}
+html[data-mennica-layout-profile="1440p"] .container {
+    max-width: min(var(--qhd-workspace-width), calc(100% - 660px));
+    padding: 36px 22px;
+}
+html[data-mennica-layout-profile="1440p"] .osrs-side-stones {
+    width: var(--qhd-side-width);
+    margin-left: -318px;
+    margin-right: 28px;
+    padding: 8px 14px 8px 22px;
+    gap: 9px;
+    top: 20px;
+    max-height: calc(100vh - 40px);
+}
+html[data-mennica-layout-profile="1440p"] .container aside.osrs-side-stones .osrs-stone-tab {
+    font-size: 22px;
+    min-height: 48px;
+    gap: 12px;
+    padding: 12px 14px;
+}
+html[data-mennica-layout-profile="1440p"] .container aside.osrs-side-stones .osrs-stone-tab svg {
+    width: 29px; height: 29px;
+}
+html[data-mennica-layout-profile="1440p"] .osrs-tab-panel { padding: 22px; }
+html[data-mennica-layout-profile="1440p"] header {
+    padding: 102px 28px 38px;
+}
+html[data-mennica-layout-profile="1440p"] .title-wrapper { gap: 26px; margin-bottom: 22px; }
+html[data-mennica-layout-profile="1440p"] .osrs-logo-emblem { padding: 5px 15px; }
+html[data-mennica-layout-profile="1440p"] .osrs-logo-emblem svg { height: 101px; width: auto; }
+html[data-mennica-layout-profile="1440p"] .osrs-brazier-wrap,
+html[data-mennica-layout-profile="1440p"] .osrs-brazier-canvas { width: 185px; height: 283px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-section { max-width: 1104px; padding: 17px; margin-top: 24px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-heading { font-size: 15px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-row { gap: 15px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-row .osrs-wom-card { padding: 11px 14px; gap: 13px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-trophy-slot { width: 51px; height: 51px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-rank-tag { font-size: 12px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-player { font-size: 17px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-wom-xp { font-size: 14px; }
+html[data-mennica-layout-profile="1440p"] .osrs-header-divider,
+html[data-mennica-layout-profile="1440p"] .osrs-ge-row { max-width: 1344px; gap: 15px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-header-divider-badge { font-size: 14px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-inv-content { padding: 14px 16px; gap: 13px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-inv-slot { width: 55px; height: 55px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-inv-sprite { width: 38px; height: 38px; }
+html[data-mennica-layout-profile="1440p"] header .osrs-inv-item-name { font-size: 16px; }
+html[data-mennica-layout-profile="1440p"] header > .clan-activity-panel,
+html[data-mennica-layout-profile="1440p"] header > .clan-name-changes-panel {
+    width: 340px;
+    left: clamp(42px, 5vw, 128px);
+    right: auto;
+}
+html[data-mennica-layout-profile="1440p"] header > .clan-activity-panel { top: 58px; }
+html[data-mennica-layout-profile="1440p"] header > .clan-name-changes-panel { top: 300px; }
+html[data-mennica-layout-profile="1440p"] .clan-activity-head,
+html[data-mennica-layout-profile="1440p"] .clan-name-changes-head { font-size: 16px; padding: 7px 10px 9px; }
+html[data-mennica-layout-profile="1440p"] .clan-activity-row,
+html[data-mennica-layout-profile="1440p"] .clan-name-changes-row { min-height: 32px; gap: 9px; }
+html[data-mennica-layout-profile="1440p"] .clan-activity-copy,
+html[data-mennica-layout-profile="1440p"] .clan-name-changes-row,
+html[data-mennica-layout-profile="1440p"] .clan-activity-state,
+html[data-mennica-layout-profile="1440p"] .clan-name-changes-state { font-size: 13px; }
+html[data-mennica-layout-profile="1440p"] .clan-activity-rank-icon { width: 22px; height: 22px; }
+html[data-mennica-layout-profile="1440p"] .header-corner { top: 17px; right: 22px; }
+html[data-mennica-layout-profile="1440p"] .header-corner #discordCalendar {
+    width: 372px; top: 174px; right: clamp(35px, 4vw, 108px);
+    padding: 12px; font-size: 17px;
+}
+html[data-mennica-layout-profile="1440p"] #discordCalendar .dc-month { font-size: 19px; }
+html[data-mennica-layout-profile="1440p"] #discordCalendar .dc-grid button { min-height: 38px; }
+html[data-mennica-layout-profile="1440p"] #discordCalendar .dc-status,
+html[data-mennica-layout-profile="1440p"] #discordCalendar .dc-detail { font-size: 14px; }
+html[data-mennica-layout-profile="1440p"] #clan-roster-ticker { min-height: 50px; padding: 8px 0; }
+html[data-mennica-layout-profile="1440p"] #clan-roster-ticker .ticker-member { font-size: 15px; padding: 0 18px; gap: 7px; }
+html[data-mennica-layout-profile="1440p"] #clan-roster-ticker .ticker-member img { width: 23px; height: 23px; }
+/* Explicit dimensions are defaults only: inline drag/resize settings still win. */
+html[data-mennica-layout-profile="1440p"] #osrsChat { width: 612px; }
+html[data-mennica-layout-profile="1440p"] #osrsChat .chat-brand-text { font-size: 18px; }
+html[data-mennica-layout-profile="1440p"] #osrsChat .osrs-chat-body,
+html[data-mennica-layout-profile="1440p"] #osrsChat .chat-input { font-size: 15px; }
+html[data-mennica-layout-profile="1440p"] #osrsChat .osrs-chat-body { height: 170px; }
+html[data-mennica-layout-profile="1440p"] #osrsChat .osrs-chat-tabs { font-size: 12px; }
+html[data-mennica-layout-profile="1440p"] #mennicaRadioDock .mennica-radio-brand-text { font-size: 18px; }
+html[data-mennica-layout-profile="1440p"] #mennicaRadioDock .mennica-radio-track-title { font-size: 16px; }
+html[data-mennica-layout-profile="1440p"] #mennicaRadioDock .mennica-radio-track-sub { font-size: 13px; }

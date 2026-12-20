@@ -1,0 +1,113 @@
+/* ==========================================================================
+   PUBLIC CHAT — wersja Old School (spójna z Mennica Radio)
+   Płaskie, matowe panele, fazowane krawędzie, żelazne nity.
+   Ładowany po site.css; selektory z #osrsChat wygrywają ze starymi regułami.
+   ========================================================================== */
+#osrsChat{
+ --o-panel:#3e3529;--o-panel-d:#2b241b;--o-deep:#1d1812;--o-edge:#110d09;--o-hi:#6e604f;--o-mid:#5a4d3c;
+ --o-orange:#ff981f;--o-text:#e0d5c0;--o-muted:#9a8b6e;
+ --o-grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .06  0 0 0 0 .04  0 0 0 .38 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+ width:510px;max-width:calc(100vw - 28px);
+ border:3px solid var(--o-edge);outline:0;
+ background:var(--o-grain),var(--o-panel);
+ box-shadow:inset 2px 2px 0 var(--o-hi),inset -2px -2px 0 #17120d,0 10px 26px rgba(0,0,0,.75);
+ color:var(--o-text);box-sizing:border-box;
+}
+#osrsChat *{box-sizing:border-box}
+#osrsChat:before{content:"";position:absolute;inset:6px;pointer-events:none;z-index:3;border:1px solid rgba(0,0,0,.45)}
+#osrsChat .chat-rivet{position:absolute;top:9px;width:10px;height:10px;z-index:4;pointer-events:none;border-radius:50%;background:#51463a;border:1px solid #0d0a06;box-shadow:inset 1px 1px 0 #8a7a62,1px 1px 0 rgba(0,0,0,.6)}
+#osrsChat .chat-rivet.l{left:9px}.chat-rivet.r{right:9px}
+
+/* uchwyt zmiany rozmiaru */
+#osrsChat .chat-resize-handle{top:-9px;right:-9px;width:18px;height:18px;z-index:60;background:var(--o-panel);border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d,1px 2px 0 rgba(0,0,0,.6)}
+#osrsChat .chat-resize-handle:after{color:var(--o-orange);font-size:12px;text-shadow:1px 1px 0 #000}
+#osrsChat .chat-resize-handle:hover{background:#4a4033}
+
+/* nagłówek */
+#osrsChat .osrs-chat-header{
+ position:relative;z-index:2;min-height:40px;padding:6px 26px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ background:var(--o-grain),var(--o-panel-d);border-bottom:2px solid var(--o-edge);
+ box-shadow:0 1px 0 var(--o-mid),inset 0 1px 0 rgba(110,96,79,.55);
+ font-family:var(--font-ui);cursor:pointer;color:var(--o-orange);
+}
+#osrsChat .osrs-chat-header:hover{background:var(--o-grain),#312a20}
+#osrsChat.minimized .osrs-chat-header{min-height:40px;border-bottom:0}
+#osrsChat .chat-brand{display:flex;align-items:center;gap:10px;min-width:0}
+#osrsChat .chat-sigil{flex:none;display:grid;place-items:center;width:28px;height:28px;font-size:16px;line-height:1;color:var(--o-orange);text-shadow:1px 1px 0 #000;background:var(--o-deep);border:2px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-hi),inset 2px 2px 0 rgba(0,0,0,.65)}
+#osrsChat .chat-brand-text{font-family:var(--font-rpg,'Cinzel',Georgia,serif);font-weight:800;font-size:15px;letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;color:var(--o-orange);text-shadow:2px 2px 0 #000}
+#osrsChat .osrs-chat-header #chatToggleText{font:700 10px var(--font-ui);letter-spacing:.6px;color:var(--o-muted);text-shadow:1px 1px 0 #000;white-space:nowrap}
+
+/* okno wiadomości */
+#osrsChat .osrs-chat-body{
+ position:relative;z-index:2;height:142px;margin:6px 6px 0;padding:6px 8px;overflow-y:auto;
+ background:var(--o-deep);border:2px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-mid),inset 0 4px 8px rgba(0,0,0,.55);
+ color:var(--o-text);font:600 12.5px/1.45 var(--font-ui);scrollbar-width:thin;scrollbar-color:#6e604f #17120d
+}
+#osrsChat .osrs-chat-body::-webkit-scrollbar{width:11px}
+#osrsChat .osrs-chat-body::-webkit-scrollbar-track{background:#120d08;border-left:1px solid #000}
+#osrsChat .osrs-chat-body::-webkit-scrollbar-thumb{background:#6e604f;border:2px solid #120d08}
+#osrsChat .chat-line{margin:0;padding:2px 4px;color:var(--o-text);text-shadow:1px 1px 0 #000;border-bottom:1px solid rgba(110,96,79,.14)}
+#osrsChat .chat-line:last-child{border-bottom:0}
+#osrsChat .chat-line:hover{background:rgba(110,96,79,.14)}
+#osrsChat .chat-user{color:var(--o-orange);font-weight:800;text-shadow:1px 1px 0 #000}
+#osrsChat .chat-msg-text{color:var(--o-text);text-shadow:1px 1px 0 #000}
+/* kolorowe prefiksy (inline z JS są ciemne pod jasne tło) — przemapowane na ciemny panel */
+#osrsChat .chat-msg-text[style*="#cc0000"]{color:#e46a5e!important}
+#osrsChat .chat-msg-text[style*="#007a00"]{color:#78c96f!important}
+#osrsChat .chat-msg-text[style*="#007a7a"]{color:#62c7c7!important}
+#osrsChat .chat-msg-text[style*="#6a0dad"]{color:#b790e6!important}
+
+/* przyciski moderacji */
+#osrsChat .chat-delete-btn{float:right;margin-left:6px;padding:0 5px;border:1px solid var(--o-edge);border-radius:0;background:#5b2119;color:#e3c6bb;font:800 10px/15px var(--font-ui);box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08;cursor:pointer;text-shadow:1px 1px 0 #000}
+#osrsChat .chat-delete-btn:hover{background:#7d281d}
+#osrsChat .chat-clear-btn{align-self:stretch;padding:0 8px;border:2px solid var(--o-edge);background:#5b2119;color:#e3c6bb;font:800 10px var(--font-ui);letter-spacing:.5px;text-shadow:1px 1px 0 #000;box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08;cursor:pointer}
+#osrsChat .chat-clear-btn:hover{background:#7d281d}
+#osrsChat .chat-clear-btn[hidden],#osrsChat .chat-logout-btn[hidden]{display:none}
+#osrsChat .chat-logout-btn{flex:0 0 auto;padding:4px 9px;border:2px solid var(--o-edge);border-radius:0;background:#5b2119;color:#e3c6bb;font:800 10px var(--font-ui);letter-spacing:.5px;text-shadow:1px 1px 0 #000;box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08;cursor:pointer}
+#osrsChat .chat-logout-btn:hover{background:#7d281d}
+
+/* pole pisania */
+#osrsChat .osrs-chat-input-row{position:relative;z-index:2;display:flex;align-items:center;gap:8px;min-height:38px;margin:6px 6px 0;padding:4px 8px;background:var(--o-deep);border:2px solid var(--o-edge);box-shadow:0 0 0 1px var(--o-mid),inset 2px 2px 0 rgba(0,0,0,.65)}
+#osrsChat .chat-prompt-name{font:800 12px var(--font-ui);color:var(--o-orange);text-shadow:1px 1px 0 #000;white-space:nowrap}
+#osrsChat .chat-input{flex:1;min-width:0;height:26px;font:600 12.5px var(--font-ui);color:var(--o-text);caret-color:var(--o-orange);background:transparent;border:0;outline:0}
+#osrsChat .chat-input::placeholder{color:#7d705a;opacity:1}
+#osrsChat .osrs-chat-input-row:focus-within{box-shadow:0 0 0 1px var(--o-orange),inset 2px 2px 0 rgba(0,0,0,.65)}
+#osrsChat .chat-send-btn{display:none}
+
+/* zakładki */
+#osrsChat .osrs-chat-tabs{position:relative;z-index:2;display:flex;align-items:stretch;gap:3px;min-height:34px;padding:6px;background:transparent;border:0;font:800 10px var(--font-ui)}
+#osrsChat.minimized .osrs-chat-tabs{display:none}
+#osrsChat .osrs-tab{flex:1 1 0;min-width:0;padding:6px 2px 5px;text-align:center;color:var(--o-muted);letter-spacing:.4px;text-shadow:1px 1px 0 #000;cursor:default;background:var(--o-panel);border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d}
+#osrsChat .osrs-tab.active{color:var(--o-orange);background:var(--o-panel-d);box-shadow:inset 1px 1px 0 #0a0705,inset -1px -1px 0 var(--o-mid)}
+#osrsChat .osrs-report-clock{flex:0 0 58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;margin-left:2px;padding:2px 3px;color:#e3c6bb;background:#5b2119;border:2px solid var(--o-edge);box-shadow:inset 1px 1px 0 #8a3a2e,inset -1px -1px 0 #2a0c08;font:800 10px var(--font-ui);text-shadow:1px 1px 0 #000;line-height:1.05}
+#osrsChat .osrs-report-clock .report-label{font-size:9px;letter-spacing:.5px}
+#osrsChat #chatClock{font-size:11px;font-variant-numeric:tabular-nums}
+#osrsChat:not(.minimized){padding-bottom:0}
+
+#osrsChat :focus-visible{outline:2px solid var(--o-orange);outline-offset:2px}
+@media(max-width:540px){
+ #osrsChat{width:calc(100vw - 28px)}
+ #osrsChat .osrs-chat-header{padding:6px 24px}
+ #osrsChat .chat-brand-text{font-size:13px;letter-spacing:2px}
+ #osrsChat .osrs-chat-tabs{gap:2px;padding:5px}
+ #osrsChat .osrs-tab{font-size:9px;padding-left:1px;padding-right:1px}
+ #osrsChat .osrs-report-clock{flex-basis:48px}
+ #osrsChat .chat-logout-btn{padding:3px 6px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){#osrsChat .osrs-wave{animation:none}}
+
+/* OSRS slash-command autocomplete; scoped to the chat component. */
+#osrsChat .osrs-chat-input-row{position:relative}
+#osrsChat .chat-command-suggestions{position:absolute;z-index:30;left:0;right:0;bottom:calc(100% + 5px);display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto;padding:5px;background:#21180f;border:2px solid #8a6537;box-shadow:inset 1px 1px 0 #c39a5d,2px 3px 0 #090604}
+#osrsChat .chat-command-suggestions[hidden]{display:none}
+#osrsChat .chat-command-option{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:6px 8px;color:#f0d7a4;background:#382719;border:1px solid #70502c;text-align:left;font:inherit;cursor:pointer}
+#osrsChat .chat-command-option strong{color:#ffdc76;font-size:12px}
+#osrsChat .chat-command-option span{color:#c9b18a;font-size:10px}
+#osrsChat .chat-command-option:hover,#osrsChat .chat-command-option[aria-selected="true"]{background:#65451f;border-color:#d3a14c}
+
+/* Paired readers retain a separate, explicit password login for admin/DJ. */
+#osrsChat .chat-role-login-btn{flex:0 0 auto;padding:4px 8px;border:2px solid var(--o-edge);background:var(--o-panel);color:var(--o-orange);font:800 10px var(--font-ui);text-shadow:1px 1px 0 #000;box-shadow:inset 1px 1px 0 var(--o-hi),inset -1px -1px 0 #17120d;cursor:pointer}
+#osrsChat .chat-role-login-btn:hover{background:#4a4033}
+#osrsChat .chat-role-login-btn[hidden]{display:none}
+#osrsChat .chat-role-login-btn:disabled{opacity:.6;cursor:default}
+@media(max-width:540px){#osrsChat .chat-role-login-btn{padding:3px 5px;font-size:9px}}

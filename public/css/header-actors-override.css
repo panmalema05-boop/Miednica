@@ -1,0 +1,4 @@
+/* Tymczasowo ukryte postacie naglowka — mozna przywrocic przez usuniecie tej reguly. */
+#osrsLeftActor,#osrsLeftDragonActor,#osrsRightRuneActor{display:none!important;}
+
+

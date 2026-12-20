@@ -1,0 +1,172 @@
+/* ==========================================================================
+   OSRS SKIN — leaderboard, ceny GE, zakładki, tabele
+   Wzorowane 1:1 na css/radio.css (te same kolory, fazy 1–2 px, nity, ✠, Cinzel).
+   Zakres: wyłącznie <header> (leaderboard, GE) i .container (zakładki, tabele).
+   Radio i czat są poza tym zakresem i pozostają nietknięte.
+   ========================================================================== */
+header,.container{
+ --mx-panel:#3e3529;--mx-panel-d:#2b241b;--mx-deep:#1d1812;--mx-edge:#110d09;--mx-hi:#6e604f;--mx-mid:#5a4d3c;
+ --mx-orange:#ff981f;--mx-text:#e0d5c0;--mx-muted:#9a8b6e;--mx-green:#2fa12f;--mx-amber:#e8b84a;
+ --mx-grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .06  0 0 0 0 .04  0 0 0 .38 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+ --mx-rv:#51463a 0 3px,#0d0a06 3.5px 4.8px,transparent 5.3px;
+}
+
+/* ---------- RAMA z nitami (jak .mennica-radio-frame) ---------- */
+header .osrs-wom-section,
+.container .osrs-tab-panel.osrs-box{
+ background-color:var(--mx-panel); border:3px solid var(--mx-edge); border-radius:0; outline:0;
+ background-image:
+  radial-gradient(circle at 9px 9px,var(--mx-rv)),radial-gradient(circle at calc(100% - 9px) 9px,var(--mx-rv)),
+  radial-gradient(circle at 9px calc(100% - 9px),var(--mx-rv)),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),var(--mx-rv)),
+  var(--mx-grain);
+ box-shadow:inset 2px 2px 0 var(--mx-hi),inset -2px -2px 0 #17120d,0 10px 26px rgba(0,0,0,.75);
+}
+header .osrs-inventory-widget{
+ position:relative; background:var(--mx-grain),var(--mx-panel); border:3px solid var(--mx-edge); border-radius:0; outline:0;
+ box-shadow:inset 2px 2px 0 var(--mx-hi),inset -2px -2px 0 #17120d,0 10px 26px rgba(0,0,0,.75);
+ transition:none; transform:none; background-image:var(--mx-grain);
+}
+header .osrs-inventory-widget:hover{background-color:#4a4033; transform:none}
+
+/* ---------- belka nagłówka (jak .mennica-radio-queue-heading) ---------- */
+header .osrs-wom-heading,
+.container .prayer-sheet-header{
+ background:var(--mx-grain),var(--mx-panel-d); border:2px solid var(--mx-edge); border-radius:0;
+ box-shadow:inset 1px 1px 0 var(--mx-hi),inset -1px -1px 0 #0a0705;
+ font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-weight:800; letter-spacing:3px; text-transform:uppercase;
+ color:var(--mx-orange); text-shadow:1px 1px 0 #000;
+}
+header .osrs-wom-heading{width:100%; margin:0 0 10px; padding:8px 12px; gap:12px; justify-content:center; font-size:12px}
+header .osrs-wom-heading::before,header .osrs-wom-heading::after,
+.container .prayer-sheet-title::before{content:"\2720"; font-size:11px; color:var(--mx-hi); text-shadow:1px 1px 0 #000}
+.container .prayer-sheet-header{padding:8px 12px; margin:0; gap:10px}
+.container .prayer-sheet-title{font-size:12px; letter-spacing:3px; text-transform:uppercase; color:var(--mx-orange); gap:12px}
+
+/* ---------- blok wpuszczony (jak .mennica-radio-track) ---------- */
+header .osrs-wom-row .osrs-wom-card,
+.container .miscallenia-rank-card{
+ background:var(--mx-grain),var(--mx-panel-d); border:2px solid var(--mx-edge); border-radius:0; outline:0;
+ box-shadow:0 0 0 1px var(--mx-mid),inset 2px 2px 0 rgba(0,0,0,.5); transition:none; transform:none;
+}
+
+/* ---------- LEADERBOARD ---------- */
+header .osrs-wom-section{align-items:stretch; gap:0; padding:14px; max-width:920px}
+header .osrs-wom-row{padding:0; gap:12px; background:none; border:0; box-shadow:none}
+header .osrs-wom-row .osrs-wom-card{padding:9px 11px}
+header .osrs-wom-row .osrs-wom-card:hover{background-color:#40372b; transform:none; border-color:var(--mx-edge)}
+header .osrs-wom-row .osrs-wom-card.rank-1,
+header .osrs-wom-row .osrs-wom-card.rank-2,
+header .osrs-wom-row .osrs-wom-card.rank-3{border-color:var(--mx-edge)}
+header .osrs-wom-trophy-slot{
+ width:42px; height:42px; border-radius:0; background:var(--mx-deep); border:1px solid var(--mx-edge); outline:0;
+ box-shadow:0 0 0 1px var(--mx-mid),inset 1px 1px 0 rgba(0,0,0,.7);
+}
+header .osrs-wom-card.rank-1 .osrs-wom-trophy-slot{box-shadow:0 0 0 1px #b0791f,inset 1px 1px 0 rgba(0,0,0,.7)}
+header .osrs-wom-card.rank-2 .osrs-wom-trophy-slot{box-shadow:0 0 0 1px #9aa4ad,inset 1px 1px 0 rgba(0,0,0,.7)}
+header .osrs-wom-card.rank-3 .osrs-wom-trophy-slot{box-shadow:0 0 0 1px #a8643a,inset 1px 1px 0 rgba(0,0,0,.7)}
+header .osrs-wom-rank-tag{font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-weight:700; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--mx-muted)}
+header .osrs-wom-player{font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-weight:800; font-size:14px; letter-spacing:.5px; color:var(--mx-orange)}
+header .osrs-wom-xp{font-size:11px; font-weight:700; letter-spacing:.5px; color:var(--mx-text)}
+
+/* ---------- separator GE (jak .mennica-radio-add-area) ---------- */
+header .osrs-header-divider-line{height:3px; background:none; border-top:1px solid var(--mx-edge); border-bottom:1px solid var(--mx-mid); box-shadow:none}
+header .osrs-header-divider-badge{
+ background:none; border:0; outline:0; border-radius:0; padding:0 4px;
+ font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-weight:700; font-size:11px; letter-spacing:2px; text-transform:uppercase;
+ color:var(--mx-orange); text-shadow:1px 1px 0 #000;
+}
+
+/* ---------- CENY GE: minimalistyczne (bez paska „GE Live / LIVE”) ---------- */
+header .osrs-inv-topbar{display:none}
+header .osrs-inventory-widget::after{
+ content:""; position:absolute; top:8px; right:8px; width:7px; height:7px; border-radius:50%;
+ background:var(--mx-green); border:1px solid #000;
+}
+header .osrs-inv-content{padding:11px 14px 11px 11px; gap:11px; background:none; border:0; box-shadow:none}
+header .osrs-inv-slot{
+ width:46px; height:46px; border-radius:0; background:var(--mx-deep); border:1px solid var(--mx-edge); outline:0;
+ box-shadow:0 0 0 1px var(--mx-mid),inset 1px 1px 0 rgba(0,0,0,.7);
+}
+header .osrs-inv-item-name{font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-weight:800; font-size:13px; letter-spacing:.5px; color:var(--mx-orange)}
+header .osrs-inv-item-name > span:last-child{color:var(--mx-muted) !important; font:600 9px var(--font-ui,Arial,sans-serif) !important; letter-spacing:0}
+header .osrs-inv-price-main{color:var(--mx-text); font-size:.95rem; font-weight:800}
+header .osrs-inv-price-sub{color:var(--mx-muted); font-size:.66rem; opacity:1}
+
+/* ---------- ZAKŁADKI (jak .mennica-radio-control) ---------- */
+.container aside.osrs-side-stones .osrs-stone-tab{
+ background:var(--mx-panel); border:2px solid var(--mx-edge); border-radius:0; outline:0;
+ box-shadow:inset 1px 1px 0 var(--mx-hi),inset -1px -1px 0 #17120d;
+ font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-weight:800; font-size:18px; letter-spacing:1.2px; text-transform:uppercase;
+ color:var(--mx-orange); text-shadow:1px 1px 0 #000; transform:none; transition:none;
+}
+.container aside.osrs-side-stones .osrs-stone-tab:hover{background:#4a4033; color:var(--mx-orange); transform:none}
+.container aside.osrs-side-stones .osrs-stone-tab.active{
+ background:var(--mx-panel-d); color:var(--mx-amber); transform:none;
+ box-shadow:inset 1px 1px 0 #0a0705,inset -1px -1px 0 var(--mx-mid);
+}
+.container aside.osrs-side-stones .osrs-stone-tab:focus-visible{outline:2px solid var(--mx-orange); outline-offset:2px}
+.container aside.osrs-side-stones .osrs-stone-tab#tabBtn-news,
+.container aside.osrs-side-stones .osrs-stone-tab#tabBtn-news.active{border-width:2px}
+.container aside.osrs-side-stones .osrs-stone-tab#tabBtn-news{box-shadow:inset 1px 1px 0 var(--mx-hi),inset -1px -1px 0 #17120d}
+.container aside.osrs-side-stones .osrs-stone-tab#tabBtn-news.active{box-shadow:inset 1px 1px 0 #0a0705,inset -1px -1px 0 var(--mx-mid)}
+.container aside.osrs-side-stones{scrollbar-color:var(--mx-hi) #17120d}
+
+/* ---------- panel i sekcje tabel ---------- */
+.container .prayer-book-panel{padding:16px}
+.container .prayer-sheet-section{
+ background:var(--mx-deep); border:2px solid var(--mx-edge); border-radius:0; outline:0; overflow:hidden;
+ box-shadow:0 0 0 1px var(--mx-mid);
+}
+.container .prayer-sheet-section .prayer-sheet-header{border-width:0 0 2px 0}
+
+/* pola i przyciski (jak input i przyciski w .mennica-radio-add) */
+.container .prayer-search-input{
+ height:30px; padding:6px 10px; font:600 12px var(--font-ui,Arial,sans-serif); color:var(--mx-text);
+ background:var(--mx-deep); border:2px solid var(--mx-edge); border-radius:0; outline:0;
+ box-shadow:0 0 0 1px var(--mx-mid),inset 2px 2px 0 rgba(0,0,0,.65);
+}
+.container .prayer-search-input::placeholder{color:#7d705a}
+.container .prayer-search-input:focus{border-color:var(--mx-edge); box-shadow:0 0 0 1px var(--mx-orange),inset 2px 2px 0 rgba(0,0,0,.65)}
+.container .btn-refresh-news,
+.container .prayer-sheet-link{
+ min-height:30px; padding:4px 12px; display:inline-flex; align-items:center; cursor:pointer; text-decoration:none;
+ font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase;
+ color:var(--mx-orange); text-shadow:1px 1px 0 #000;
+ background:var(--mx-panel); border:2px solid var(--mx-edge); border-radius:0; outline:0;
+ box-shadow:inset 1px 1px 0 var(--mx-hi),inset -1px -1px 0 #17120d;
+}
+.container .btn-refresh-news:hover,.container .prayer-sheet-link:hover{background:#4a4033; color:var(--mx-orange)}
+.container .btn-refresh-news:active{box-shadow:inset 1px 1px 0 #17120d,inset -1px -1px 0 var(--mx-hi)}
+
+/* ---------- TABELE (wiersze jak .mennica-radio-queue-row) ---------- */
+.container .prayer-table-wrapper{background:var(--mx-deep); scrollbar-width:thin; scrollbar-color:var(--mx-hi) #17120d}
+.container .prayer-table-wrapper::-webkit-scrollbar{width:11px; height:11px}
+.container .prayer-table-wrapper::-webkit-scrollbar-track{background:#120d08; border-left:1px solid #000}
+.container .prayer-table-wrapper::-webkit-scrollbar-thumb{background:var(--mx-hi); border:2px solid #120d08}
+.container .osrs-data-table th{
+ background:var(--mx-grain),var(--mx-panel-d); color:var(--mx-orange); text-shadow:1px 1px 0 #000;
+ border-bottom:2px solid var(--mx-edge); border-right:1px solid var(--mx-edge); box-shadow:inset 1px 1px 0 rgba(110,96,79,.55);
+ font-family:var(--font-rpg,'Cinzel',Georgia,serif); font-weight:800; font-size:.72rem; letter-spacing:1.2px; text-transform:uppercase;
+}
+.container .osrs-data-table th:hover{background:#40372b; color:var(--mx-orange)}
+.container .osrs-data-table td{color:var(--mx-text); border-bottom:1px solid #0a0705; border-right:1px solid #17120d}
+.container .osrs-data-table tbody tr:nth-child(odd){background-color:var(--mx-panel-d)}
+.container .osrs-data-table tbody tr:nth-child(even){background-color:#322a20}
+.container .osrs-data-table tbody tr:hover{background-color:#40372b}
+.container .osrs-cell-num{color:var(--mx-orange) !important}
+.container .osrs-cell-highlight{color:var(--mx-text) !important; font-weight:800}
+.container .osrs-cell-subprice{color:var(--mx-muted)}
+.container .osrs-th-group{
+ background:var(--mx-panel) !important; color:var(--mx-orange) !important;
+ border-bottom:2px solid var(--mx-edge) !important; border-right:2px solid var(--mx-edge) !important;
+ box-shadow:inset 1px 1px 0 var(--mx-hi);
+}
+.container .osrs-col-divider{border-right:2px solid var(--mx-edge) !important}
+.container .osrs-cell-top-profit{background-color:rgba(255,152,31,.16) !important; color:var(--mx-amber) !important; box-shadow:inset 0 0 0 1px #b0791f}
+
+/* ---------- Miscallenia ---------- */
+.container .miscallenia-best-box{background:var(--mx-deep); border:2px solid var(--mx-edge); border-radius:0; outline:0; box-shadow:0 0 0 1px var(--mx-mid),inset 0 4px 8px rgba(0,0,0,.55)}
+.container .miscallenia-rank-card.rank-1{border-color:var(--mx-edge); box-shadow:0 0 0 1px #b0791f,inset 2px 2px 0 rgba(0,0,0,.5)}
+.container .miscallenia-best-label{font-family:var(--font-rpg,'Cinzel',Georgia,serif); letter-spacing:2px; text-transform:uppercase; color:var(--mx-muted)}
+.container .miscallenia-best-activity{font-family:var(--font-rpg,'Cinzel',Georgia,serif); color:var(--mx-orange)}
+.container .miscallenia-best-income{color:var(--mx-amber)}

@@ -1,0 +1,32 @@
+/* Ducks are an absolute overlay inside the leaderboard heading, not layout items. */
+.osrs-wom-heading#osrsWomHeading{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;box-sizing:border-box;isolation:isolate}
+#osrsWomHeading .osrs-wom-heading-label{position:relative;z-index:2;pointer-events:none}
+#osrsWomHeading .osrs-wom-ducks{position:absolute;inset:0;z-index:3;overflow:visible;pointer-events:none}
+#osrsWomHeading .osrs-wom-duck{position:absolute;top:-23px;left:var(--duck-x,50%);width:42px;height:52px;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#osrsWomHeading .osrs-wom-duck img{display:block;width:auto;height:36px;max-width:44px;object-fit:contain;image-rendering:pixelated;transform:scaleX(var(--duck-direction,1));transform-origin:center bottom;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.8));user-select:none}
+#osrsWomHeading .osrs-wom-duck-speech{position:absolute;left:50%;bottom:calc(100% - 1px);transform:translateX(-50%);width:max-content;max-width:min(280px,42vw);color:#ffff00;font-family:"RuneScape Chat Font",var(--font-ui);font-size:clamp(8px,.78vw,12px);line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 3px #000;pointer-events:none}
+#osrsWomHeading .osrs-wom-duck-speech[hidden]{display:none}
+#osrsWomHeading .osrs-wom-duck-speech.is-speaking{animation:osrsOverheadSpeak 180ms ease-out both}
+@media(max-width:760px){#osrsWomHeading .osrs-wom-duck{top:-17px;width:34px;height:44px}#osrsWomHeading .osrs-wom-duck img{height:30px;max-width:36px}#osrsWomHeading .osrs-wom-duck-speech{max-width:min(190px,48vw);font-size:8px}}
+
+
+/* Ducks sit on the top edge of the WOM leaderboard heading; coordinates are relative to that heading. */
+#osrsWomHeading .osrs-wom-ducks{position:absolute;inset:0;z-index:3;overflow:visible;pointer-events:none}
+#osrsWomHeading .osrs-wom-duck{position:absolute;top:0;left:var(--duck-x,50%);width:42px;height:36px;transform:translate(-50%,-100%);display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#osrsWomHeading .osrs-wom-duck img{display:block;width:auto;height:36px;max-width:44px;object-fit:contain;image-rendering:pixelated;transform:scaleX(var(--duck-direction,1));transform-origin:center bottom;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.8));user-select:none}
+#osrsWomHeading .osrs-wom-duck-speech{position:absolute;left:50%;bottom:calc(100% - 1px);transform:translateX(-50%);width:max-content;max-width:min(280px,42vw);color:#ffff00;font-family:"RuneScape Chat Font",var(--font-ui);font-size:clamp(8px,.78vw,12px);line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 3px #000;pointer-events:none}
+#osrsWomHeading .osrs-wom-duck-speech[hidden]{display:none}
+#osrsWomHeading .osrs-wom-duck-speech.is-speaking{animation:osrsOverheadSpeak 180ms ease-out both}
+@media(max-width:760px){#osrsWomHeading .osrs-wom-duck{width:34px;height:30px}#osrsWomHeading .osrs-wom-duck img{height:30px;max-width:36px}#osrsWomHeading .osrs-wom-duck-speech{max-width:min(190px,48vw);font-size:8px}}
+.duck-edit-actions{position:fixed;top:88px;right:18px;z-index:1300;max-width:min(360px,calc(100vw - 28px));padding:10px 13px;background:#21160eef;border:1px solid #b78b4b;border-radius:6px;color:#ffe0a0;font:12px Arial,sans-serif;box-shadow:0 4px 18px #0009}
+.duck-edit-actions[hidden]{display:none!important}
+@media(max-width:600px){.duck-edit-actions{top:72px;right:10px;max-width:calc(100vw - 20px);padding:8px;font-size:11px}}
+
+/* Delikatne wyrownanie srodkowej kaczki nr 2 z pozostala para. */
+#osrsWomHeading .osrs-wom-duck[data-duck-slot="2"] img{transform:translateY(-6px) scaleX(var(--duck-direction,1));}
+
+/* Kaczki 1 i 3 maja jednoliniowe komunikaty; kaczka 2 zachowuje zawijanie. */
+#osrsWomHeading .osrs-wom-duck[data-duck-slot="1"] .osrs-wom-duck-speech,
+#osrsWomHeading .osrs-wom-duck[data-duck-slot="3"] .osrs-wom-duck-speech{white-space:nowrap;overflow-wrap:normal;}
+
+

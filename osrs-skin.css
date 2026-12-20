@@ -1,0 +1,184 @@
+/* =========================================================
+   OSRS INTERFACE SKIN v2 — styl 1:1 z aktualnym panelem MENNICA RADIO
+   (nity, ciemne wgłębienia, pomarańczowy Cinzel, belki z ✠).
+   Tylko CSS: HTML i JS bez zmian.
+   ========================================================= */
+:root{
+  --rd-frame:#2a2219;      /* korpus ramki */
+  --rd-well:#19130d;       /* ciemne wgłębienie */
+  --rd-edge:#0e0a06;       /* najciemniejsza krawędź */
+  --rd-lite:#5b4a36;       /* jasna krawędź fazy */
+  --rd-gold:#9a7430;       /* cienka złota ramka przycisków */
+  --rd-orange:#ff981f;     /* tytuły i wartości */
+  --rd-text:#d3c3a2;       /* tekst podstawowy */
+  --rd-sub:#a89880;        /* tekst pomocniczy */
+  --rd-green:#4ee05a;      /* status na żywo */
+  --rd-brown:linear-gradient(180deg,#5a4933 0%,#3b3023 100%);
+  --rd-bar:linear-gradient(180deg,#4a3d2e 0%,#352b20 100%);
+  --rd-rv:#8f7a58 0 1.5px,#52432f 2.6px,#120d08 4.2px,transparent 4.8px;
+  --rd-noise:radial-gradient(rgba(255,255,255,.025) 1px,transparent 0) 0 0/4px 4px;
+}
+
+/* --- ramka z nitami (jak okno radia) --- */
+.osrs-wom-section,
+.osrs-tab-panel.osrs-box{
+  background-color:var(--rd-frame);
+  background-image:
+    radial-gradient(circle at 9px 9px,var(--rd-rv)),
+    radial-gradient(circle at calc(100% - 9px) 9px,var(--rd-rv)),
+    radial-gradient(circle at 9px calc(100% - 9px),var(--rd-rv)),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),var(--rd-rv)),
+    var(--rd-noise);
+  border:2px solid var(--rd-edge); border-radius:0; outline:none;
+  box-shadow:inset 0 0 0 1px var(--rd-lite), inset 0 0 0 3px var(--rd-frame), inset 0 0 0 4px var(--rd-edge), 0 8px 18px rgba(0,0,0,.75);
+}
+.osrs-inventory-widget{
+  background:var(--rd-frame) var(--rd-noise); border:2px solid var(--rd-edge); border-radius:0; outline:none;
+  box-shadow:inset 0 0 0 1px var(--rd-lite), inset 0 0 0 3px var(--rd-frame), inset 0 0 0 4px var(--rd-edge), 0 8px 18px rgba(0,0,0,.75);
+  padding:7px; transition:none; transform:none;
+}
+
+/* --- wspólne: ciemne wgłębienie --- */
+.osrs-wom-row,
+.osrs-inv-content,
+.prayer-sheet-section,
+.prayer-table-wrapper,
+.miscallenia-best-box{
+  background-color:var(--rd-well); border-radius:0; outline:none;
+  border:2px solid var(--rd-lite);
+  box-shadow:inset 0 0 0 2px var(--rd-edge), inset 0 3px 8px rgba(0,0,0,.75);
+}
+.prayer-sheet-section .prayer-table-wrapper{border:0; box-shadow:none}
+
+/* --- belki nagłówków (jak „KOLEJKA UTWORÓW”) --- */
+.osrs-wom-heading,
+.prayer-sheet-header,
+.osrs-inv-topbar{
+  background:var(--rd-bar); border:0; border-top:1px solid #6b5842; border-bottom:2px solid var(--rd-edge); border-radius:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  font-family:var(--font-rpg); font-weight:800; text-transform:uppercase; letter-spacing:3px;
+  color:var(--rd-orange); text-shadow:1px 2px 0 #000;
+}
+.osrs-wom-heading{width:100%; margin:0 0 8px; padding:9px 12px; justify-content:center; font-size:13px}
+.osrs-wom-heading::before,.osrs-wom-heading::after,
+.prayer-sheet-title::before{content:"\2720"; color:var(--rd-sub); font-size:12px; text-shadow:none; margin:0 9px}
+.prayer-sheet-header{padding:9px 14px; margin:0}
+.prayer-sheet-title{color:var(--rd-orange); font-size:13px; letter-spacing:3px; text-transform:uppercase}
+
+/* --- LEADERBOARD --- */
+.osrs-wom-section{align-items:stretch; gap:0; padding:8px; max-width:920px}
+.osrs-wom-row{padding:10px; gap:10px}
+.osrs-wom-row .osrs-wom-card{
+  background:var(--rd-bar); border:2px solid var(--rd-edge); border-radius:0; outline:none;
+  box-shadow:inset 0 0 0 1px #6b5842; padding:8px 10px; transition:none; transform:none;
+}
+.osrs-wom-row .osrs-wom-card:hover{background:linear-gradient(180deg,#5a4933,#3f3425); border-color:var(--rd-edge); transform:none; box-shadow:inset 0 0 0 1px var(--rd-gold)}
+.osrs-wom-row .osrs-wom-card.rank-1,
+.osrs-wom-row .osrs-wom-card.rank-2,
+.osrs-wom-row .osrs-wom-card.rank-3{border-color:var(--rd-edge)}
+.osrs-wom-trophy-slot{
+  width:46px; height:46px; border-radius:0; background:var(--rd-well);
+  border:2px solid var(--rd-lite); box-shadow:inset 0 0 0 2px var(--rd-edge), inset 0 3px 6px #000; outline:none;
+}
+.osrs-wom-card.rank-1 .osrs-wom-trophy-slot{border-color:#c9a227}
+.osrs-wom-card.rank-2 .osrs-wom-trophy-slot{border-color:#aab4bf}
+.osrs-wom-card.rank-3 .osrs-wom-trophy-slot{border-color:#b9743f}
+.osrs-wom-rank-tag{font-family:var(--font-rpg); font-weight:700; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--rd-sub)}
+.osrs-wom-player{font-family:var(--font-rpg); font-weight:800; font-size:14px; letter-spacing:1px; color:var(--rd-orange)}
+.osrs-wom-xp{font-size:11px; color:var(--rd-text)}
+
+/* --- separator GE (jak „DODAJ UTWÓR DO KOLEJKI”) --- */
+.osrs-header-divider-line{height:2px; background:#6b5636; box-shadow:0 1px 0 var(--rd-edge)}
+.osrs-header-divider-badge{
+  background:none; border:0; outline:none; border-radius:0; padding:0 6px;
+  font-family:var(--font-rpg); font-weight:800; font-size:12px; letter-spacing:3px; text-transform:uppercase;
+  color:var(--rd-orange); text-shadow:1px 2px 0 #000;
+}
+
+/* --- CENY GE --- */
+.osrs-inventory-widget:hover{transform:none; box-shadow:inset 0 0 0 1px var(--rd-gold), inset 0 0 0 3px var(--rd-frame), inset 0 0 0 4px var(--rd-edge), 0 8px 18px rgba(0,0,0,.75)}
+.osrs-inv-topbar{padding:7px 10px; margin-bottom:7px; font-size:11px; letter-spacing:2px}
+.osrs-inv-topbar > span:last-child{
+  display:inline-flex; align-items:center; gap:7px; padding:3px 9px; background:var(--rd-well);
+  border:1px solid var(--rd-edge); box-shadow:inset 0 0 0 1px var(--rd-lite);
+  color:var(--rd-green); font:700 10px var(--font-ui); letter-spacing:.8px; text-transform:none; text-shadow:none;
+}
+.osrs-inv-live-dot{width:9px; height:9px; background:var(--rd-green); box-shadow:0 0 0 2px #0f3d12, 0 0 8px var(--rd-green)}
+.osrs-inv-content{padding:9px 10px; gap:10px}
+.osrs-inv-slot{
+  width:46px; height:46px; border-radius:0; background:var(--rd-well);
+  border:2px solid var(--rd-lite); box-shadow:inset 0 0 0 2px var(--rd-edge), inset 0 3px 6px #000;
+}
+.osrs-inv-item-name{font-family:var(--font-rpg); font-weight:800; font-size:13px; letter-spacing:.8px; color:var(--rd-orange)}
+.osrs-inv-item-name > span:last-child{color:var(--rd-sub) !important; font:600 10px var(--font-ui) !important; letter-spacing:0}
+.osrs-inv-price-main{color:var(--rd-orange); font-size:.95rem}
+.osrs-inv-price-sub{color:var(--rd-sub); font-size:.68rem; opacity:1}
+
+/* --- ZAKŁADKI: brązowe przyciski; aktywna = przycisk z złotą ramką --- */
+aside.osrs-side-stones .osrs-stone-tab{
+  background:var(--rd-brown); border:2px solid var(--rd-edge); outline:none; border-radius:0;
+  box-shadow:inset 0 0 0 1px #8a7452; color:#e0a84e; font-size:.86rem; letter-spacing:1.5px; text-transform:uppercase;
+  text-shadow:1px 1px 0 #000; transform:none; transition:none;
+}
+aside.osrs-side-stones .osrs-stone-tab:hover{background:linear-gradient(180deg,#6a5740,#44382a); color:var(--rd-orange); transform:none}
+aside.osrs-side-stones .osrs-stone-tab.active{
+  background:var(--rd-well); color:var(--rd-orange); transform:none;
+  box-shadow:inset 0 0 0 1px var(--rd-gold), inset 0 0 0 3px #3a2d1c, inset 0 3px 8px #000;
+}
+aside.osrs-side-stones .osrs-stone-tab#tabBtn-news{border-width:2px; box-shadow:inset 0 0 0 1px #8a7452}
+aside.osrs-side-stones .osrs-stone-tab#tabBtn-news.active{box-shadow:inset 0 0 0 1px var(--rd-gold), inset 0 0 0 3px #3a2d1c, inset 0 3px 8px #000}
+aside.osrs-side-stones{scrollbar-color:#4a3b2b #120d08}
+
+/* --- panel z tabelą --- */
+.prayer-book-panel{padding:14px}
+.prayer-sheet-section{padding:0; overflow:hidden}
+
+/* pola i przyciski (jak „Wklej link…” i „DODAJ +”) */
+.prayer-search-input{
+  background:#17110b; border:2px solid var(--rd-edge); border-radius:0; outline:none;
+  box-shadow:inset 0 0 0 1px #4a3b2b, inset 0 2px 5px #000; color:#d8c8a8; font:600 12px var(--font-ui); padding:7px 10px;
+}
+.prayer-search-input::placeholder{color:#7d6f58}
+.prayer-search-input:focus{border-color:var(--rd-edge); box-shadow:inset 0 0 0 1px var(--rd-gold), inset 0 2px 5px #000}
+.btn-refresh-news,
+.prayer-sheet-link{
+  background:var(--rd-brown); border:2px solid var(--rd-edge); outline:none; border-radius:0;
+  box-shadow:inset 0 0 0 1px var(--rd-gold); color:var(--rd-orange);
+  font:800 11px var(--font-rpg); letter-spacing:1.5px; text-transform:uppercase; text-shadow:1px 1px 0 #000;
+  padding:7px 12px; text-decoration:none;
+}
+.btn-refresh-news:hover,
+.prayer-sheet-link:hover{background:linear-gradient(180deg,#6a5740,#44382a); color:#ffd36b}
+.btn-refresh-news:active{box-shadow:inset 0 0 0 1px var(--rd-gold), inset 0 3px 6px #000}
+
+/* --- TABELE --- */
+.prayer-table-wrapper{scrollbar-color:#4a3b2b #120d08; scrollbar-width:thin}
+.prayer-table-wrapper::-webkit-scrollbar{width:10px; height:10px}
+.prayer-table-wrapper::-webkit-scrollbar-track{background:#120d08; border-left:1px solid var(--rd-edge)}
+.prayer-table-wrapper::-webkit-scrollbar-thumb{background:var(--rd-brown); border:1px solid #6b5842}
+.osrs-data-table th{
+  background:var(--rd-bar); color:var(--rd-orange); border-bottom:2px solid var(--rd-edge); border-right:1px solid var(--rd-edge);
+  box-shadow:inset 0 1px 0 #6b5842; font-family:var(--font-rpg); font-weight:800; font-size:.78rem; letter-spacing:1.5px; text-transform:uppercase;
+}
+.osrs-data-table th:hover{background:linear-gradient(180deg,#5a4933,#3f3425); color:#ffd36b}
+.osrs-data-table td{color:var(--rd-text); border-bottom:1px solid #2d241a; border-right:1px solid #241c13}
+.osrs-data-table tbody tr:nth-child(odd){background-color:var(--rd-well)}
+.osrs-data-table tbody tr:nth-child(even){background-color:#1e1710}
+.osrs-data-table tbody tr:hover{background-color:#2c2217}
+.osrs-cell-num{color:var(--rd-orange) !important}
+.osrs-cell-highlight{color:#ecdcb4 !important}
+.osrs-cell-subprice{color:var(--rd-sub)}
+.osrs-th-group{
+  background:var(--rd-brown) !important; color:var(--rd-orange) !important;
+  border-bottom:1px solid var(--rd-edge) !important; border-right:2px solid var(--rd-edge) !important;
+}
+.osrs-col-divider{border-right:2px solid var(--rd-edge) !important}
+.osrs-cell-top-profit{background-color:rgba(255,152,31,.16) !important; color:#ffd36b !important; box-shadow:inset 0 0 0 1px var(--rd-gold)}
+
+/* --- Miscallenia --- */
+.miscallenia-best-box{outline:none}
+.miscallenia-rank-card{background:var(--rd-bar); border:2px solid var(--rd-edge); outline:none; border-radius:0; box-shadow:inset 0 0 0 1px #6b5842}
+.miscallenia-rank-card.rank-1{border-color:var(--rd-edge); box-shadow:inset 0 0 0 1px var(--rd-gold)}
+.miscallenia-best-label{font-family:var(--font-rpg); letter-spacing:2px; color:var(--rd-sub); text-transform:uppercase}
+.miscallenia-best-activity{color:var(--rd-orange); font-family:var(--font-rpg)}
+.miscallenia-best-income{color:var(--rd-text)}

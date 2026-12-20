@@ -1,0 +1,33 @@
+/* MENNICA RADIO — kompaktowy panel OSRS przyklejony do dolnej krawędzi */
+        .mennica-radio-dock{position:fixed;right:16px;bottom:14px;width:min(438px,calc(100vw - 32px));z-index:49;color:#f2dfb2;font-family:var(--font-ui);filter:drop-shadow(0 7px 12px rgba(0,0,0,.8))}
+        .mennica-radio-frame{background:linear-gradient(180deg,#514332 0%,#30271d 100%);border:3px solid #17120d;outline:1px solid #8a7658;box-shadow:inset 0 1px 0 #9a8460,inset 0 -2px 0 #17120d}
+        .mennica-radio-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;background:linear-gradient(180deg,#514432,#33291e);border-bottom:2px solid #17120d}
+        .mennica-radio-brand{display:flex;align-items:center;gap:9px;color:#ffd84d;font-family:var(--font-rpg);font-weight:800;font-size:15px;text-shadow:1px 2px #000;letter-spacing:1px}
+        .mennica-radio-note{font-size:10px;color:#9c8a6c;letter-spacing:.7px}
+        .mennica-radio-online{display:inline-flex;align-items:center;gap:6px;color:#77e45b;font-size:10px;font-weight:800;text-shadow:1px 1px #000;white-space:nowrap}
+        .mennica-radio-online:before{content:"";width:8px;height:8px;border-radius:50%;background:#38e52b;box-shadow:0 0 7px #38e52b}
+        .mennica-radio-toggle{border:1px solid #786448;background:linear-gradient(#6a573c,#382d20);color:#f4d78c;width:25px;height:24px;font-weight:900;cursor:pointer;box-shadow:inset 1px 1px #a18a62,1px 1px #120e09}
+        .mennica-radio-main{padding:10px;background:#30271d}
+        .mennica-radio-track{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px}
+        .mennica-radio-art{height:58px;border:2px solid #8a7655;outline:1px solid #120e09;background:radial-gradient(circle at 50% 45%,#8d7446 0 7%,#211a12 8% 35%,#5b472c 36% 39%,#211a12 40% 100%);display:flex;align-items:center;justify-content:center;color:#e5c27b;font-size:25px;text-shadow:2px 2px #000}
+        .mennica-radio-track-title{font-family:var(--font-rpg);font-weight:800;color:#ffdc54;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:1px 2px #000}
+        .mennica-radio-track-sub{font-size:10px;color:#c7b18a;margin-top:3px}
+        .mennica-radio-empty{font-size:11px;color:#d0bd97;line-height:1.45}
+        .mennica-radio-listeners{font-size:10px;color:#d7c49b;text-align:center;white-space:nowrap}
+        .mennica-radio-listeners strong{display:block;color:#ffdc54;font-size:16px}
+        .mennica-radio-progress{height:6px;background:#17120d;border:1px solid #806c4d;margin:9px 0 8px;box-shadow:inset 0 1px 2px #000}
+        .mennica-radio-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#c18b28,#ffdc54)}
+        .mennica-radio-controls{display:flex;align-items:center;justify-content:center;gap:8px}
+        .mennica-radio-control{min-width:37px;height:29px;border:2px solid #17120d;outline:1px solid #796548;background:linear-gradient(#66543a,#30271d);color:#f1d38a;font-size:15px;font-weight:900;text-shadow:1px 1px #000;box-shadow:inset 1px 1px #9a8057;cursor:pointer}
+        .mennica-radio-control.primary{color:#ffdc54;min-width:44px}
+        .mennica-radio-next{border-top:1px solid #766247;margin-top:10px;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#c9b58e}
+        .mennica-radio-next strong{display:block;color:#f3d16f;font-size:11px;margin-top:2px}
+        .mennica-radio-add{display:flex;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid #766247}
+        .mennica-radio-add input{min-width:0;flex:1;background:linear-gradient(#ead8ad,#cbb58a);border:2px solid #17120d;outline:1px solid #8a7655;padding:8px 9px;color:#332719;font:12px var(--font-ui)}
+        .mennica-radio-add input::placeholder{color:#766344}
+        .mennica-radio-add button{border:2px solid #17120d;outline:1px solid #8c754b;background:linear-gradient(#76623a,#3c321d);color:#ffdf4f;font-weight:800;padding:0 12px;text-shadow:1px 1px #000;cursor:pointer}
+        .mennica-radio-soon{font-size:9px;color:#a89570;text-align:center;margin-top:7px}
+        .mennica-radio-dock.collapsed .mennica-radio-main{display:none}
+        .mennica-radio-dock.collapsed{width:min(300px,calc(100vw - 32px))}
+        @media(max-width:700px){.mennica-radio-dock{right:10px;bottom:10px;width:min(390px,calc(100vw - 20px))}.mennica-radio-dock:not(.collapsed){bottom:10px}.mennica-radio-brand{font-size:13px}.mennica-radio-main{padding:8px}.mennica-radio-art{height:50px}}
+

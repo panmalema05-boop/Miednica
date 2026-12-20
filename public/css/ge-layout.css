@@ -1,0 +1,211 @@
+        /* =========================================================
+           KOMPAKTOWY RZAD 4 OKIENEK GE (DOPASOWANY DO LEADERBOARDU)
+           ========================================================= */
+        .osrs-ge-row {
+            margin-top: 0;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(210px, 1fr));
+            gap: 12px;
+            width: 100%;
+            max-width: 1120px;
+        }
+
+        @media (max-width: 980px) {
+            .osrs-ge-row {
+                grid-template-columns: repeat(2, minmax(210px, 1fr));
+                max-width: 640px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .osrs-ge-row {
+                grid-template-columns: 1fr;
+                max-width: 340px;
+            }
+        }
+
+        .osrs-inventory-widget {
+            background-color: #3e3529;
+            background-image: 
+                radial-gradient(rgba(0, 0, 0, 0.15) 1px, transparent 0),
+                linear-gradient(180deg, #473d2f 0%, #352d22 100%);
+            background-size: 6px 6px, 100% 100%;
+            border-top: 2px solid #6e604f;
+            border-left: 2px solid #6e604f;
+            border-right: 2px solid #1d1812;
+            border-bottom: 2px solid #1d1812;
+            outline: 2px solid #000000;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+            width: 100%;
+            text-align: left;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+        .osrs-inventory-widget:hover {
+            transform: translateY(-2px);
+            border-top-color: var(--osrs-yellow);
+            border-left-color: var(--osrs-yellow);
+        }
+
+        .osrs-inv-topbar {
+            background-color: #2b241b;
+            border-bottom: 1px solid #1d1812;
+            border-radius: 4px 4px 0 0;
+            padding: 4px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.68rem;
+            color: var(--osrs-orange);
+        }
+
+        .osrs-inv-tab-icon {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .osrs-inv-live-dot {
+            width: 7px;
+            height: 7px;
+            background-color: var(--osrs-green);
+            display: inline-block;
+            border-radius: 50%;
+            box-shadow: 0 0 4px var(--osrs-green);
+            animation: pulseDot 2s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .osrs-inv-content {
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .osrs-inv-slot {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            background-color: #2b241b;
+            border-top: 2px solid #1d1812;
+            border-left: 2px solid #1d1812;
+            border-right: 2px solid #594c3b;
+            border-bottom: 2px solid #594c3b;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .osrs-inv-sprite {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            image-rendering: pixelated;
+            filter: drop-shadow(1px 2px 0px #000000);
+        }
+
+        .osrs-inv-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .osrs-inv-item-name {
+            color: var(--osrs-orange);
+            font-size: 0.8rem;
+            margin-bottom: 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .osrs-inv-item-title {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .osrs-inv-price-main {
+            color: var(--osrs-green);
+            font-size: 0.84rem;
+            line-height: 1.2;
+        }
+
+        .osrs-inv-price-sub {
+            color: var(--osrs-yellow);
+            font-size: 0.66rem;
+            margin-top: 2px;
+            opacity: 0.9;
+        }
+
+        .btn-discord {
+            background-color: var(--discord-blurple);
+            color: white;
+            border: 2px solid #7983f5;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 1px 1px 0 #000;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-discord:hover {
+            background-color: var(--discord-hover);
+            transform: translateY(-1px);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border: 2px solid var(--osrs-yellow);
+        }
+
+        .btn-logout {
+            background: var(--osrs-panel);
+            border: 2px solid var(--osrs-border-light);
+            color: var(--osrs-orange);
+            padding: 4px 10px;
+            cursor: pointer;
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 0.74rem;
+        }
+
+        .btn-logout:hover {
+            color: var(--osrs-yellow);
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: min(1420px, calc(100vw - 560px));
+            margin: 0 auto;
+            padding: 30px 18px;
+        }
+

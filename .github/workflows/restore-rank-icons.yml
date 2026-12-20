@@ -1,0 +1,41 @@
+name: Restore local clan rank icons
+on:
+  push:
+    branches: [member-rank-news-ticker]
+    paths: ['.github/workflows/restore-rank-icons.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: member-rank-news-ticker
+      - name: Download and validate original sprites
+        run: |
+          mkdir -p public/images/clan-ranks
+          for id in 3063 3064 3065 3067 3077 3100 3101 3102 3103 3104 3105 3287; do
+            curl --fail --location --retry 2 --max-time 30 "https://osrsclans.cc/api/v1/osrs/sprites/$id.webp?scale=8" -o "public/images/clan-ranks/$id.webp"
+            file --mime-type "public/images/clan-ranks/$id.webp" | grep -q 'image/webp'
+          done
+      - name: Switch both modules only after all images validate
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in ['clan-roster.js','wom-activity.js']:
+              p=Path('public/js')/name
+              s=p.read_text()
+              old='"https://osrsclans.cc/api/v1/osrs/sprites/"'
+              assert old in s
+              s=s.replace(old,'"/images/clan-ranks/"').replace('".webp?scale=8"','".webp"')
+              p.write_text(s)
+          PY
+          node --check public/js/clan-roster.js
+          node --check public/js/wom-activity.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/images/clan-ranks public/js/clan-roster.js public/js/wom-activity.js
+          git commit -m "fix: serve original clan rank icons locally"
+          git push origin HEAD:member-rank-news-ticker

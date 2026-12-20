@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mennica - Clan Site</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22b%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23e0b66a%22%2F%3E%3Cstop%20offset%3D%22.48%22%20stop-color%3D%22%23a87532%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235a3518%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22h%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23f0d18a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23875522%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22%2321180f%22%20stroke%3D%22%23080604%22%20stroke-width%3D%223%22%20d%3D%22M7%2025%2012%2013%2024%207%2040%207%2052%2013%2057%2025%2053%2047%2043%2056%2021%2056%2011%2047Z%22%2F%3E%3Cpath%20fill%3D%22url(%23b)%22%20stroke%3D%22%23f0c77b%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20d%3D%22M10%2026%2015%2015%2025%2010%2039%2010%2049%2015%2054%2026%2049%2043%2041%2051%2023%2051%2015%2043Z%22%2F%3E%3Cpath%20fill%3D%22url(%23h)%22%20stroke%3D%22%23593719%22%20stroke-width%3D%222%22%20d%3D%22M18%2022%2025%2016%2039%2016%2046%2022%2044%2038%2038%2045%2026%2045%2020%2038Z%22%2F%3E%3Cpath%20fill%3D%22%234a2d16%22%20d%3D%22M27%2019h10l4%205-2%2012-7%206-7-6-2-12z%22%2F%3E%3Cpath%20fill%3D%22%23d6aa60%22%20d%3D%22m8%2026%2016-5-3%207-13%204zm48%200-16-5%203%207%2013%204z%22%2F%3E%3Cpath%20fill%3D%22%23f3d28d%22%20d%3D%22M24%2013%2032%209l8%204-8%204z%22%2F%3E%3Cpath%20fill%3D%22%232a1b10%22%20d%3D%22M13%2044%2032%2049l19-5-8%2010H21z%22%2F%3E%3Cpath%20fill%3D%22%23f0c77b%22%20d%3D%22M22%2048h20l-4%205H26z%22%2F%3E%3C%2Fsvg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- CSS CASCADE: preserve link order; see docs/CSS-EXTRACTIONS.md. -->
+    <link rel="stylesheet" href="/css/site.css">
+    <link rel="stylesheet" href="/css/world-background-layout.css">
+    <link rel="stylesheet" href="/css/braziers.css">
+    <link rel="stylesheet" href="/css/header-actors.css">
+    <link rel="stylesheet" href="/css/wom-podium.css">
+    <link rel="stylesheet" href="/css/header-divider.css">
+    <link rel="stylesheet" href="/css/ge-layout.css">
+    <link rel="stylesheet" href="/css/workspace-tabs.css">
+    <link rel="stylesheet" href="/css/news-board.css">
+    <link rel="stylesheet" href="/css/calculator-tables.css">
+    <link rel="stylesheet" href="/css/chat-shell.css">
+    <link rel="stylesheet" href="/css/header-seasonal.css">
+    <link rel="stylesheet" href="/css/seasonal-popups.css">
+    <link rel="stylesheet" href="/css/clan-roster.css">
+    <link rel="stylesheet" href="/css/clan-ranks.css">
+    <link rel="stylesheet" href="/css/chat-classic-overrides.css">
+    <link rel="stylesheet" href="/css/radio-legacy.css">
+    <link rel="stylesheet" href="/css/chat-compact-overrides.css">
+    <link rel="stylesheet" href="/css/toast.css">
+    <link rel="stylesheet" href="/css/header-actors-override.css">
+    <link rel="stylesheet" href="/css/wom-ducks.css">
+    <link rel="stylesheet" href="/css/chat-final-overrides.css">
+    <link rel="stylesheet" href="/css/chat.css">
+    <link rel="stylesheet" href="/css/osrs-skin.css">
+    <link rel="stylesheet" href="/css/wom-activity.css">
+    <link rel="stylesheet" href="/css/discord-event-board.css">
+    <link rel="stylesheet" href="/css/discord-calendar.css">
+    <link rel="stylesheet" href="/css/responsive-scale.css">
+    <link rel="stylesheet" href="/css/clan-achievements.css">
+    <link rel="stylesheet" href="/css/boss-week.css">
+    <link rel="stylesheet" href="/css/admin-events-entry.css">
+    <script src="/js/clan-ranks.js"></script>
+    <script defer src="/js/boss-week.js"></script>
+    <script defer src="/js/admin-events-entry.js"></script>
+</head>
+<body>
+<div id="clan-roster-ticker" aria-label="Lista członków klanu">
+  <div class="ticker-window"><div class="ticker-track" id="clan-roster-track"><div class="ticker-group" id="clan-roster-group"></div><div class="ticker-group" id="clan-roster-copy" aria-hidden="true"></div></div></div>
+</div>
+
+
+    <!-- PELNOEKRANOWE, FASETOWANE TLO LOW-POLY GIELINOR RENDEROWANE W CANVAS -->
+    <canvas id="worldBgCanvas" aria-hidden="true"></canvas>
+
+    <canvas id="snowCanvas"></canvas>
+
+    <div id="osrsToast" class="osrs-toast osrs-text"></div>
+
+<!-- HEADER: WOM, GE, actors and shared layout; see docs/HTML-MAP.md. -->
+    <header>
+        <section id="clanActivityPanel" class="clan-activity-panel" aria-label="Menu aktywności klanu">
+            <div class="clan-activity-head">
+                <span class="clan-activity-title">AKTYWNOŚĆ KLANU</span>
+            </div>
+            <div id="clanActivityList" class="clan-activity-list" aria-live="polite">
+                <div class="clan-activity-state">Ładowanie aktywności…</div>
+            </div>
+        </section>
+        <section id="clanNameChangesPanel" class="clan-name-changes-panel" aria-label="Menu zmian nicku">
+            <div class="clan-name-changes-head">
+                <span class="clan-name-changes-title">ZMIANY NICKU</span>
+            </div>
+            <div id="clanNameChangesList" class="clan-name-changes-list" aria-live="polite">
+                <div class="clan-name-changes-state">Ładowanie zmian nicku…</div>
+            </div>
+        </section>
+        <!-- PLOTNO 5 BIOMOW I 5 BOSSOW GOD WARS DUNGEON NA SZCZYTACH GOR W TLE NAGLOWKA -->
+        <canvas id="headerBiomesCanvas" class="osrs-header-rock-backdrop" aria-hidden="true"></canvas>
+
+        <!-- LEWA POSTAC OSRS (ZWROCONA W PRAWO ->): LOWCZYNI Z TWISTED BOW -->
+        <div class="osrs-header-scene left-scene" id="osrsLeftActor" onclick="cycleHeaderActor('left')" title="Kliknij postac OSRS, aby zmienic czynnosc!">
+            <div class="osrs-overhead-chat" id="leftActorSpeech" aria-live="polite" hidden></div>
+            <svg width="170" height="175" viewBox="0 0 180 185" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <ellipse cx="78" cy="172" rx="34" ry="8" fill="rgba(0,0,0,0.55)"/>
+                <g class="osrs-char-breathe">
+                    <polygon points="64,116 74,116 68,154 57,154" fill="#3a3634" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="57,154 68,154 74,166 50,166" fill="#9c8a72" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="78,116 90,116 95,156 83,156" fill="#46413e" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="83,156 95,156 105,169 81,169" fill="#b39f84" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="65,78 90,78 92,118 63,118" fill="#4f4946" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="66,76 89,76 90,82 65,82" fill="#707824" stroke="#181512" stroke-width="1"/>
+                    <polygon points="69,50 86,50 93,76 63,76" fill="#385c58" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="86,54 96,62 88,69" fill="#47736e" stroke="#181512" stroke-width="1"/>
+                    <polygon points="60,55 69,53 66,73 56,71" fill="#385c58" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="56,71 64,72 72,96 64,98" fill="#a88356" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="73,41 82,41 84,51 71,51" fill="#a88356"/>
+                    <polygon points="69,24 85,24 88,36 81,43 71,43 68,34" fill="#b89162" stroke="#181512" stroke-width="1.2"/>
+                    <polygon points="84,31 87,31 87,33 84,33" fill="#14100c"/>
+                    <polygon points="68,20 84,18 89,25 83,27 72,27 67,25" fill="#6e563a" stroke="#181512" stroke-width="1.1"/>
+                    <polygon points="68,23 56,19 59,26" fill="#7d6243" stroke="#181512" stroke-width="1"/>
+                    <polygon points="67,27 54,28 58,34" fill="#6e563a" stroke="#181512" stroke-width="1"/>
+                    <polygon points="68,31 57,36 62,40" fill="#59452e" stroke="#181512" stroke-width="1"/>
+                    <g class="osrs-bow-draw">
+                        <path d="M 30,118 Q 52,126 74,98 Q 106,84 134,54" fill="none" stroke="#e8ecef" stroke-width="3"/>
+                        <path d="M 24,116 C 34,128 56,120 74,98 C 96,74 118,52 138,52" fill="none" stroke="#3b383c" stroke-width="6.5" stroke-linecap="round"/>
+                        <path d="M 32,114 C 46,118 62,108 74,98 C 90,82 108,64 128,58" fill="none" stroke="#575359" stroke-width="2.5"/>
+                        <polygon points="24,116 17,122 23,126 28,120" fill="#2b292c" stroke="#121012" stroke-width="1"/>
+                        <polygon points="138,52 146,48 144,56 137,56" fill="#2b292c" stroke="#121012" stroke-width="1"/>
+                        <polygon points="34,112 29,105 38,108" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                        <polygon points="64,108 61,116 69,111" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                        <polygon points="94,86 102,89 96,81" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                        <polygon points="122,56 121,48 128,52" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                        <circle cx="74" cy="98" r="4.5" fill="#b89162" stroke="#181512" stroke-width="1.1"/>
+                    </g>
+                    <g class="osrs-magic-arrow">
+                        <line x1="78" y1="92" x2="108" y2="78" stroke="#66ff99" stroke-width="2.5" stroke-linecap="round"/>
+                        <polygon points="108,78 100,77 103,84" fill="#ccffdd"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+        <!-- DRUGA LEWA POSTAC OSRS (ZWROCONA W LEWO/PRZODEM): FULL DRAGON -->
+        <div class="osrs-header-scene left-scene-dragon" id="osrsLeftDragonActor" onclick="cycleHeaderActor('dragon')" title="Kliknij wojownika w Full Dragon!">
+            <div class="osrs-overhead-chat" id="leftDragonSpeech" aria-live="polite" hidden></div>
+            <svg width="150" height="160" viewBox="0 0 165 175" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <ellipse cx="82" cy="162" rx="34" ry="8" fill="rgba(0,0,0,0.58)"/>
+                <g class="osrs-char-breathe">
+                    <polygon points="64,106 78,106 73,144 60,144" fill="#8f1414" stroke="#1a0505" stroke-width="1.3"/>
+                    <polygon points="65,112 75,112 72,136 63,136" fill="#b31b1b"/>
+                    <polygon points="56,144 74,144 77,158 51,158" fill="#a81818" stroke="#1a0505" stroke-width="1.3"/>
+                    <polygon points="53,146 60,144 58,152" fill="#e6b822"/>
+                    <polygon points="84,106 98,106 102,144 89,144" fill="#7a1010" stroke="#1a0505" stroke-width="1.3"/>
+                    <polygon points="87,112 96,112 99,136 90,136" fill="#9e1717"/>
+                    <polygon points="88,144 104,144 109,158 86,158" fill="#8f1414" stroke="#1a0505" stroke-width="1.3"/>
+                    <polygon points="99,146 106,144 104,152" fill="#e6b822"/>
+                    <polygon points="62,54 100,54 97,106 65,106" fill="#9e1717" stroke="#1a0505" stroke-width="1.4"/>
+                    <polygon points="68,62 94,62 91,98 71,98" fill="#b81d1d"/>
+                    <polygon points="73,68 89,68 87,90 75,90" fill="#7a1010"/>
+                    <polygon points="65,100 97,100 97,106 65,106" fill="#4a2c11" stroke="#1a0505" stroke-width="1"/>
+                    <rect x="78" y="100" width="6" height="6" fill="#ffd700"/>
+                    <polygon points="52,54 65,52 63,70 49,68" fill="#b81d1d" stroke="#1a0505" stroke-width="1.3"/>
+                    <polygon points="49,68 61,69 57,96 46,94" fill="#8f1414" stroke="#1a0505" stroke-width="1.2"/>
+                    <polygon points="97,52 110,54 113,68 99,70" fill="#9e1717" stroke="#1a0505" stroke-width="1.3"/>
+                    <polygon points="70,24 92,24 95,46 88,52 74,52 67,46" fill="#a81818" stroke="#1a0505" stroke-width="1.4"/>
+                    <polygon points="74,36 88,36 86,44 76,44" fill="#1c0808"/>
+                    <polygon points="76,38 80,38 80,41 76,41" fill="#ffff00"/>
+                    <polygon points="83,38 87,38 87,41 83,41" fill="#ffff00"/>
+                    <polygon points="68,28 58,15 66,22" fill="#e8e2d5" stroke="#1a0505" stroke-width="1.1"/>
+                    <polygon points="94,28 104,15 96,22" fill="#e8e2d5" stroke="#1a0505" stroke-width="1.1"/>
+                    <g transform="translate(96, 62)">
+                        <path d="M 4,4 L 28,4 L 28,28 C 28,42 16,52 16,52 C 16,52 4,42 4,28 Z" fill="#a81818" stroke="#1a0505" stroke-width="1.5"/>
+                        <path d="M 8,8 L 24,8 L 24,26 C 24,36 16,44 16,44 C 16,44 8,36 8,26 Z" fill="#7a1010"/>
+                        <polygon points="16,12 21,22 16,34 11,22" fill="#e6b822"/>
+                    </g>
+                    <g class="osrs-dragon-slash">
+                        <rect x="47" y="92" width="9" height="4" fill="#ffd700" stroke="#1a0505" stroke-width="1"/>
+                        <rect x="50" y="96" width="3" height="8" fill="#4a2c11"/>
+                        <path d="M 50,92 L 42,58 C 40,46 46,36 56,30 C 53,42 52,56 54,92 Z" fill="#c41d1d" stroke="#1a0505" stroke-width="1.3"/>
+                        <path d="M 51,88 L 46,58 C 45,48 49,40 54,35" fill="none" stroke="#ff6666" stroke-width="1.3"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+        <!-- DRUGA PRAWA POSTAC OSRS (ZWROCONA W LEWO <-): FULL RUNE -->
+        <div class="osrs-header-scene right-scene-rune" id="osrsRightRuneActor" onclick="cycleHeaderActor('rune')" title="Kliknij rycerza w Full Rune!">
+            <div class="osrs-overhead-chat" id="rightRuneSpeech" aria-live="polite" hidden></div>
+            <svg class="osrs-flip-left" width="150" height="160" viewBox="0 0 165 175" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <ellipse cx="82" cy="162" rx="34" ry="8" fill="rgba(0,0,0,0.58)"/>
+                <g class="osrs-char-breathe">
+                    <polygon points="64,106 78,106 73,144 60,144" fill="#2d7a94" stroke="#0c2229" stroke-width="1.3"/>
+                    <polygon points="65,112 75,112 72,136 63,136" fill="#3c9ab8"/>
+                    <polygon points="56,144 74,144 77,158 51,158" fill="#246378" stroke="#0c2229" stroke-width="1.3"/>
+                    <polygon points="84,106 98,106 102,144 89,144" fill="#246378" stroke="#0c2229" stroke-width="1.3"/>
+                    <polygon points="87,112 96,112 99,136 90,136" fill="#3287a3"/>
+                    <polygon points="88,144 104,144 109,158 86,158" fill="#1d5163" stroke="#0c2229" stroke-width="1.3"/>
+                    <polygon points="61,54 101,54 97,106 65,106" fill="#3287a3" stroke="#0c2229" stroke-width="1.4"/>
+                    <polygon points="67,60 95,60 92,98 70,98" fill="#46add0"/>
+                    <polygon points="73,66 89,66 87,90 75,90" fill="#28718a"/>
+                    <polygon points="52,54 65,52 63,70 49,68" fill="#46add0" stroke="#0c2229" stroke-width="1.3"/>
+                    <polygon points="49,68 61,69 57,96 46,94" fill="#3287a3" stroke="#0c2229" stroke-width="1.2"/>
+                    <polygon points="97,52 110,54 113,68 99,70" fill="#3287a3" stroke="#0c2229" stroke-width="1.3"/>
+                    <polygon points="79,11 84,11 86,24 77,24" fill="#d9e2ec" stroke="#0c2229" stroke-width="1"/>
+                    <polygon points="69,24 93,24 95,48 86,53 76,53 67,48" fill="#3c9ab8" stroke="#0c2229" stroke-width="1.4"/>
+                    <polygon points="72,35 90,35 90,39 83,39 83,49 79,49 79,39 72,39" fill="#0d1e24"/>
+                    <g class="osrs-rune-guard" transform="translate(96, 60)">
+                        <polygon points="2,2 28,2 28,32 15,52 2,32" fill="#3c9ab8" stroke="#0c2229" stroke-width="1.5"/>
+                        <polygon points="6,6 24,6 24,30 15,45 6,30" fill="#46add0"/>
+                        <rect x="13" y="8" width="4" height="32" fill="#1d5163"/>
+                        <rect x="7" y="18" width="16" height="4" fill="#1d5163"/>
+                    </g>
+                    <g class="osrs-dragon-slash">
+                        <rect x="47" y="92" width="9" height="4" fill="#b8973d" stroke="#0c2229" stroke-width="1"/>
+                        <rect x="50" y="96" width="3" height="8" fill="#4a2c11"/>
+                        <path d="M 50,92 L 42,58 C 40,46 46,36 56,30 C 53,42 52,56 54,92 Z" fill="#46add0" stroke="#0c2229" stroke-width="1.3"/>
+                        <path d="M 51,88 L 46,58 C 45,48 49,40 54,35" fill="none" stroke="#9be7ff" stroke-width="1.3"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+
+
+        
+
+        <div class="title-wrapper">
+            <!-- LEWA MONUMENTALNA POCHODNIA OSRS LOGIN SCREEN -->
+            <div class="osrs-brazier-wrap">
+                <canvas class="osrs-brazier-canvas" id="osrsBrazierLeft" width="308" height="472"></canvas>
+            </div>
+
+            <h1 class="osrs-logo-emblem" aria-label="MENNICA">
+                <svg viewBox="0 0 420 88" xmlns="http://www.w3.org/2000/svg" role="img">
+                    <defs>
+                        <filter id="osrsStoneCarve" x="-4%" y="-15%" width="108%" height="140%" color-interpolation-filters="sRGB">
+                            <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="4" seed="11" result="noise"/>
+                            <feDiffuseLighting in="noise" lighting-color="#d8cfbb" surfaceScale="2.6" diffuseConstant="1.05" result="tex">
+                                <feDistantLight azimuth="225" elevation="58"/>
+                            </feDiffuseLighting>
+                            <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4" result="grain"/>
+                            <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 0.55" result="pits"/>
+                            <feComposite in="pits" in2="tex" operator="over" result="texPits"/>
+                            <feComposite in="texPits" in2="SourceAlpha" operator="in" result="stoneFill"/>
+                            <feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="blur"/>
+                            <feSpecularLighting in="blur" surfaceScale="5" specularConstant="0.95" specularExponent="22" lighting-color="#ffffff" result="spec">
+                                <feDistantLight azimuth="225" elevation="48"/>
+                            </feSpecularLighting>
+                            <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
+                            <feComposite in="stoneFill" in2="specIn" operator="arithmetic" k1="0" k2="1" k3="0.85" k4="0"/>
+                        </filter>
+                        <filter id="osrsCarveShadow" x="-6%" y="-20%" width="112%" height="150%">
+                            <feDropShadow dx="0" dy="4" stdDeviation="1.6" flood-color="#000" flood-opacity="0.95"/>
+                        </filter>
+                        <linearGradient id="osrsGoldLine" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#8c6200" stop-opacity="0"/>
+                            <stop offset="25%" stop-color="#e5b822"/>
+                            <stop offset="50%" stop-color="#fff099"/>
+                            <stop offset="75%" stop-color="#e5b822"/>
+                            <stop offset="100%" stop-color="#8c6200" stop-opacity="0"/>
+                        </linearGradient>
+                        <g id="osrsCoin">
+                            <circle r="15" fill="#4a3300" stroke="#000" stroke-width="2"/>
+                            <circle r="12" fill="#e5b822" stroke="#7a5900" stroke-width="1.5"/>
+                            <circle r="8" fill="none" stroke="#a97c00" stroke-width="1.5"/>
+                            <rect x="-6" y="-9" width="4" height="4" fill="#fff6b0"/>
+                            <rect x="-1.5" y="-3" width="3" height="9" fill="#a97c00"/>
+                        </g>
+                    </defs>
+
+                    <g class="xmas-lights">
+                        <path d="M24 9 Q55 24 86 9 Q117 24 148 9 Q179 24 210 9 Q241 24 272 9 Q303 24 334 9 Q365 24 396 9" fill="none" stroke="#0b0805" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M24 9 Q55 24 86 9 Q117 24 148 9 Q179 24 210 9 Q241 24 272 9 Q303 24 334 9 Q365 24 396 9" fill="none" stroke="#2f6b2a" stroke-width="1.1" stroke-linecap="round"/>
+                        <g class="xmas-bulb xb0" transform="translate(45.1 15.7)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb1" transform="translate(65.5 15.6)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb2" transform="translate(86.0 9.0)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb3" transform="translate(107.1 15.7)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb0" transform="translate(127.5 15.6)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb1" transform="translate(148.0 9.0)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb2" transform="translate(169.1 15.7)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb3" transform="translate(189.5 15.6)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb0" transform="translate(210.0 9.0)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb1" transform="translate(231.1 15.7)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb2" transform="translate(251.5 15.6)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb3" transform="translate(272.0 9.0)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb0" transform="translate(293.1 15.7)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb1" transform="translate(313.5 15.6)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb2" transform="translate(334.0 9.0)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb3" transform="translate(355.1 15.7)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb0" transform="translate(375.5 15.6)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                        <g class="xmas-bulb xb1" transform="translate(396.0 9.0)"><rect x="-1.8" y="0" width="3.6" height="3" fill="#2a2a2a" stroke="#000" stroke-width="0.6"/><ellipse cx="0" cy="6.2" rx="3.2" ry="4.2" fill="currentColor" stroke="#000" stroke-width="0.8"/><ellipse cx="-1" cy="5" rx="0.9" ry="1.5" fill="#fff" opacity="0.7"/></g>
+                    </g>
+
+                    <use href="#osrsCoin" x="30" y="50"/>
+                    <use href="#osrsCoin" x="390" y="50"/>
+
+                    <text x="210" y="66" text-anchor="middle" textLength="310" lengthAdjust="spacingAndGlyphs"
+                          font-family="'Cinzel', Georgia, serif" font-weight="800" font-size="56"
+                          fill="#0d0a07" stroke="#000" stroke-width="8" stroke-linejoin="round"
+                          filter="url(#osrsCarveShadow)">MENNICA</text>
+                    <text x="210" y="66" text-anchor="middle" textLength="310" lengthAdjust="spacingAndGlyphs"
+                          font-family="'Cinzel', Georgia, serif" font-weight="800" font-size="56"
+                          fill="#a89f8c" stroke="#1d1812" stroke-width="1.6" stroke-linejoin="round"
+                          filter="url(#osrsStoneCarve)">MENNICA</text>
+                    <text x="210" y="65" text-anchor="middle" textLength="310" lengthAdjust="spacingAndGlyphs"
+                          font-family="'Cinzel', Georgia, serif" font-weight="800" font-size="56"
+                          fill="none" stroke="#ffd700" stroke-width="0.7" stroke-opacity="0.35">MENNICA</text>
+
+                    <rect x="60" y="76" width="300" height="2.5" fill="url(#osrsGoldLine)" stroke="#000" stroke-width="0.6"/>
+                </svg>
+            </h1>
+
+            <!-- PRAWA MONUMENTALNA POCHODNIA OSRS LOGIN SCREEN -->
+            <div class="osrs-brazier-wrap">
+                <canvas class="osrs-brazier-canvas" id="osrsBrazierRight" width="308" height="472"></canvas>
+            </div>
+        </div>
+
+        <!-- PRAWY GORNY ROG: ZAPROSZENIE NA DISCORDA -->
+        <div class="header-corner">
+            <a class="btn-discord-invite" href="https://discord.com/invite/YFWgutUXud" target="_blank" rel="noopener noreferrer">
+                <svg class="invite-snowcap" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 Q10 3 20 7 Q30 3 40 7 Q56 3 72 7 Q82 3 92 7 Q105 3 118 7 Q131 3 144 7 Q154 3 164 7 Q177 3 190 7 Q200 3 210 7 Q220 3 230 7 Q240 3 250 7 Q266 3 282 7 Q298 3 300 7 L300 12 Q291 16 282 12 Q275 16 268 12 Q261 16 254 12 Q247 16 240 12 Q233 19 226 12 Q217 16 208 12 Q196 22 184 12 Q172 16 160 12 Q153 22 146 12 Q139 19 132 12 Q123 16 114 12 Q105 19 96 12 Q89 16 82 12 Q73 16 64 12 Q55 19 46 12 Q34 22 22 12 Q15 22 8 12 Q4 22 0 12 Z" fill="#f4fbff" stroke="#a9cfe8" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+                <svg class="invite-icicles" viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 L12 0 L14 16 L17 0 L29 0 L32 20 L35 0 L50 0 L53 12 L56 0 L68 0 L71 12 L74 0 L84 0 L87 8 L90 0 L105 0 L108 20 L111 0 L121 0 L125 20 L129 0 L141 0 L144 8 L147 0 L159 0 L161 12 L164 0 L179 0 L181 8 L184 0 L194 0 L197 16 L200 0 L215 0 L218 16 L221 0 L233 0 L235 16 L238 0 L250 0 L252 20 L255 0 L265 0 L267 16 L270 0 L285 0 L289 16 L293 0 L303 0 L306 16 L309 0 L300 0 Z" fill="#dff2ff" stroke="#8fc3e3" stroke-width="0.8" vector-effect="non-scaling-stroke"/></svg>
+                <span class="invite-flake f1" aria-hidden="true">&#10052;</span>
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="currentColor" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg>
+                <span>Wejdz na disco!</span>
+                <span class="invite-flake f2" aria-hidden="true">&#10052;</span>
+            </a>
+        <div id="duckEditActions" class="duck-edit-actions" hidden aria-live="polite">
+          <span>Tryb edycji odblokowany. Polozenie kaczek jest stale i wspolne dla wszystkich.</span>
+        </div>
+            <section id="discordCalendar" aria-label="Kalendarz wydarzeń Discord">
+                <div class="dc-nav"><button type="button" data-dc-step="-1" aria-label="Poprzedni miesiąc">‹</button><span class="dc-month"></span><button type="button" data-dc-step="1" aria-label="Następny miesiąc">›</button></div>
+                <div class="dc-grid"></div><div class="dc-status" aria-live="polite"></div><div class="dc-detail" hidden></div>
+            </section>
+        </div><!-- /header-corner -->
+
+        <!-- KOMPAKTOWE PODIUM TOP 3 WEEKLY EXPERIENCE (WISE OLD MAN GRUPA 14406) -->
+        <div class="osrs-wom-section" aria-label="Wise Old Man Weekly Experience Top 3">
+            <div class="osrs-wom-heading" id="osrsWomHeading">
+                <div class="osrs-wom-ducks" id="osrsWomDucks" aria-label="Kaczki z ogloszeniami">
+                    <div class="osrs-wom-duck" data-duck-slot="1"><div class="osrs-wom-duck-speech" aria-live="polite" hidden></div><img src="https://oldschool.runescape.wiki/images/Duck.png" alt="Kaczka OSRS" draggable="false"></div>
+                    <div class="osrs-wom-duck" data-duck-slot="2"><div class="osrs-wom-duck-speech" aria-live="polite" hidden></div><img src="https://oldschool.runescape.wiki/images/Current_duck_detail.png" alt="Kaczka OSRS" draggable="false"></div>
+                    <div class="osrs-wom-duck" data-duck-slot="3"><div class="osrs-wom-duck-speech" aria-live="polite" hidden></div><img src="https://oldschool.runescape.wiki/images/Duck_(female).png" alt="Kaczka OSRS" draggable="false"></div>
+                </div>
+                <span class="osrs-wom-heading-label">Weekly Experience &bull; Top 3</span>
+            </div>
+            <div class="osrs-wom-row" id="osrsWomRow">
+                <a href="https://wiseoldman.net/groups/14406/gained" target="_blank" rel="noopener noreferrer" class="osrs-wom-card rank-1" title="Wise Old Man - Grupa #14406">
+                    <div class="osrs-wom-trophy-slot">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M7 4H17V10C17 12.7614 14.7614 15 12 15C9.23858 15 7 12.7614 7 10V4Z" fill="#FFD700" stroke="#7A5900" stroke-width="1.5"/>
+                            <path d="M7 6H4C4 8.5 5.2 10 7 10" stroke="#FFD700" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M17 6H20C20 8.5 18.8 10 17 10" stroke="#FFD700" stroke-width="1.8" stroke-linecap="round"/>
+                            <rect x="10.5" y="15" width="3" height="3.5" fill="#E6B800"/>
+                            <rect x="7.5" y="18.5" width="9" height="2.5" rx="1" fill="#FFD700" stroke="#7A5900" stroke-width="1.2"/>
+                            <circle cx="12" cy="8.5" r="1.5" fill="#FFF8B8"/>
+                        </svg>
+                    </div>
+                    <div class="osrs-wom-info osrs-text">
+                        <div class="osrs-wom-rank-tag">#1 &bull; Weekly XP</div>
+                        <div class="osrs-wom-player" id="wom-name-0">Ladowanie...</div>
+                        <div class="osrs-wom-xp" id="wom-xp-0">WOM #14406</div>
+                    </div>
+                </a>
+
+                <a href="https://wiseoldman.net/groups/14406/gained" target="_blank" rel="noopener noreferrer" class="osrs-wom-card rank-2" title="Wise Old Man - Grupa #14406">
+                    <div class="osrs-wom-trophy-slot">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M7 4H17V10C17 12.7614 14.7614 15 12 15C9.23858 15 7 12.7614 7 10V4Z" fill="#D9E2EC" stroke="#486581" stroke-width="1.5"/>
+                            <path d="M7 6H4C4 8.5 5.2 10 7 10" stroke="#D9E2EC" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M17 6H20C20 8.5 18.8 10 17 10" stroke="#D9E2EC" stroke-width="1.8" stroke-linecap="round"/>
+                            <rect x="10.5" y="15" width="3" height="3.5" fill="#BCCCDC"/>
+                            <rect x="7.5" y="18.5" width="9" height="2.5" rx="1" fill="#D9E2EC" stroke="#486581" stroke-width="1.2"/>
+                            <circle cx="12" cy="8.5" r="1.4" fill="#FFFFFF"/>
+                        </svg>
+                    </div>
+                    <div class="osrs-wom-info osrs-text">
+                        <div class="osrs-wom-rank-tag">#2 &bull; Weekly XP</div>
+                        <div class="osrs-wom-player" id="wom-name-1">Ladowanie...</div>
+                        <div class="osrs-wom-xp" id="wom-xp-1">WOM #14406</div>
+                    </div>
+                </a>
+
+                <a href="https://wiseoldman.net/groups/14406/gained" target="_blank" rel="noopener noreferrer" class="osrs-wom-card rank-3" title="Wise Old Man - Grupa #14406">
+                    <div class="osrs-wom-trophy-slot">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M7 4H17V10C17 12.7614 14.7614 15 12 15C9.23858 15 7 12.7614 7 10V4Z" fill="#E08E55" stroke="#6B3410" stroke-width="1.5"/>
+                            <path d="M7 6H4C4 8.5 5.2 10 7 10" stroke="#E08E55" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M17 6H20C20 8.5 18.8 10 17 10" stroke="#E08E55" stroke-width="1.8" stroke-linecap="round"/>
+                            <rect x="10.5" y="15" width="3" height="3.5" fill="#C6763E"/>
+                            <rect x="7.5" y="18.5" width="9" height="2.5" rx="1" fill="#E08E55" stroke="#6B3410" stroke-width="1.2"/>
+                            <circle cx="12" cy="8.5" r="1.4" fill="#FAD2B4"/>
+                        </svg>
+                    </div>
+                    <div class="osrs-wom-info osrs-text">
+                        <div class="osrs-wom-rank-tag">#3 &bull; Weekly XP</div>
+                        <div class="osrs-wom-player" id="wom-name-2">Ladowanie...</div>
+                        <div class="osrs-wom-xp" id="wom-xp-2">WOM #14406</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Boss tygodnia • GE retained as an inert template for rollback. -->
+        <div class="osrs-header-divider" role="separator" aria-label="Boss tygodnia">
+            <span class="osrs-header-divider-line"></span>
+            <span class="osrs-header-divider-badge" id="bwTitle">Boss tygodnia</span>
+            <span class="osrs-header-divider-line"></span>
+        </div>
+
+        <div id="mennicaBoss" aria-label="Wspólny cel klanowy"><div class="bw-note">Pobieranie wyników…</div></div>
+        <section id="bossWeekAdminEntry" class="bw-admin-entry" aria-label="Administracja wydarzeniami" hidden>
+            <a id="bwDiscordEventsLink" class="bw-admin-discord-link" href="/admin/boss-tygodnia">Panel admina Bossa tygodnia ↗</a>
+            <p id="bwAdminStatus" role="status" aria-live="polite"></p>
+        </section>
+        <template id="bwLegacyGe">
+        <div class="osrs-ge-row">
+            <a href="https://prices.runescape.wiki/osrs/item/20997" target="_blank" rel="noopener noreferrer" class="osrs-inventory-widget" title="Twisted bow (ID: 20997)">
+                <div class="osrs-inv-topbar osrs-text">
+                    <span class="osrs-inv-tab-icon">
+                        <svg width="12" height="12" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+                            <rect x="5" y="1" width="6" height="2" fill="#8c5828"/>
+                            <rect x="3" y="3" width="10" height="11" fill="#a66a32"/>
+                            <rect x="4" y="7" width="8" height="2" fill="#593616"/>
+                            <rect x="7" y="6" width="2" height="4" fill="#ffff00"/>
+                        </svg>
+                        GE Live
+                    </span>
+                    <span><span class="osrs-inv-live-dot"></span> LIVE</span>
+                </div>
+                <div class="osrs-inv-content">
+                    <div class="osrs-inv-slot">
+                        <img class="osrs-inv-sprite" id="img-20997" src="https://oldschool.runescape.wiki/images/Twisted_bow.png" alt="Twisted bow">
+                    </div>
+                    <div class="osrs-inv-details osrs-text">
+                        <div class="osrs-inv-item-name">
+                            <span class="osrs-inv-item-title">Twisted bow</span>
+                            <span style="font-size: 0.56rem; color: #a89984;">20997</span>
+                        </div>
+                        <div class="osrs-inv-price-main" id="high-20997">Ladowanie...</div>
+                        <div class="osrs-inv-price-sub" id="low-20997">OSRS Wiki...</div>
+                    </div>
+                </div>
+            </a>
+
+            <a href="https://prices.runescape.wiki/osrs/item/22486" target="_blank" rel="noopener noreferrer" class="osrs-inventory-widget" title="Scythe of vitur (ID: 22486)">
+                <div class="osrs-inv-topbar osrs-text">
+                    <span class="osrs-inv-tab-icon">
+                        <svg width="12" height="12" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+                            <rect x="5" y="1" width="6" height="2" fill="#8c5828"/>
+                            <rect x="3" y="3" width="10" height="11" fill="#a66a32"/>
+                            <rect x="4" y="7" width="8" height="2" fill="#593616"/>
+                            <rect x="7" y="6" width="2" height="4" fill="#ffff00"/>
+                        </svg>
+                        GE Live
+                    </span>
+                    <span><span class="osrs-inv-live-dot"></span> LIVE</span>
+                </div>
+                <div class="osrs-inv-content">
+                    <div class="osrs-inv-slot">
+                        <img class="osrs-inv-sprite" id="img-22486" src="https://oldschool.runescape.wiki/images/Scythe_of_vitur.png?24052" onerror="this.onerror=null;this.src='https://static.runelite.net/cache/item/icon/22486.png';" alt="Scythe of vitur">
+                    </div>
+                    <div class="osrs-inv-details osrs-text">
+                        <div class="osrs-inv-item-name">
+                            <span class="osrs-inv-item-title">Scythe of vitur</span>
+                            <span style="font-size: 0.56rem; color: #a89984;">22486</span>
+                        </div>
+                        <div class="osrs-inv-price-main" id="high-22486">Ladowanie...</div>
+                        <div class="osrs-inv-price-sub" id="low-22486">OSRS Wiki...</div>
+                    </div>
+                </div>
+            </a>
+
+            <a href="https://prices.runescape.wiki/osrs/item/27277" target="_blank" rel="noopener noreferrer" class="osrs-inventory-widget" title="Tumeken's shadow (ID: 27277)">
+                <div class="osrs-inv-topbar osrs-text">
+                    <span class="osrs-inv-tab-icon">
+                        <svg width="12" height="12" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+                            <rect x="5" y="1" width="6" height="2" fill="#8c5828"/>
+                            <rect x="3" y="3" width="10" height="11" fill="#a66a32"/>
+                            <rect x="4" y="7" width="8" height="2" fill="#593616"/>
+                            <rect x="7" y="6" width="2" height="4" fill="#ffff00"/>
+                        </svg>
+                        GE Live
+                    </span>
+                    <span><span class="osrs-inv-live-dot"></span> LIVE</span>
+                </div>
+                <div class="osrs-inv-content">
+                    <div class="osrs-inv-slot">
+                        <img class="osrs-inv-sprite" id="img-27277" src="https://oldschool.runescape.wiki/images/Tumeken%27s_shadow.png" alt="Tumeken's shadow">
+                    </div>
+                    <div class="osrs-inv-details osrs-text">
+                        <div class="osrs-inv-item-name">
+                            <span class="osrs-inv-item-title">Tumeken's shadow</span>
+                            <span style="font-size: 0.56rem; color: #a89984;">27277</span>
+                        </div>
+                        <div class="osrs-inv-price-main" id="high-27277">Ladowanie...</div>
+                        <div class="osrs-inv-price-sub" id="low-27277">OSRS Wiki...</div>
+                    </div>
+                </div>
+            </a>
+
+            <a href="https://prices.runescape.wiki/osrs/item/34717" target="_blank" rel="noopener noreferrer" class="osrs-inventory-widget" title="Obligator (ID: 34717)">
+                <div class="osrs-inv-topbar osrs-text">
+                    <span class="osrs-inv-tab-icon">
+                        <svg width="12" height="12" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+                            <rect x="5" y="1" width="6" height="2" fill="#8c5828"/>
+                            <rect x="3" y="3" width="10" height="11" fill="#a66a32"/>
+                            <rect x="4" y="7" width="8" height="2" fill="#593616"/>
+                            <rect x="7" y="6" width="2" height="4" fill="#ffff00"/>
+                        </svg>
+                        GE Live
+                    </span>
+                    <span><span class="osrs-inv-live-dot"></span> LIVE</span>
+                </div>
+                <div class="osrs-inv-content">
+                    <div class="osrs-inv-slot">
+                        <img class="osrs-inv-sprite" id="img-34717" src="https://oldschool.runescape.wiki/images/Obligator.png" alt="Obligator">
+                    </div>
+                    <div class="osrs-inv-details osrs-text">
+                        <div class="osrs-inv-item-name">
+                            <span class="osrs-inv-item-title">Obligator</span>
+                            <span style="font-size: 0.56rem; color: #a89984;">34717</span>
+                        </div>
+                        <div class="osrs-inv-price-main" id="high-34717">Ladowanie...</div>
+                        <div class="osrs-inv-price-sub" id="low-34717">OSRS Wiki...</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        </template>
+    </header>
+
+    <div class="container">
+        <div class="osrs-workspace">
+            <aside class="osrs-side-stones" aria-label="Zakladki interfejsu OSRS">
+                <button type="button" class="osrs-stone-tab active" id="tabBtn-news" onclick="switchSideTab('news', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="3" y="2" width="10" height="2" fill="#e6d5b8"/>
+                        <rect x="2" y="3" width="12" height="2" fill="#cbb58e"/>
+                        <rect x="4" y="5" width="8" height="6" fill="#dfd0b0"/>
+                        <rect x="5" y="6" width="6" height="1" fill="#5c4932"/>
+                        <rect x="5" y="8" width="5" height="1" fill="#5c4932"/>
+                        <rect x="5" y="10" width="6" height="1" fill="#5c4932"/>
+                        <rect x="2" y="11" width="12" height="2" fill="#cbb58e"/>
+                        <rect x="3" y="13" width="10" height="2" fill="#a8926a"/>
+                    </svg>
+                    <span>Strona glowna</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-prayer" onclick="switchSideTab('prayer', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="7" y="1" width="2" height="14" fill="#4dd2ff"/>
+                        <rect x="1" y="7" width="14" height="2" fill="#4dd2ff"/>
+                        <rect x="4" y="4" width="8" height="8" fill="#0099cc"/>
+                        <rect x="5" y="5" width="6" height="6" fill="#99ebff"/>
+                        <rect x="7" y="7" width="2" height="2" fill="#ffffff"/>
+                    </svg>
+                    <span>Prayer</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-herblore" onclick="switchSideTab('herblore', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="1" width="4" height="2" fill="#a67c52"/>
+                        <rect x="6" y="3" width="4" height="2" fill="#b3d9ff"/>
+                        <rect x="4" y="5" width="8" height="2" fill="#80bfff"/>
+                        <rect x="3" y="7" width="10" height="6" fill="#00cc66"/>
+                        <rect x="4" y="13" width="8" height="2" fill="#00994d"/>
+                        <rect x="5" y="8" width="2" height="3" fill="#99ffcc"/>
+                    </svg>
+                    <span>Herblore</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-herby" onclick="switchSideTab('herby', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="7" y="11" width="2" height="4" fill="#2e8b57"/>
+                        <rect x="4" y="8" width="3" height="3" fill="#3cb371"/>
+                        <rect x="9" y="8" width="3" height="3" fill="#3cb371"/>
+                        <rect x="3" y="5" width="4" height="3" fill="#00cc44"/>
+                        <rect x="9" y="5" width="4" height="3" fill="#00cc44"/>
+                        <rect x="6" y="3" width="4" height="5" fill="#2eb82e"/>
+                        <rect x="7" y="2" width="2" height="2" fill="#66ff66"/>
+                    </svg>
+                    <span>herby</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-trees" onclick="switchSideTab('trees', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="1" width="4" height="2" fill="#2eb82e"/>
+                        <rect x="4" y="3" width="8" height="3" fill="#228b22"/>
+                        <rect x="2" y="5" width="12" height="4" fill="#1e7a1e"/>
+                        <rect x="4" y="8" width="8" height="2" fill="#145214"/>
+                        <rect x="7" y="10" width="2" height="4" fill="#7a491e"/>
+                        <rect x="5" y="14" width="6" height="1" fill="#593312"/>
+                    </svg>
+                    <span>farming trees</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-miscallenia" onclick="switchSideTab('miscallenia', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="2" y="4" width="2" height="3" fill="#ffd700"/>
+                        <rect x="7" y="2" width="2" height="5" fill="#ffd700"/>
+                        <rect x="12" y="4" width="2" height="3" fill="#ffd700"/>
+                        <rect x="2" y="7" width="12" height="4" fill="#e6b800"/>
+                        <rect x="4" y="8" width="2" height="2" fill="#ff1a1a"/>
+                        <rect x="7" y="8" width="2" height="2" fill="#00ffff"/>
+                        <rect x="10" y="8" width="2" height="2" fill="#00ff00"/>
+                        <rect x="2" y="11" width="12" height="2" fill="#b38f00"/>
+                    </svg>
+                    <span>Miscellania</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-smithing" onclick="switchSideTab('smithing', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="3" y="3" width="10" height="2" fill="#9e9e9e"/>
+                        <rect x="1" y="4" width="3" height="2" fill="#757575"/>
+                        <rect x="4" y="5" width="9" height="2" fill="#757575"/>
+                        <rect x="6" y="7" width="4" height="3" fill="#616161"/>
+                        <rect x="4" y="10" width="8" height="2" fill="#424242"/>
+                        <rect x="2" y="12" width="12" height="2" fill="#212121"/>
+                    </svg>
+                    <span>smithing</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-lunars" onclick="switchSideTab('lunars', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="2" width="8" height="12" fill="#7d8491"/>
+                        <rect x="3" y="4" width="10" height="8" fill="#98a0ad"/>
+                        <rect x="7" y="4" width="2" height="8" fill="#e65c8a"/>
+                        <rect x="4" y="7" width="8" height="2" fill="#e65c8a"/>
+                        <rect x="6" y="6" width="4" height="4" fill="#ff99bb"/>
+                    </svg>
+                    <span>Lunars</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-crafting" onclick="switchSideTab('crafting', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="2" width="4" height="2" fill="#d9a066"/>
+                        <rect x="4" y="4" width="8" height="2" fill="#b87a3d"/>
+                        <rect x="3" y="6" width="10" height="5" fill="#9c622b"/>
+                        <rect x="4" y="11" width="8" height="2" fill="#7a491e"/>
+                        <rect x="6" y="13" width="4" height="1" fill="#593312"/>
+                        <rect x="7" y="7" width="2" height="2" fill="#ffff66"/>
+                    </svg>
+                    <span>Crafting</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-runecraft" onclick="switchSideTab('runecraft', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="2" width="8" height="12" fill="#8f96a3"/>
+                        <rect x="3" y="4" width="10" height="8" fill="#aeb5c2"/>
+                        <rect x="6" y="4" width="4" height="2" fill="#ff981f"/>
+                        <rect x="6" y="6" width="2" height="6" fill="#ff981f"/>
+                        <rect x="8" y="8" width="2" height="2" fill="#ff981f"/>
+                        <rect x="9" y="10" width="2" height="2" fill="#ff981f"/>
+                    </svg>
+                    <span>Runecraft</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-fletching" onclick="switchSideTab('fletching', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="3" y="11" width="2" height="2" fill="#ffffff"/>
+                        <rect x="4" y="10" width="2" height="2" fill="#d9e6f2"/>
+                        <rect x="6" y="8" width="2" height="2" fill="#a66a32"/>
+                        <rect x="8" y="6" width="2" height="2" fill="#a66a32"/>
+                        <rect x="10" y="4" width="2" height="2" fill="#a66a32"/>
+                        <rect x="11" y="2" width="3" height="2" fill="#00cccc"/>
+                        <rect x="12" y="3" width="2" height="2" fill="#009999"/>
+                    </svg>
+                    <span>Fletching</span>
+                </button>
+
+                <button type="button" class="osrs-stone-tab" id="tabBtn-cooking" onclick="switchSideTab('cooking', event)">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="3" y="8" width="10" height="4" fill="#595959"/>
+                        <rect x="4" y="12" width="8" height="2" fill="#333333"/>
+                        <rect x="5" y="7" width="6" height="2" fill="#ff981f"/>
+                        <rect x="6" y="6" width="4" height="2" fill="#ffcc66"/>
+                        <rect x="5" y="3" width="1" height="2" fill="#dcdcdc"/>
+                        <rect x="8" y="2" width="1" height="3" fill="#ffffff"/>
+                        <rect x="10" y="3" width="1" height="2" fill="#dcdcdc"/>
+                    </svg>
+                    <span>Cooking</span>
+                </button>
+            </aside>
+
+<!-- WORKSPACE: tab panels and calculators; preserve panel IDs and registry order. -->
+            <main class="osrs-tab-content-area">
+                <section id="panel-news" class="osrs-tab-panel active">
+                    <section id="clanAchievements" class="clan-achievements" aria-label="Dropy klanu">
+                        <div class="clan-achievements-header">
+                            <div class="clan-achievements-brand">
+                                <div>
+                                    <h2>💰 DROPY · LEVELE · SCREENY</h2>
+                                </div>
+                            </div>
+                            <button type="button" id="clanAchievementsRefresh">ODŚWIEŻ</button>
+                        </div>
+                        <section id="clanWeeklyDrop" class="clan-weekly-drop" aria-label="Rankingi dropów" aria-live="polite">
+                            <div class="clan-ranking-panels">
+                                <article class="clan-ranking-card clan-ranking-weekly">
+                                    <div class="clan-ranking-card-heading">DROP TYGODNIA</div>
+                                    <div id="clanWeeklyDropContent" class="clan-weekly-drop-content">
+                                        <p class="clan-achievements-state">Sprawdzanie najlepszego dropu...</p>
+                                    </div>
+                                    <span class="clan-ranking-period">PONIEDZIAŁEK – NIEDZIELA</span>
+                                </article>
+                                <article class="clan-ranking-card clan-ranking-monthly">
+                                    <div class="clan-ranking-card-heading">ZAROBAS MIESIĄCA</div>
+                                    <div id="clanMonthlyTopContent" class="clan-weekly-drop-content">
+                                        <p class="clan-achievements-state">Obliczanie zarobasa miesiąca...</p>
+                                    </div>
+                                    <span class="clan-ranking-period">BIEŻĄCY MIESIĄC</span>
+                                </article>
+                            </div>
+                        </section>
+                        <section class="clan-weekly-summary-panels" aria-label="Tygodniowe statystyki klanu">
+                            <article class="clan-weekly-summary-card">
+                                <div class="clan-ranking-card-heading">TYLE ZAROBILIŚMY RAZEM W TYM TYGODNIU!</div>
+                                <div id="clanWeeklyDropStats" class="clan-weekly-drop-stats" aria-live="polite">
+                                    <p class="clan-achievements-state">Obliczanie tygodniowych statystyk...</p>
+                                </div>
+                            </article>
+                            <article class="clan-weekly-summary-card clan-weekly-record-panel">
+                                <div class="clan-ranking-card-heading">NASZ TYGODNIOWY REKORD</div>
+                                <div id="clanWeeklyRecord" class="clan-weekly-record" aria-live="polite">
+                                    <p class="clan-achievements-state">Sprawdzanie rekordu tygodnia...</p>
+                                </div>
+                            </article>
+                        </section>
+                        <div class="clan-achievements-columns">
+                            <section class="clan-achievements-section">
+                                <h3 class="clan-achievements-table-heading">
+                                    <button type="button" class="clan-achievements-table-tab is-active" id="clanDropsTab" aria-pressed="true">DROPY</button>
+                                    <button type="button" class="clan-achievements-table-tab" id="clanCollectionLogTab" aria-pressed="false">COLLECTION LOG</button>
+                                </h3>
+                                <div id="clanAchievementsList" class="clan-achievements-list" aria-live="polite">
+                                    <p class="clan-achievements-state">Ladowanie osiagniec...</p>
+                                </div>
+                                <div id="clanCollectionLogList" class="clan-achievements-list" aria-live="polite" hidden>
+                                    <p class="clan-achievements-state">Ladowanie Collection Log...</p>
+                                </div>
+                            </section>
+                            <section class="clan-achievements-section">
+                                <h3>Screeny</h3>
+                                <div id="clanDropGallery" class="clan-drop-gallery" aria-live="polite">
+                                    <p class="clan-achievements-state">Ladowanie galerii...</p>
+                                </div>
+                            </section>
+                        </div>
+                    </section>
+                    <div id="discordEventBoard" class="discord-event-board" aria-label="Tablica ogłoszeń klanu">
+                        <div class="discord-event-board-header">
+                            <button class="deb-brand" id="discordEventBoardToggle" type="button" aria-expanded="true" aria-controls="discordEventBoardContent" aria-label="Zwiń lub rozwiń tablicę ogłoszeń">
+                                <span class="deb-sigil" aria-hidden="true">✦</span>
+                                <span class="deb-brand-copy">
+                                    <span class="deb-heading">TABLICA OGŁOSZEŃ</span>
+                                </span>
+                            </button>
+                            <div class="discord-event-board-tools">
+                                <button id="discordEventBoardRefresh" type="button">ODŚWIEŻ</button>
+                            </div>
+                        </div>
+                        <div class="discord-event-board-content" id="discordEventBoardContent">
+                            <div class="discord-event-board-inner">
+                                <div id="discordEventBoardList" class="discord-event-board-list" aria-live="polite" aria-busy="true">
+                                    <div class="discord-event-board-state">Ładowanie ogłoszeń...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL 2: PRAYER -->
+                <section id="panel-prayer" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-section">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Prayer</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="prayerSheetSearch" class="prayer-search-input" placeholder="Szukaj..." oninput="OSRS_TABS.prayer.filter()">
+                                <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.prayer.refresh()">Odswiez</button>
+                                <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="prayerSheetTable">
+                                <thead id="prayerSheetThead"></thead>
+                                <tbody id="prayerSheetTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL 3: HERBLORE -->
+                <section id="panel-herblore" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-section">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Herblore</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="herbloreSheetSearch" class="prayer-search-input" placeholder="Szukaj potiona lub skladnika..." oninput="OSRS_TABS.herblore.filter()">
+                                <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.herblore.refresh()">Odswiez</button>
+                                <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="herbloreSheetTable">
+                                <thead id="herbloreSheetThead"></thead>
+                                <tbody id="herbloreSheetTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL 4: HERBY -->
+                <section id="panel-herby" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-section" style="margin-bottom: 14px;">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Grimy Herb</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="grimyHerbsSearch" class="prayer-search-input" placeholder="Szukaj..." oninput="OSRS_TABS.herby.filterGrimy()">
+                                <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.herby.refresh()">Odswiez</button>
+                                <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="grimyHerbsTable">
+                                <thead id="grimyHerbsThead"></thead>
+                                <tbody id="grimyHerbsTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="prayer-sheet-section">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Clean Herbs</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="cleanHerbsSearch" class="prayer-search-input" placeholder="Szukaj..." oninput="OSRS_TABS.herby.filterClean()">
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="cleanHerbsTable">
+                                <thead id="cleanHerbsThead"></thead>
+                                <tbody id="cleanHerbsTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL 5: FARMING TREES -->
+                <section id="panel-trees" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-header" style="margin-bottom: 12px; border: 1px solid #6e604f; outline: 2px solid #000;">
+                        <div class="prayer-sheet-title osrs-text">
+                            <span>Farming Trees</span>
+                        </div>
+                        <div class="prayer-sheet-controls">
+                            <input type="text" id="farmingTreesSearch" class="prayer-search-input" placeholder="Szukaj drzewa..." oninput="OSRS_TABS.trees.filter()">
+                            <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.trees.refresh()">Odswiez</button>
+                            <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                        </div>
+                    </div>
+
+                    <div class="prayer-sheet-section" style="margin-bottom: 14px;">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Wood Trees</span>
+                            </div>
+                        </div>
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="woodTreesTable">
+                                <thead id="woodTreesThead"></thead>
+                                <tbody id="woodTreesTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="prayer-sheet-section" style="margin-bottom: 14px;">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Fruit Trees</span>
+                            </div>
+                        </div>
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="fruitTreesTable">
+                                <thead id="fruitTreesThead"></thead>
+                                <tbody id="fruitTreesTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="prayer-sheet-section">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Hardwood &amp; Special</span>
+                            </div>
+                        </div>
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="specialTreesTable">
+                                <thead id="specialTreesThead"></thead>
+                                <tbody id="specialTreesTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL 6: MISCELLANIA -->
+                <section id="panel-miscallenia" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="miscallenia-best-box">
+                        <div class="miscallenia-cards-grid">
+                            <div class="miscallenia-rank-card rank-1">
+                                <span class="miscallenia-best-label osrs-text">#1 Najlepsze Activity</span>
+                                <div class="miscallenia-best-activity osrs-text" id="miscalleniaBestActivity">Pobieranie z arkusza...</div>
+                                <div class="miscallenia-best-income osrs-text" id="miscalleniaBestIncome">...</div>
+                            </div>
+                            <div class="miscallenia-rank-card rank-2">
+                                <span class="miscallenia-best-label osrs-text">#2 Drugie Activity</span>
+                                <div class="miscallenia-second-activity osrs-text" id="miscalleniaSecondActivity">Pobieranie z arkusza...</div>
+                                <div class="miscallenia-best-income osrs-text" id="miscalleniaSecondIncome">...</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-refresh-news" style="margin-top: 6px;" onclick="OSRS_TABS.miscallenia.refresh()">Odswiez z arkusza</button>
+                    </div>
+                </section>
+
+                <!-- PANEL 7: SMITHING -->
+                <section id="panel-smithing" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-section" style="margin-bottom: 14px;">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Blast Furnace</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="blastFurnaceSearch" class="prayer-search-input" placeholder="Szukaj..." oninput="OSRS_TABS.smithing.filterBlastFurnace()">
+                                <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.smithing.refresh()">Odswiez</button>
+                                <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="blastFurnaceTable">
+                                <thead id="blastFurnaceThead"></thead>
+                                <tbody id="blastFurnaceTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="prayer-sheet-section">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Smithing</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="smithingItemsSearch" class="prayer-search-input" placeholder="Szukaj..." oninput="OSRS_TABS.smithing.filterSmithingItems()">
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="smithingItemsTable">
+                                <thead id="smithingItemsThead"></thead>
+                                <tbody id="smithingItemsTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL 8: LUNARS (BEZ SUPERGLASS I BEZ KOLUMNY REQUIRED) -->
+                <section id="panel-lunars" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-header" style="margin-bottom: 12px; border: 1px solid #6e604f; outline: 2px solid #000;">
+                        <div class="prayer-sheet-title osrs-text">
+                            <span>Lunars</span>
+                        </div>
+                        <div class="prayer-sheet-controls">
+                            <input type="text" id="lunarsSheetSearch" class="prayer-search-input" placeholder="Szukaj materialu..." oninput="OSRS_TABS.lunars.filter()">
+                            <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.lunars.refresh()">Odswiez</button>
+                            <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                        </div>
+                    </div>
+
+                    <div id="lunarsSeparatedContainer" style="display: flex; flex-direction: column; gap: 14px;"></div>
+                </section>
+
+                <!-- PANEL 9: CRAFTING -->
+                <section id="panel-crafting" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-header" style="margin-bottom: 12px; border: 1px solid #6e604f; outline: 2px solid #000;">
+                        <div class="prayer-sheet-title osrs-text">
+                            <span>Crafting</span>
+                        </div>
+                        <div class="prayer-sheet-controls">
+                            <input type="text" id="craftingSheetSearch" class="prayer-search-input" placeholder="Szukaj..." oninput="OSRS_TABS.crafting.filter()">
+                            <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.crafting.refresh()">Odswiez</button>
+                            <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                        </div>
+                    </div>
+
+                    <div id="craftingSeparatedContainer" style="display: flex; flex-direction: column; gap: 14px;"></div>
+                </section>
+
+                <!-- PANEL 10: RUNECRAFT -->
+                <section id="panel-runecraft" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-section">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Runecraft</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="runecraftSheetSearch" class="prayer-search-input" placeholder="Szukaj runy..." oninput="OSRS_TABS.runecraft.filter()">
+                                <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.runecraft.refresh()">Odswiez</button>
+                                <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="runecraftSheetTable">
+                                <thead id="runecraftSheetThead"></thead>
+                                <tbody id="runecraftSheetTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL 11: FLETCHING -->
+                <section id="panel-fletching" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-header" style="margin-bottom: 12px; border: 1px solid #6e604f; outline: 2px solid #000;">
+                        <div class="prayer-sheet-title osrs-text">
+                            <span>Fletching</span>
+                        </div>
+                        <div class="prayer-sheet-controls">
+                            <input type="text" id="fletchingSheetSearch" class="prayer-search-input" placeholder="Szukaj luku, darta, bolta..." oninput="OSRS_TABS.fletching.filter()">
+                            <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.fletching.refresh()">Odswiez</button>
+                            <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                        </div>
+                    </div>
+
+                    <div id="fletchingSeparatedContainer" style="display: flex; flex-direction: column; gap: 14px;"></div>
+                </section>
+
+                <!-- PANEL 12: COOKING -->
+                <section id="panel-cooking" class="osrs-tab-panel osrs-box prayer-book-panel">
+                    <div class="prayer-sheet-section">
+                        <div class="prayer-sheet-header">
+                            <div class="prayer-sheet-title osrs-text">
+                                <span>Cooking</span>
+                            </div>
+                            <div class="prayer-sheet-controls">
+                                <input type="text" id="cookingSheetSearch" class="prayer-search-input" placeholder="Szukaj jedzenia..." oninput="OSRS_TABS.cooking.filter()">
+                                <button type="button" class="btn-refresh-news" onclick="OSRS_TABS.cooking.refresh()">Odswiez</button>
+                                <a href="https://docs.google.com/spreadsheets/u/0/d/1SlxbHJokMGsPGqIHcY4SXvzouuYdbZ8TYHYCbFRTWXA/htmlview" target="_blank" rel="noopener noreferrer" class="prayer-sheet-link">Arkusz &raquo;</a>
+                            </div>
+                        </div>
+
+                        <div class="prayer-table-wrapper">
+                            <table class="osrs-data-table" id="cookingSheetTable">
+                                <thead id="cookingSheetThead"></thead>
+                                <tbody id="cookingSheetTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- CZAT W STYLU OLDSCHOOL RUNESCAPE -->
+    <div class="osrs-chat-wrapper minimized" id="osrsChat">
+        <div class="chat-resize-handle" id="chatResizeHandle" title="Przeciagnij, aby zmienic rozmiar czatu"></div>
+        <span class="chat-rivet l" aria-hidden="true"></span><span class="chat-rivet r" aria-hidden="true"></span>
+        
+        <div class="osrs-chat-header osrs-text" onclick="toggleChat()">
+            <span class="chat-brand"><span class="chat-sigil" aria-hidden="true">♜</span><span class="chat-brand-text">Public Chat</span></span>
+            <button type="button" class="osrs-chat-toggle" id="chatToggleButton" aria-label="Rozwiń czat" aria-expanded="false"><span id="chatToggleText" aria-hidden="true">+</span></button>
+        </div>
+        
+        <div class="osrs-chat-body" id="chatMessages">
+            <div class="chat-line">Laczenie z serwerem czatu...</div>
+        </div>
+
+        <form class="osrs-chat-input-row" onsubmit="sendChatMessage(event)">
+            <div class="chat-command-suggestions" id="chatCommandSuggestions" role="listbox" aria-label="Dostepne komendy" hidden></div>
+            <span class="chat-prompt-name" id="chatUserLabel">Haslo:</span>
+            <input type="password" id="chatInput" class="chat-input" maxlength="140" placeholder="Wpisz haslo admina...">
+            <button type="submit" id="chatSendBtn" class="chat-send-btn">Zaloguj</button>
+            <button type="button" id="chatRoleLoginBtn" class="chat-role-login-btn" hidden title="Zaloguj jako administrator lub DJ">Admin/DJ</button>
+            <button type="button" id="chatLogoutBtn" class="chat-logout-btn" hidden onclick="event.stopPropagation(); logoutAdmin();">Wyloguj</button>
+        </form>
+
+        <div class="osrs-chat-tabs">
+            <button type="button" id="chatClearBtn" class="chat-clear-btn" onclick="event.stopPropagation(); clearChatMessages();" hidden title="Usuń całą historię czatu">Wyczyść</button>
+            <div class="osrs-tab active">All</div>
+            <div class="osrs-tab">Game</div>
+            <div class="osrs-tab">Public</div>
+            <div class="osrs-tab">Private</div>
+            <div class="osrs-tab">Clan</div>
+            <div class="osrs-tab">Trade</div>
+            <div class="osrs-report-clock" aria-label="Report i aktualna godzina">
+                <span class="report-label">Report</span>
+                <span id="chatClock">--:--</span>
+            </div>
+        </div>
+    </div>
+
+<!-- SCRIPT ORDER: core and tab registry before consumers; see docs/HTML-MAP.md. -->
+    <script src="/js/header-actors.js"></script>
+    <script src="/js/site.js"></script>
+    <script src="/js/background-effects.js"></script>
+    <script src="/js/ge-widgets.js"></script>
+    <script src="/js/wom-leaderboard.js"></script>
+    <script src="/js/braziers.js"></script>
+    <script src="/js/tabs.js"></script>
+    <script src="/js/tabs-news.js"></script>
+    <script src="/js/tabs-prayer.js"></script>
+    <script src="/js/tabs-herblore.js"></script>
+    <script src="/js/tabs-herby.js"></script>
+    <script src="/js/tabs-trees.js"></script>
+    <script src="/js/tabs-miscallenia.js"></script>
+    <script src="/js/tabs-smithing.js"></script>
+    <script src="/js/tabs-lunars.js"></script>
+    <script src="/js/tabs-crafting.js"></script>
+    <script src="/js/tabs-runecraft.js"></script>
+    <script src="/js/tabs-fletching.js"></script>
+    <script src="/js/tabs-cooking.js"></script>
+    <script src="/js/tabs-finalize.js"></script>
+    <script src="/js/tabs-ui.js"></script>
+    <script src="/js/chat-commands.js"></script>
+    <script src="/js/chat.js"></script>
+    <script src="/js/wom-activity.js" defer></script>
+<script src="/js/wom-name-changes.js" defer></script>
+
+    <!-- STOS ZARTOWNYCH OKIENEK: ELFKI + MIKOLAJE (POJAWIAJA SIE RAZ DO MOMENTU ZAMKNIECIA) -->
+    <div class="popup-stack" id="popupStack">
+        <div class="popup-slot" id="slotElf"><div class="popup-slot-inner">
+            <div class="elf-popup" id="elfPopup" role="dialog" aria-label="Elfki w Twojej okolicy">
+                <div class="elf-popup-top">
+                    <span>&#127876; Pilne ogloszenie</span>
+                    <button type="button" class="elf-popup-close" id="elfPopupClose" aria-label="Zamknij">&#10005;</button>
+                </div>
+                <div class="elf-popup-body">
+                    <div class="elf-popup-avatar">
+                        <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <rect x="7" y="0" width="3" height="2" fill="#ffffff"/>
+                            <rect x="6" y="2" width="4" height="2" fill="#1f9e3f"/>
+                            <rect x="4" y="4" width="8" height="2" fill="#188a35"/>
+                            <rect x="3" y="6" width="10" height="1" fill="#d91e18"/>
+                            <rect x="4" y="7" width="8" height="5" fill="#ffd9b3"/>
+                            <rect x="1" y="8" width="3" height="2" fill="#ffd9b3"/>
+                            <rect x="12" y="8" width="3" height="2" fill="#ffd9b3"/>
+                            <rect x="5" y="8" width="2" height="2" fill="#2b241b"/>
+                            <rect x="9" y="8" width="2" height="2" fill="#2b241b"/>
+                            <rect x="6" y="11" width="4" height="1" fill="#c0392b"/>
+                            <rect x="4" y="12" width="8" height="3" fill="#d91e18"/>
+                            <rect x="7" y="12" width="2" height="3" fill="#ffd700"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="elf-popup-title">Elfki w Twojej okolicy!</div>
+                        <div class="elf-popup-text">Pakuja prezenty zaledwie 0,4 km od Ciebie i szukaja kogos do pomocy. Lista grzecznych konczy sie dzis!</div>
+                    </div>
+                </div>
+                <div class="elf-popup-online">7 elfek online teraz</div>
+                <a class="elf-popup-cta" href="https://discord.com/invite/YFWgutUXud" target="_blank" rel="noopener noreferrer">Poznaj elfki &raquo;</a>
+                <div class="elf-popup-fine">*Zart swiateczny. Elfki nie odpowiadaja za brak sniegu i zjedzone pierniki.</div>
+            </div>
+        </div></div>
+        <div class="popup-slot" id="slotSanta"><div class="popup-slot-inner">
+            <div class="elf-popup santa-popup" id="santaPopup" role="dialog" aria-label="Goracy Mikolaje w Twojej okolicy">
+                <div class="elf-popup-top">
+                    <span>&#127877; Alarm swiateczny</span>
+                    <button type="button" class="elf-popup-close" id="santaPopupClose" aria-label="Zamknij">&#10005;</button>
+                </div>
+                <div class="elf-popup-body">
+                    <div class="elf-popup-avatar">
+                        <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <rect x="9" y="0" width="4" height="3" fill="#ffffff"/>
+                            <rect x="4" y="2" width="8" height="2" fill="#d91e18"/>
+                            <rect x="3" y="4" width="10" height="2" fill="#b01510"/>
+                            <rect x="2" y="5" width="12" height="2" fill="#ffffff"/>
+                            <rect x="4" y="7" width="8" height="3" fill="#ffd9b3"/>
+                            <rect x="5" y="8" width="2" height="1" fill="#2b241b"/>
+                            <rect x="9" y="8" width="2" height="1" fill="#2b241b"/>
+                            <rect x="2" y="8" width="2" height="6" fill="#ffffff"/>
+                            <rect x="12" y="8" width="2" height="6" fill="#ffffff"/>
+                            <rect x="4" y="10" width="8" height="5" fill="#ffffff"/>
+                            <rect x="7" y="10" width="2" height="1" fill="#e08a7a"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="elf-popup-title">Goracy Mikolaje w Twojej okolicy!</div>
+                        <div class="elf-popup-text">Tak goracy, ze broda im sie topi! Stoja 0,2 km od Ciebie z workiem prezentow i pytaja: "Ho ho ho, a kto byl grzeczny?"</div>
+                    </div>
+                </div>
+                <div class="elf-popup-online">12 Mikolajow online teraz</div>
+                <a class="elf-popup-cta" href="https://discord.com/invite/YFWgutUXud" target="_blank" rel="noopener noreferrer">Ho ho ho, sprawdz! &raquo;</a>
+                <div class="elf-popup-fine">*Zart swiateczny. Mikolaje goraco polecaja mleko i ciasteczka. Brody sie nie zdejmuja.</div>
+            </div>
+        </div></div>
+    </div>
+
+    <script src="/js/seasonal-popups.js"></script>
+
+    <!-- TRZECIE OKIENKO: FULL ARMADYL Z TWISTED BOW (WLATUJE RAZ NA SRODEK EKRANU) -->
+    <div class="tbow-flash" id="tbowFlash"></div>
+    <div class="tbow-overlay" id="tbowOverlay">
+        <div class="tbow-popup" id="tbowPopup" role="dialog" aria-label="Gorące N1uńki chcą Twojego tbowa">
+            <svg class="tbow-cracks" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+                    <path d="M400 0 L318 62 L296 54 L240 112 M318 62 L330 118 L300 150 M296 54 L262 28 L226 36"/>
+                    <path d="M0 300 L70 236 L62 208 L112 176 M70 236 L112 250 L130 280 M62 208 L24 190"/>
+                </g>
+                <g fill="none" stroke="#2a1d10" stroke-width="0.8" opacity="0.5">
+                    <path d="M400 3 L320 66 L298 58 L243 115 M320 66 L333 121"/>
+                    <path d="M0 297 L72 240 L64 212 L115 180"/>
+                </g>
+            </svg>
+            <button type="button" class="np-close" id="tbowClose" aria-label="Zamknij">&#10005;</button>
+
+            <div class="np-masthead">
+                <div class="np-masthead-title">The Gielinor Times</div>
+                <div class="np-dateline">
+                    <span>Wydanie specjalne</span>
+                    <span>Lumbridge &bull; Nr 2007</span>
+                    <span>Cena: 1 gp</span>
+                </div>
+            </div>
+
+            <h2 class="np-headline">Gorące N1uńki w Twojej okolicy chcą Twojego tbowa</h2>
+            <div class="np-rule"></div>
+
+            <div class="np-article">
+                <figure class="np-photo">
+                    <!-- NISKOPOLIGONALNY LOWCA W FULL ARMADYL Z TWISTED BOW (OSRS) -->
+                    <svg viewBox="0 0 180 185" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <ellipse cx="82" cy="172" rx="36" ry="8" fill="rgba(0,0,0,0.65)"/>
+                        <g class="osrs-char-breathe">
+                            <polygon points="62,118 75,118 70,152 58,152" fill="#9e937c" stroke="#181512" stroke-width="1.2"/>
+                            <polygon points="53,152 72,152 76,167 48,167" fill="#1d7a38" stroke="#0b2e15" stroke-width="1.3"/>
+                            <polygon points="51,154 57,151 55,160" fill="#e8ecef"/>
+                            <polygon points="81,118 94,118 99,154 86,154" fill="#b5a990" stroke="#181512" stroke-width="1.2"/>
+                            <polygon points="84,154 102,154 110,169 82,169" fill="#249445" stroke="#0b2e15" stroke-width="1.3"/>
+                            <polygon points="103,156 109,153 107,162" fill="#e8ecef"/>
+
+                            <!-- Armadyl chainskirt -->
+                            <polygon points="60,82 96,82 103,124 84,121 76,125 56,121" fill="#c7bc9f" stroke="#181512" stroke-width="1.4"/>
+                            <polygon points="66,88 78,88 75,119 62,118" fill="#dfd5ba"/>
+                            <polygon points="81,88 92,88 96,119 84,118" fill="#afa386"/>
+                            <polygon points="62,79 94,79 95,85 61,85" fill="#6b5c43" stroke="#181512" stroke-width="1.1"/>
+                            <rect x="75" y="79" width="6" height="6" fill="#ffd700"/>
+
+                            <!-- Armadyl chestplate -->
+                            <polygon points="61,48 95,48 94,80 62,80" fill="#bfb395" stroke="#181512" stroke-width="1.4"/>
+                            <polygon points="67,54 89,54 86,74 70,74" fill="#e3dac2"/>
+                            <polygon points="73,58 83,58 78,70" fill="#8f8368"/>
+                            <polygon points="50,48 64,46 62,64 47,62" fill="#dfd5ba" stroke="#181512" stroke-width="1.3"/>
+                            <polygon points="92,46 106,48 109,62 94,64" fill="#cfc3a6" stroke="#181512" stroke-width="1.3"/>
+                            <polygon points="48,62 60,64 68,94 58,96" fill="#8f8368" stroke="#181512" stroke-width="1.2"/>
+
+                            <!-- Armadyl helmet ze skrzydlami po bokach -->
+                            <polygon points="67,22 89,22 92,42 84,48 72,48 64,42" fill="#d9ceb2" stroke="#181512" stroke-width="1.4"/>
+                            <polygon points="87,28 97,33 88,37" fill="#e5b822" stroke="#181512" stroke-width="1.1"/>
+                            <polygon points="76,34 86,34 86,38 76,38" fill="#14100c"/>
+                            <polygon points="81,35 85,35 85,37 81,37" fill="#ffff00"/>
+                            <polygon points="67,25 51,14 55,25 48,30 64,33" fill="#f5f3ed" stroke="#181512" stroke-width="1.2"/>
+                            <polygon points="88,24 102,13 98,24 104,29 90,32" fill="#e6e2d8" stroke="#181512" stroke-width="1.2"/>
+
+                            <!-- Twisted bow -->
+                            <g class="osrs-bow-draw">
+                                <path d="M 28,118 Q 50,126 72,98 Q 104,84 132,54" fill="none" stroke="#e8ecef" stroke-width="3"/>
+                                <path d="M 22,116 C 32,128 54,120 72,98 C 94,74 116,52 136,52" fill="none" stroke="#3b383c" stroke-width="6.5" stroke-linecap="round"/>
+                                <path d="M 30,114 C 44,118 60,108 72,98 C 88,82 106,64 126,58" fill="none" stroke="#575359" stroke-width="2.5"/>
+                                <polygon points="22,116 15,122 21,126 26,120" fill="#2b292c" stroke="#121012" stroke-width="1"/>
+                                <polygon points="136,52 144,48 142,56 135,56" fill="#2b292c" stroke="#121012" stroke-width="1"/>
+                                <polygon points="32,112 27,105 36,108" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                                <polygon points="62,108 59,116 67,111" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                                <polygon points="92,86 100,89 94,81" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                                <polygon points="120,56 119,48 126,52" fill="#9bc21b" stroke="#181512" stroke-width="0.9"/>
+                                <circle cx="72" cy="98" r="4.5" fill="#249445" stroke="#181512" stroke-width="1.1"/>
+                            </g>
+                            <g class="osrs-magic-arrow">
+                                <line x1="76" y1="92" x2="106" y2="78" stroke="#66ff99" stroke-width="2.5" stroke-linecap="round"/>
+                                <polygon points="106,78 98,77 101,84" fill="#ccffdd"/>
+                            </g>
+                        </g>
+                    </svg>
+                    <figcaption>Full Armadyl + Twisted Bow</figcaption>
+                </figure>
+                <div class="np-text">
+                    Zbliżają się szybko. Podobno już stoją na Grand Exchange i pytają: „Ej, a dasz za darmo?”. Świadkowie donoszą, że jest ich już 99.
+                    <div class="np-stamp">99 N1uńków online</div>
+                </div>
+            </div>
+
+            <div class="np-actions">
+                <a class="np-btn" href="https://discord.com/invite/YFWgutUXud" target="_blank" rel="noopener noreferrer">Oddaj tbowa &raquo;</a>
+                <button type="button" class="np-btn ghost" id="tbowNope">Nigdy!</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/tbow-popup.js"></script>
+
+<script src="/js/clan-roster.js"></script>
+
+
+    <!-- MENNICA RADIO: wspolny odtwarzacz YouTube -->
+<!-- RADIO: isolated root; helpers must load before radio.js. -->
+<aside class="mennica-radio-dock collapsed" id="mennicaRadioDock" aria-label="Mennica Radio">
+ <div class="radio-resize-handle" id="radioResizeHandle" title="Przeciągnij, aby zmienić rozmiar radia" aria-label="Zmień rozmiar radia"></div>
+ <div class="mennica-radio-dancers" id="radioDancers" aria-hidden="true"></div>
+ <div class="radio-chest-anchor radio-chest-anchor-normal" id="radioChestAnchor">
+  <button class="mennica-radio-chest-toggle" id="radioChestToggle" type="button" aria-expanded="false" aria-controls="radioChestPanel" aria-label="Otwórz skrzynię z losowaniem">+</button>
+  <section class="mennica-radio-chest-panel" id="radioChestPanel" aria-label="Skrzynia z losowaniem" aria-hidden="true">
+  <div class="mennica-radio-chest-title">WYGRAJ SKIP! <strong class="mennica-radio-chest-odds">1/512</strong></div>
+  <div class="mennica-radio-chest-balance">DOSTĘPNE SKIPY: <strong id="radioChestSkipBalance">0</strong> / 3</div>
+  <button class="mennica-radio-chest-open" id="radioChestOpen" type="button" aria-label="Otwórz skrzynię i losuj numer">
+   <img src="https://oldschool.runescape.wiki/w/Special:Redirect/file/Reward_casket_(master)_detail.png" alt="Skrzynia Clue Scroll Master z Old School RuneScape">
+   <span class="mennica-radio-chest-action-label">KLIKNIJ W SKRZYNIĘ!</span>
+   <span class="mennica-radio-chest-loot" id="radioChestResult" role="status" aria-live="polite" aria-hidden="true"><strong class="mennica-radio-chest-number"></strong><b class="mennica-radio-chest-outcome"></b></span>
+  </button>
+  </section>
+ </div>
+ <div class="radio-chest-anchor radio-chest-anchor-hard" id="radioChestHardAnchor">
+ <button class="mennica-radio-chest-toggle mennica-radio-chest-toggle-hard" id="radioChestHardToggle" type="button" aria-expanded="false" aria-controls="radioChestHardPanel" aria-label="Otwórz skrzynię hard clue">+</button>
+ <section class="mennica-radio-chest-panel mennica-radio-chest-panel-hard" id="radioChestHardPanel" aria-label="Skrzynia hard clue z losowaniem" aria-hidden="true">
+  <div class="mennica-radio-chest-title">WYGRAJ SKIP! <strong class="mennica-radio-chest-odds">1/1024</strong></div>
+  <div class="mennica-radio-chest-balance">DOSTĘPNE SKIPY: <strong id="radioChestHardSkipBalance">0</strong> / 1</div>
+  <button class="mennica-radio-chest-open" id="radioChestHardOpen" type="button" aria-label="Otwórz skrzynię hard clue i losuj numer">
+   <img src="https://oldschool.runescape.wiki/w/Special:Redirect/file/Reward_casket_(hard)_detail.png" alt="Skrzynia Clue Scroll Hard z Old School RuneScape">
+   <span class="mennica-radio-chest-action-label">KLIKNIJ W SKRZYNIĘ!</span>
+   <span class="mennica-radio-chest-loot" id="radioChestHardResult" role="status" aria-live="polite" aria-hidden="true"><strong class="mennica-radio-chest-number"></strong><b class="mennica-radio-chest-outcome"></b></span>
+  </button>
+ </section>
+ </div>
+ <div class="mennica-radio-frame">
+   <span class="mennica-radio-corner tl" aria-hidden="true"></span><span class="mennica-radio-corner tr" aria-hidden="true"></span><span class="mennica-radio-corner bl" aria-hidden="true"></span><span class="mennica-radio-corner br" aria-hidden="true"></span>
+  <div class="mennica-radio-head"><div class="mennica-radio-brand"><span class="mennica-radio-sigil" aria-hidden="true">♫</span><span class="mennica-radio-brand-copy"><span class="mennica-radio-brand-text">MENNICA RADIO</span></span><a class="mennica-radio-bans-link" id="radioBansLink" href="/radio-banned.html" hidden>Zbanowane utwory</a></div><div class="mennica-radio-head-actions"><span class="mennica-radio-online" id="mennicaRadioOnlineStatus" data-state="offline" role="status" aria-label="Radio offline — brak aktywnych słuchaczy">RADIO OFFLINE</span><button class="mennica-radio-toggle" id="mennicaRadioToggle" type="button" aria-expanded="false" aria-label="Rozwiń radio" title="Rozwiń radio">+</button></div></div>
+  <div class="mennica-radio-main">
+   <div class="mennica-radio-track">
+    <div class="mennica-radio-art-wrap" id="radioArtWrap"><div class="radio-art-resize-handle" id="radioArtResizeHandle" title="Przeciągnij lewy górny róg, aby zmienić rozmiar podglądu" aria-label="Zmień rozmiar podglądu utworu"></div><button class="radio-art-position-reset" id="radioArtPositionReset" type="button" title="Przywróć domyślną pozycję i rozmiar miniatury" aria-label="Resetuj pozycję i rozmiar miniatury">↺</button><div class="mennica-radio-art" id="radioYoutubePlayer" aria-label="Odtwarzacz YouTube">♫</div><span class="mennica-radio-art-glow" aria-hidden="true"></span></div>
+    <div class="mennica-radio-track-info"><div class="mennica-radio-track-title" id="radioCurrentTitle">Czekamy na pierwszy utwór</div><div class="mennica-radio-track-sub" id="radioCurrentBy">Mennica Radio • YouTube</div><div class="mennica-radio-timebar"><div class="mennica-radio-time" id="radioTime">--:-- / --:--</div><div class="mennica-radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="mennica-radio-progress"><span id="radioProgress"></span></div><div class="mennica-radio-volume"><span aria-hidden="true">🔈</span><input id="radioVolume" type="range" min="0" max="100" value="50" aria-label="Głośność radia"><output id="radioVolumeValue">50%</output></div><div class="mennica-radio-controls"><button class="mennica-radio-control mennica-radio-power-button" id="radioPowerBtn" type="button" aria-pressed="false" aria-label="Włącz radio"><span class="mennica-radio-notes" aria-hidden="true"><span>♫</span><span>♪</span></span><span class="mennica-radio-power-label">Włącz radio</span></button><span class="mennica-radio-power" id="radioPowerIndicator" data-state="off" role="status" aria-label="Radio wyłączone" title="Radio wyłączone">■</span><button class="mennica-radio-skip mennica-radio-dj-skip" id="radioDjSkipBtn" type="button" hidden disabled title="Pomin aktualny utwor (DJ)">POMIŃ UTWÓR</button><button class="mennica-radio-skip" id="radioSkipBtn" type="button" disabled aria-pressed="false" title="Głosuj za pominięciem utworu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 4-7a3 3 0 0 1 2 3v4h5.2a3 3 0 0 1 2.9 3.8l-1.8 6A3 3 0 0 1 16.4 22H9a2 2 0 0 1-2-2V10Z"/></svg><span>SKIP</span><small id="radioSkipVotes">0/0</small></button><button class="mennica-radio-skip-earned" id="radioEarnedSkipBtn" type="button" hidden disabled title="Zużyj zdobyty skip">SKIP</button></div></div>
+    <div class="mennica-radio-next mennica-radio-listener-panel"><div class="mennica-radio-next-label">AKTUALNIE SŁUCHA</div><strong id="radioListenerCount" class="mennica-radio-listener-number">0</strong><span class="mennica-radio-listener-live"><i></i> Na żywo.</span></div>
+   </div>
+   <div class="mennica-radio-queue-heading"><span>KOLEJKA UTWORÓW</span></div>
+   <div class="mennica-radio-queue" id="radioQueueList" aria-live="polite"></div>
+   <div class="mennica-radio-auth" id="radioDjLoginBox">
+    <div class="mennica-radio-admin-password" id="radioDjPasswordAdmin" hidden><label for="radioDjNewPassword">Ustaw / zmień hasło DJ (min. 3 znaki)</label><input id="radioDjNewPassword" type="password" minlength="3" maxlength="200" placeholder="Nowe hasło DJ" autocomplete="new-password"><button type="button" id="radioDjSavePasswordBtn">ZAPISZ HASŁO DJ</button></div>
+   </div>
+   <div class="mennica-radio-add-area"><label class="mennica-radio-add-label" for="mennicaRadioNick">Dodaj utwór do kolejki</label><form class="mennica-radio-add" id="mennicaRadioAddForm"><input id="mennicaRadioNick" type="text" minlength="2" maxlength="20" placeholder="Twój nick..." aria-label="Twój nick" autocomplete="nickname" required><input id="mennicaRadioUrl" type="url" placeholder="Wklej link do YouTube..." aria-label="Link do YouTube" required><button type="submit" id="radioAddBtn">DODAJ +</button></form><div class="mennica-radio-feedback" id="radioFeedback" role="status">Podaj nick i link do filmu YouTube, aby zgłosić utwór.</div></div>
+  </div>
+ </div>
+</aside>
+<link rel="stylesheet" href="/css/radio.css">
+
+<script src="https://www.youtube.com/iframe_api" defer></script>
+<script src="/js/radio-api.js"></script>
+<script src="/js/radio-format.js"></script>
+<script src="/js/radio-clock.js"></script>
+<script src="/js/radio-layout.js"></script>
+<script src="/js/radio-presence.js"></script>
+<script src="/js/radio-chests.js"></script>
+<script src="/js/radio-queue.js"></script>
+<script src="/js/radio-pairing.js"></script>
+<script src="/js/radio-auth.js"></script>
+<script src="/js/radio-playback.js"></script>
+<script src="/js/radio-controls.js"></script>
+<script src="/js/radio-track.js"></script>
+<script src="/js/radio-progress.js"></script>
+<script src="/js/radio-telemetry.js"></script>
+<script src="/js/radio.js"></script>
+
+    <script src="/js/discord-event-board.js"></script>
+    <script src="/js/discord-calendar.js"></script>
+    <script src="/js/clan-achievements.js"></script>
+    <script src="/js/responsive-scale.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+import { sha256 } from "../auth.mjs";
+const reply = (data,status=200) => Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+export async function handlePartyFinder(request,env,url) {
+  if (url.pathname !== "/api/party-finder") return null;
+  if (request.method !== "POST") return reply({error:"Method not allowed"},405);
+  try {
+    const body = await request.json();
+    const token = String(body.token || "");
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return reply({error:"Invalid party finder session"},401);
+    const owner = await sha256(token);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS party_finder (id TEXT PRIMARY KEY, owner TEXT NOT NULL, activity TEXT NOT NULL, capacity INTEGER NOT NULL, expires INTEGER NOT NULL, members TEXT NOT NULL)").run();
+    const now = Date.now();
+    const world = Number(body.world);
+    const validWorld = Number.isInteger(world) && world>=301 && world<=999;
+    if (body.action === "list") await env.DB.prepare("UPDATE party_finder SET expires=?, members=json_set(members,'$[0].world',?) WHERE owner=? AND expires>?").bind(now+30000,validWorld?world:null,owner,now).run();
+    await env.DB.prepare("DELETE FROM party_finder WHERE expires<=?").bind(now).run();
+    const action = String(body.action || "list");
+    const id = String(body.id || "");
+    const name = String(body.name || "").trim();
+    if (["create","join"].includes(action) && !/^[A-Za-z0-9 _-]{1,12}$/.test(name)) return reply({error:"Invalid player name"},400);
+    if (action === "create") {
+      const activity = String(body.activity || "").trim();
+      const capacity = Number(body.capacity);
+      if (!activity || activity.length>60 || /[<>\x00-\x1f]/.test(activity) || !Number.isInteger(capacity) || capacity<2 || capacity>100) return reply({error:"Invalid party"},400);
+      const result = await env.DB.prepare("INSERT INTO party_finder SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM party_finder AS existing, json_each(existing.members) AS member WHERE existing.expires>? AND (json_extract(member.value,'$.key')=? OR lower(replace(json_extract(member.value,'$.name'),'_',' '))=lower(replace(?,'_',' '))))").bind(crypto.randomUUID(),owner,activity,capacity,now+30000,JSON.stringify([{key:owner,name,world:validWorld?world:null}]),now,owner,name).run();
+      if (!result.meta.changes) return reply({error:"Already in a party"},409);
+    } else if (action === "join") {
+      const result = await env.DB.prepare("UPDATE party_finder SET members=json_insert(members,'$[#]',json(?)) WHERE id=? AND expires>? AND json_array_length(members)<capacity AND NOT EXISTS (SELECT 1 FROM party_finder AS existing, json_each(existing.members) AS member WHERE existing.expires>? AND (json_extract(member.value,'$.key')=? OR lower(replace(json_extract(member.value,'$.name'),'_',' '))=lower(replace(?,'_',' '))))").bind(JSON.stringify({key:owner,name}),id,now,now,owner,name).run();
+      if (!result.meta.changes) return reply({error:"Party full, missing or already in a party"},409);
+    } else if (action === "leave") {
+      await env.DB.prepare("UPDATE party_finder SET members=(SELECT json_group_array(json(value)) FROM json_each(members) WHERE json_extract(value,'$.key')<>?) WHERE id=? AND owner<>?").bind(owner,id,owner).run();
+    } else if (action === "cancel") {
+      await env.DB.prepare("DELETE FROM party_finder WHERE (id=? OR ?='') AND owner=?").bind(id,id,owner).run();
+    } else if (action !== "list") return reply({error:"Unknown action"},400);
+    const rows = await env.DB.prepare("SELECT * FROM party_finder WHERE expires>? ORDER BY expires DESC LIMIT 100").bind(now).all();
+    return reply({parties:rows.results.map(row=>{const members=JSON.parse(row.members);return {id:row.id,activity:row.activity,capacity:row.capacity,organizer:members[0]?.name,world:members[0]?.world??null,members:members.map(m=>m.name),owned:row.owner===owner,joined:members.some(m=>m.key===owner),expires:row.expires};})});
+  } catch (error) { console.error("Party finder request failed",error); return reply({error:"Party finder unavailable"},500); }
+}

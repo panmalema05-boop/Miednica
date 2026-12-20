@@ -1,0 +1,232 @@
+#mennicaBoss,.bw-admin{--edge:#110d09;--hi:#6e604f;--gold:#ffac42;--ink:#efe2c7;color:var(--ink);font:15px var(--font-ui,Arial,sans-serif);text-shadow:1px 1px #000}
+#mennicaBoss{position:relative;z-index:3;display:flex;width:100%;max-width:1120px;gap:12px;min-height:76px}
+#mennicaBoss *, .bw-admin *{box-sizing:border-box}
+#mennicaBoss .bw-card,.bw-admin section,.bw-detail{background:radial-gradient(circle,#0002 1px,transparent 1.5px) 0 0/5px 5px,#3e3529;border:3px solid #110d09;box-shadow:inset 2px 2px #6e604f,inset -2px -2px #17120d,0 6px 14px #0008;color:#efe2c7}
+#mennicaBoss .bw-card{display:flex;align-items:center;text-align:left;gap:12px;flex:1;min-width:0;padding:7px 18px;position:relative;cursor:pointer;font:inherit;text-shadow:inherit}
+#mennicaBoss .bw-card:before,.bw-admin section:before,.bw-detail:before{content:"";position:absolute;inset:4px;pointer-events:none;background:radial-gradient(circle,#766858 1px,#51463a 2px,#110d09 3px,transparent 4px) left top/8px 8px no-repeat,radial-gradient(circle,#766858 1px,#51463a 2px,#110d09 3px,transparent 4px) right top/8px 8px no-repeat,radial-gradient(circle,#766858 1px,#51463a 2px,#110d09 3px,transparent 4px) left bottom/8px 8px no-repeat,radial-gradient(circle,#766858 1px,#51463a 2px,#110d09 3px,transparent 4px) right bottom/8px 8px no-repeat}
+#mennicaBoss .bw-card:is(:hover,:focus-visible){outline:1px solid #bd955d;outline-offset:-4px}
+#mennicaBoss img,.bw-admin img{width:78px;height:56px;object-fit:contain;filter:drop-shadow(2px 3px 1px #151008)}
+#mennicaBoss .bw-copy{display:grid;flex:1;gap:5px;min-width:0}
+#mennicaBoss .bw-top,.bw-admin .bw-flex{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#mennicaBoss strong,.bw-admin h1,.bw-admin h2,.bw-admin a{color:#ffac42;font-family:var(--font-rpg,Georgia,serif)}
+#mennicaBoss .bw-top{font-size:13px;font-variant-numeric:tabular-nums}
+#mennicaBoss strong{font-size:17px}
+/* Boss colours shared by the public cards and admin goals. */
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal){--tone:#956337}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Scurrius"]{--tone:#a76d37}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Zulrah"]{--tone:#98a926}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Vorkath"]{--tone:#369bbb}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Giant Mole"]{--tone:#90745b}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Dagannoth Supreme"]{--tone:#36745c}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Dagannoth Rex"]{--tone:#88835d}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Dagannoth Prime"]{--tone:#ab5940}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Sarachnis"]{--tone:#9e3432}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Kalphite Queen"]{--tone:#648d27}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Kree'arra"]{--tone:#887b90}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Commander Zilyana"]{--tone:#486ac3}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="General Graardor"]{--tone:#60835a}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="K'ril Tsutsaroth"]{--tone:#c5451c}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="The Hueycoatl"]{--tone:#3b948e}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Corporeal Beast"]{--tone:#b09875}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Nex"]{--tone:#8257a3}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Chaos Fanatic"]{--tone:#a34498}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Scorpia"]{--tone:#804052}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="King Black Dragon"]{--tone:#535d35}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Chaos Elemental"]{--tone:#6e5bb6}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Callisto"]{--tone:#716a6d}
+:is(#mennicaBoss .bw-card,.bw-admin .bw-goal)[data-name="Venenatis"]{--tone:#b72538}
+#mennicaBoss .bw-track{height:20px;position:relative;display:grid;place-items:center;background:#1d1812;border:2px solid #110d09;box-shadow:0 0 0 1px #6e604f;overflow:hidden}
+#mennicaBoss .bw-track i{position:absolute;inset:0;background:linear-gradient(#fff4,transparent 24%,#0003 80%,#0006),var(--tone);transform-origin:left;transition:transform .45s}
+#mennicaBoss .bw-track b{position:relative;font-size:12px;color:#fff4d8;text-shadow:0 1px 2px #000,0 0 3px #000}
+#mennicaBoss .bw-note{margin:auto;padding:14px;text-align:center;background:#211b14;color:#e3cda9;width:100%}
+.bw-detail,.bw-admin{
+  --muted:#c8b79e;
+  --seam:#6b594180;
+  --plate:#2c241b;
+  --gold:#ffd08c;
+  font-variant-numeric:tabular-nums;
+}
+.bw-admin [hidden],.bw-detail[hidden]{display:none}
+.bw-admin h1{margin:0;color:var(--gold);font:700 26px/1.12 Georgia,serif}
+.bw-goal progress{
+  display:block;width:100%;height:8px;margin:6px 0;appearance:none;
+  border:0;border-radius:4px;background:#19140f;overflow:hidden;accent-color:var(--tone)
+}
+.bw-goal progress::-webkit-progress-bar{background:#19140f}
+.bw-goal progress::-webkit-progress-value{background:linear-gradient(#fff3,transparent 35%,#0004),var(--tone)}
+.bw-goal progress::-moz-progress-bar{background:linear-gradient(#fff3,transparent 35%,#0004),var(--tone)}
+body.bw-admin{
+  background:radial-gradient(ellipse at top,#35291d,#18130f 650px) fixed;
+  max-width:1200px;margin:28px auto;padding:0 18px 28px;line-height:1.45;text-shadow:none;
+}
+.bw-admin-head{padding:10px 0 16px;border-bottom:1px solid var(--seam);margin-bottom:16px}
+.bw-admin-head a{display:inline-block;margin-bottom:8px}.bw-admin h1{font-size:clamp(28px,5vw,44px)}
+.bw-admin-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.bw-admin section{position:relative;min-width:0;padding:19px;margin:0;border-radius:6px;background:linear-gradient(150deg,#392f24,#2a221a)}
+.bw-admin #scores{grid-column:1/-1}
+.bw-admin h2{margin:0 0 10px;font-size:19px;color:var(--gold)}
+.bw-admin .bw-flex h2{margin:0}
+.bw-admin #info{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:13px}
+.bw-admin #info span{padding:4px 8px;border:1px solid var(--seam);border-radius:4px;background:#211a14}
+.bw-admin #info [data-phase=active]{color:#ceebad;border-color:#56723a}
+.bw-admin #info [data-phase=paused]{color:#ffd08c;border-color:#987041}
+.bw-admin #goals,.bw-admin #bosses{display:grid;gap:8px}
+.bw-admin .bw-goal,.bw-admin .bw-boss-option{
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px 9px;
+  padding:8px;border:1px solid var(--seam);background:#241c15;border-radius:4px;margin:0
+}
+.bw-admin .bw-goal img,.bw-admin .bw-boss-option img{width:44px;height:34px}
+.bw-admin .bw-goal span{color:var(--muted);font-size:13px;text-align:right}
+.bw-admin .bw-goal progress{grid-column:1/-1;margin:0}
+.bw-admin .bw-goal button{grid-column:2/-1;justify-self:end}
+.bw-admin .bw-boss-option{grid-template-columns:auto 44px minmax(0,1fr) minmax(58px,95px)}
+.bw-admin :is(button,input,select){
+  padding:8px 10px;min-width:0;max-width:100%;background:#211a14;border:1px solid #79664c;
+  border-radius:4px;color:#f5e8ce;font:inherit;accent-color:#c58731
+}
+.bw-admin :is(button,select){cursor:pointer}
+.bw-admin button{color:var(--gold);background:#493723}
+.bw-admin button:hover{background:#60492f}
+.bw-admin :is(#finish,#reset){color:#ffd3b9;background:#3e2820;border-color:#946652}
+.bw-admin :is(#controls,#adjust){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+.bw-admin #adjust{padding:12px 0;border-block:1px solid var(--seam);margin-bottom:14px}
+.bw-admin #adjust h2{flex-basis:100%}
+.bw-admin #create>label{display:grid;gap:4px;margin:9px 0}
+.bw-admin #create>p{margin:10px 0 0;color:var(--muted);font-size:13px}
+.bw-admin output{display:block;position:sticky;top:8px;padding:8px 12px;margin:0 0 12px;background:#211a12;border:1px solid var(--seam);color:var(--gold);z-index:3}
+.bw-admin output:empty{display:none}
+.bw-admin table{width:100%;border-collapse:collapse}
+.bw-admin td,.bw-admin th{text-align:left;padding:7px 9px;border-bottom:1px solid var(--seam);overflow-wrap:anywhere}
+.bw-admin th{position:sticky;top:0;background:#292016;color:var(--gold)}
+.bw-admin #scores .scroll{overflow:auto;max-height:380px;margin-top:8px;border:1px solid var(--seam);border-radius:4px}
+.bw-admin tbody tr:nth-child(even){background:#211a143d}
+.bw-admin #scores .bw-flex + .scroll :is(th,td):last-child{text-align:right}
+.bw-admin :focus-visible,.bw-detail :focus-visible{outline:2px solid #ffd08c;outline-offset:2px}
+@media(max-width:850px){.bw-admin-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){body.bw-admin{padding-inline:9px}.bw-admin .bw-goal{grid-template-columns:34px minmax(0,1fr) auto}.bw-admin .bw-goal img{width:34px}}
+html[data-mennica-layout-profile="1440p"] #mennicaBoss{max-width:1344px;gap:15px;min-height:90px}
+html[data-mennica-layout-profile="1440p"] #mennicaBoss img{height:68px;width:95px}
+@media(max-width:980px){#mennicaBoss .bw-card{padding:9px 12px;gap:7px}#mennicaBoss img{width:52px}#mennicaBoss .bw-top{font-size:12px}}
+@media(max-width:760px){#mennicaBoss{flex-direction:column;max-width:440px}.bw-admin .bw-grid{display:block}.bw-admin section{padding:15px}}
+@media(prefers-reduced-motion:reduce){#mennicaBoss .bw-track i{transition:none}}
+/* Boss roster and compact hover panel. */
+#mennicaBoss{flex-wrap:wrap}
+#mennicaBoss .bw-card{flex:1 1 max(200px,28%)}
+.bw-admin #bosses{max-height:360px;overflow:auto;scrollbar-gutter:stable;padding:2px}
+.bw-admin #bosses input:disabled{opacity:.55}
+@media (max-width:760px){#mennicaBoss .bw-card{flex:1 1 auto}}
+
+/* Sliding metal insert, anchored to the active card. */
+.bw-detail {
+  position:fixed;
+  z-index:10000;
+  margin:0;
+  box-sizing:border-box;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:10px 18px;
+  display:flex;
+  flex-direction:column;
+  font:600 13px/1.4 var(--font-ui,Arial,sans-serif);
+  font-variant-numeric:tabular-nums;
+  text-shadow:1px 1px #100c08;
+  text-align:left;
+}
+.bw-detail[data-side=below]{border-top:0;border-radius:0 0 4px 4px}
+.bw-detail[data-side=above]{border-bottom:0;border-radius:4px 4px 0 0}
+.bw-detail {
+  --divider:1px solid #69573e;
+  --rank:3.5ch;
+  --points:68px;
+  --portion:49px;
+  --gutter:12px;
+}
+.bw-detail > :not(.bw-podium){flex:none}
+.bw-detail,.bw-detail .bw-podium {
+  scrollbar-width:thin;
+  scrollbar-color:#6e604f #17120d;
+}
+@supports selector(::-webkit-scrollbar) {
+  .bw-detail,.bw-detail .bw-podium {scrollbar-width:auto;scrollbar-color:auto}
+  .bw-detail::-webkit-scrollbar,.bw-detail .bw-podium::-webkit-scrollbar{width:11px}
+  .bw-detail::-webkit-scrollbar-track,.bw-detail .bw-podium::-webkit-scrollbar-track{background:#120d08;border-left:1px solid #000}
+  .bw-detail::-webkit-scrollbar-thumb,.bw-detail .bw-podium::-webkit-scrollbar-thumb{background:#6e604f;border:2px solid #120d08}
+  .bw-detail .bw-podium::-webkit-scrollbar-thumb:hover{background:#a18a69}
+
+}
+.bw-detail .bw-stats {
+  display:grid;
+  grid-template-columns:1fr 1.24fr 1fr;
+  margin:0 -6px;
+  text-align:center;
+}
+.bw-detail .bw-stats div {min-width:0;padding:1px 3px;overflow-wrap:anywhere}
+.bw-detail .bw-stats div+div {border-left:var(--divider)}
+.bw-detail .bw-stats small,.bw-detail .bw-columns {
+  display:block;
+  color:#cdb99a;
+  font:700 10px/1.35 var(--font-ui,Arial,sans-serif);
+  letter-spacing:.055em;
+  text-transform:uppercase;
+}
+.bw-detail .bw-stats b {display:block;margin-top:3px;font-size:14px;color:#ffedcf}
+.bw-detail .bw-stats div:first-child b {color:#ffb947}
+.bw-detail .bw-columns,.bw-detail .bw-podium li {
+  display:grid;
+  grid-template-columns:var(--rank) minmax(0,1fr) var(--portion) var(--points);
+  align-items:center;
+  column-gap:5px;
+  text-align:right;
+}
+.bw-detail .bw-columns,.bw-detail .bw-recent {
+  margin-top:8px;
+  padding-top:7px;
+  border-top:var(--divider);
+  box-shadow:inset 0 1px #17120d;
+}
+.bw-detail .bw-columns span:first-child {grid-column:span 2;text-align:left}
+.bw-detail .bw-podium {
+  padding:0;
+  margin:3px calc(-1 * var(--gutter)) 0 0;
+  list-style:none;
+  min-height:25px;
+  max-height:175px;
+  overflow:auto;
+  scrollbar-gutter:stable;
+  overscroll-behavior:contain;
+}
+.bw-detail .bw-podium:focus-visible {outline:1px solid #b49b73;outline-offset:2px}
+.bw-detail .bw-podium li {padding-right:4px}
+.bw-detail .bw-columns {padding-right:3px}
+.bw-detail .bw-podium li {min-height:25px}
+.bw-detail .bw-podium i {font:600 12px/16px var(--font-ui,Arial,sans-serif);text-align:left;color:#cfbea1}
+.bw-detail .bw-nick {
+  text-align:left;
+  overflow-wrap:anywhere;
+  padding-bottom:2px;
+  background:linear-gradient(to right,#c59955 var(--share),#17130e var(--share)) left bottom/100% 2px no-repeat;
+}
+.bw-detail .bw-share,.bw-detail .bw-recent {font-size:12px;color:#cebea5;font-weight:500}
+.bw-detail .bw-recent {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px}
+.bw-detail .bw-recent b {color:#f5e5c7;overflow-wrap:anywhere}
+.bw-detail .bw-date {grid-column:span 2;text-align:right}
+.bw-detail .bw-recent button {
+  grid-column:1/-1;
+  background:transparent;
+  color:#ffd18e;
+  border:0;
+  font:inherit;
+  padding:6px;
+  cursor:pointer;
+}
+@media(prefers-reduced-motion:no-preference){
+  .bw-detail[data-side=below]{animation:bw-reveal .16s ease-out}
+  .bw-detail[data-side=above]{animation:bw-reveal-up .16s ease-out}
+  @keyframes bw-reveal{from{clip-path:inset(0 0 100%);opacity:.5}}
+  @keyframes bw-reveal-up{from{clip-path:inset(100% 0 0);opacity:.5}}
+}
+
+.bw-admin #bw-roster{grid-column:1/-1}
+.bw-admin #bw-roster .scroll{max-height:380px;overflow:auto;margin-top:8px;border:1px solid var(--seam);scrollbar-color:#6e604f #17120d}
+.bw-admin #bw-roster-status{color:var(--muted);font-size:13px}
+.bw-admin .bw-roster-icon{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;margin-right:.3em}

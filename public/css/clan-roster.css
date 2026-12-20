@@ -1,0 +1,65 @@
+/* OSRS clan roster ticker */
+#clan-roster-ticker{position:relative;z-index:5;display:flex;align-items:center;gap:0;min-height:42px;padding:7px 0;background:linear-gradient(180deg,#30261a,#17120d);border-top:1px solid #8a6b36;border-bottom:2px solid #9a773c;box-shadow:0 3px 12px #0009;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif}
+#clan-roster-ticker .ticker-window{min-width:0;flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 2%,#000 98%,transparent)}
+#clan-roster-ticker .ticker-track{display:flex;width:max-content;align-items:center;animation:clanRosterScroll 1800s linear infinite}
+#clan-roster-ticker:hover .ticker-track{animation-play-state:paused}
+#clan-roster-ticker .ticker-group{display:flex;align-items:center;flex:0 0 auto}
+#clan-roster-ticker .ticker-member{display:inline-flex;align-items:center;gap:6px;padding:0 15px;color:#f0dfbd;font-size:12px;font-weight:700;white-space:nowrap;border-right:1px solid #80643b66;text-shadow:0 1px 2px #000}
+#clan-roster-ticker .ticker-member img{width:19px;height:19px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #000)}
+@keyframes clanRosterScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:600px){#clan-roster-ticker{gap:0;min-height:38px}#clan-roster-ticker .ticker-member{padding:0 10px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){#clan-roster-ticker .ticker-track{animation:none;overflow-x:auto}}
+
+
+        
+/* Firefox: keep the moving roster on a transform layer where supported.
+   Preserve the existing duration, hover pause and reduced-motion behavior. */
+@supports (-moz-appearance: none) {
+    #clan-roster-ticker .ticker-track { will-change: transform; animation-name: clanRosterScrollFirefox; }
+    @keyframes clanRosterScrollFirefox {
+        from { transform: translate3d(0, 0, 0); }
+        to { transform: translate3d(-50%, 0, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #clan-roster-ticker .ticker-track { animation-name: none; will-change: auto; }
+    }
+}
+
+/* Firefox: replace the moving viewport mask with stationary edge fades.
+   The fades use the same background gradient as the roster bar. */
+@supports (-moz-appearance: none) {
+    #clan-roster-ticker .ticker-window { mask-image: none; position: relative; }
+    #clan-roster-ticker .ticker-window::before,
+    #clan-roster-ticker .ticker-window::after {
+        content: ""; position: absolute; top: 0; bottom: 0; width: 2%;
+        pointer-events: none; z-index: 1;
+        background: linear-gradient(180deg,#30261a,#17120d);
+    }
+    #clan-roster-ticker .ticker-window::before { left: 0; mask-image: linear-gradient(90deg,#000,transparent); }
+    #clan-roster-ticker .ticker-window::after { right: 0; mask-image: linear-gradient(270deg,#000,transparent); }
+}
+
+/* Virtual roster: isolate the bounded moving strip from the animated canvases.
+   Retain the old CSS animation as a fallback for cached legacy JS. */
+#clan-roster-ticker.ticker-virtual .ticker-window{contain:layout paint;isolation:isolate;position:relative}
+#clan-roster-ticker.ticker-virtual .ticker-track{animation:none;will-change:auto}
+#clan-roster-ticker.ticker-virtual.ticker-running .ticker-track{will-change:transform}
+#clan-roster-ticker.ticker-virtual .ticker-member{box-sizing:border-box;flex:0 0 auto}
+#clan-roster-ticker.ticker-virtual .ticker-member img{flex:none}
+#clan-roster-ticker.ticker-virtual #clan-roster-copy{display:none}
+#clan-roster-ticker.ticker-manual .ticker-window{overflow-x:auto;overflow-y:hidden;mask-image:none}
+#clan-roster-ticker.ticker-manual .ticker-window::before,#clan-roster-ticker.ticker-manual .ticker-window::after{display:none}
+#clan-roster-ticker.ticker-manual .ticker-track{overflow:visible;transform:none!important}
+
+@supports (-moz-appearance: none) {
+ #clan-roster-ticker { isolation:isolate; contain:layout paint; }
+ #clan-roster-ticker .ticker-member img { filter:none; }
+}
+
+/* Firefox: the fixed clip contains three independently composited strips.
+   The track itself never moves or receives a transform animation. */
+#clan-roster-ticker.ticker-native-tiles .ticker-track{width:100%;transform:none;will-change:auto}
+#clan-roster-ticker.ticker-native-tiles.ticker-running .ticker-track{will-change:auto}
+#clan-roster-ticker.ticker-native-tiles #clan-roster-group{position:relative;width:100%;min-width:0}
+#clan-roster-ticker.ticker-native-tiles .ticker-tile{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;width:max-content;transform-origin:0 50%}
+#clan-roster-ticker.ticker-native-tiles.ticker-running .ticker-tile{will-change:transform}

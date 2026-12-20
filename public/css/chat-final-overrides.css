@@ -1,0 +1,7 @@
+/* Remove the pale top-edge glare from the chat tab menu. */
+.osrs-chat-tabs{border-top-color:#5d4c35!important}
+.osrs-chat-tabs .osrs-tab.active{
+ background:linear-gradient(180deg,#796344 0%,#594c3b 100%)!important;
+ border-color:#2d2419!important;
+ border-bottom-color:#21190f!important;
+}

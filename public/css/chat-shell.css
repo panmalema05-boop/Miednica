@@ -1,0 +1,241 @@
+        /* =========================================================
+           OLDSCHOOL RUNESCAPE CHATBOX
+           ========================================================= */
+        .osrs-chat-wrapper {
+            position: fixed;
+            bottom: 12px;
+            left: 14px;
+            width: 450px;
+            max-width: calc(100vw - 28px);
+            z-index: 50;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.9);
+            border: 3px solid #3e3529;
+            outline: 2px solid #000;
+            background-color: var(--osrs-chat-bg);
+            background-image: repeating-linear-gradient(
+                0deg,
+                rgba(0,0,0,0.03) 0px,
+                rgba(0,0,0,0.03) 2px,
+                transparent 2px,
+                transparent 4px
+            );
+            user-select: none;
+        }
+
+        .osrs-chat-wrapper.minimized .osrs-chat-body,
+        .osrs-chat-wrapper.minimized .osrs-chat-input-row,
+        .osrs-chat-wrapper.minimized .chat-resize-handle {
+            display: none;
+        }
+
+        .chat-resize-handle {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 16px;
+            height: 16px;
+            background-color: #6e604f;
+            border: 2px solid #1d1812;
+            cursor: nesw-resize;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
+            touch-action: none;
+        }
+
+        .chat-resize-handle::after {
+            content: "+";
+            color: var(--osrs-yellow);
+            font-size: 11px;
+            line-height: 1;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        .chat-resize-handle:hover {
+            background-color: #8c775e;
+        }
+
+        .osrs-chat-header {
+            background-color: #494034;
+            border-bottom: 2px solid #2b241b;
+            padding: 5px 18px 5px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            color: var(--osrs-yellow);
+            cursor: pointer;
+        }
+
+        .osrs-chat-body {
+            height: 105px;
+            overflow-y: auto;
+            padding: 7px 10px;
+            font-family: var(--font-ui);
+            font-weight: 600;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: #000000;
+            border-bottom: 2px solid #8a795d;
+            user-select: text;
+        }
+
+        .osrs-chat-body::-webkit-scrollbar {
+            width: 10px;
+        }
+        .osrs-chat-body::-webkit-scrollbar-track {
+            background: #9e8e72;
+            border-left: 1px solid #594b38;
+        }
+        .osrs-chat-body::-webkit-scrollbar-thumb {
+            background: #5c4e3c;
+            border: 1px solid #8c775e;
+        }
+
+        .chat-line {
+            margin-bottom: 2px;
+            word-break: break-word;
+        }
+
+        .chat-delete-btn {
+            float: right;
+            margin-left: 6px;
+            padding: 0 4px;
+            border: 1px solid #6b1d16;
+            border-radius: 2px;
+            background: #a52a20;
+            color: #fff;
+            font: 700 10px/14px Arial, sans-serif;
+            cursor: pointer;
+        }
+        .chat-delete-btn:hover { background: #d33a2d; }
+        .chat-clear-btn {
+            align-self: stretch;
+            padding: 0 7px;
+            border: 0;
+            border-right: 1px solid #1d1812;
+            background: #8d241d;
+            color: #fff;
+            font: 700 10px var(--font-ui);
+            cursor: pointer;
+        }
+        .chat-clear-btn:hover { background: #b83227; }
+        .chat-clear-btn[hidden] { display: none; }
+
+        .chat-user {
+            color: #000000;
+            font-weight: bold;
+        }
+
+        .chat-msg-text {
+            color: #0000ff;
+        }
+
+        .osrs-wave {
+            display: inline-block;
+            animation: osrsWave 1.2s ease-in-out infinite;
+        }
+        @keyframes osrsWave {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2px); }
+        }
+
+        .osrs-flash1 {
+            animation: osrsFlash1 0.6s steps(1) infinite;
+        }
+        @keyframes osrsFlash1 {
+            0% { color: #ff0000; }
+            50% { color: #ffff00; text-shadow: 1px 1px 0 #000; }
+        }
+
+        .osrs-glow1 {
+            animation: osrsGlow1 2.5s linear infinite;
+            text-shadow: 1px 1px 0 #000;
+        }
+        @keyframes osrsGlow1 {
+            0% { color: #ff0000; }
+            25% { color: #ffff00; }
+            50% { color: #00ff00; }
+            75% { color: #00ffff; }
+            100% { color: #ff0000; }
+        }
+
+        .osrs-chat-input-row {
+            display: flex;
+            align-items: center;
+            padding: 5px 8px;
+            background-color: #b8a684;
+            gap: 6px;
+        }
+
+        .chat-prompt-name {
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #000000;
+            white-space: nowrap;
+        }
+
+        .chat-input {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            font-family: var(--font-ui);
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #0000ff;
+            outline: none;
+            user-select: text;
+        }
+
+        .chat-input::placeholder {
+            color: #5c4e3c;
+        }
+
+        .chat-send-btn {
+            background-color: #494034;
+            color: var(--osrs-yellow);
+            border: 1px solid #2b241b;
+            padding: 3px 8px;
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 0.76rem;
+            cursor: pointer;
+        }
+
+        .chat-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .osrs-chat-tabs {
+            display: flex;
+            background-color: #3e3529;
+            border-top: 2px solid #1d1812;
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 0.72rem;
+        }
+
+        .osrs-tab {
+            flex: 1;
+            text-align: center;
+            padding: 4px 2px;
+            border-right: 1px solid #1d1812;
+            color: #ffffff;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        .osrs-tab.active {
+            background-color: #594c3b;
+        }
+
+        .osrs-tab span {
+            display: block;
+            color: var(--osrs-green);
+            font-size: 0.64rem;
+        }
+
