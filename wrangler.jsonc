@@ -28,9 +28,9 @@
     "RADIO_SKIP_STATUS_EXACT_READY": "false",
     "RADIO_SNAPSHOT_EXACT_COUNT_READY": "true",
     "RADIO_SNAPSHOT_STEADY_READY": "true",
-    "RADIO_TELEMETRY_REPORTER_READY": "false",
+    "RADIO_TELEMETRY_REPORTER_READY": "true",
     "RADIO_TELEMETRY_SCHEMA_READY": "true",
-    "RADIO_TELEMETRY_WS_ENABLED": "false",
+    "RADIO_TELEMETRY_WS_ENABLED": "true",
     "REALTIME_RADIO_SCOPE_ENABLED": "false",
     "REALTIME_SCOPE_TAGS_ENABLED": "false",
     "REALTIME_ENABLED": "true"
@@ -51,7 +51,7 @@
   },
   "previews": {},
   "build": {
-    "command": "node scripts/build-realtime-release.mjs radio-presence-telemetry"
+    "command": "node scripts/build-realtime-release.mjs radio-presence-reporter"
   },
   "durable_objects": {
     "bindings": [

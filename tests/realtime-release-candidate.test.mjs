@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {releaseConfigs} from '../scripts/realtime-release-config.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url)));
-test('historical A0/A1 candidates match the guarded generator; root is precisely released A3a',()=>{
+test('historical A0/A1 candidates match the guarded generator; root is precisely released A3b',()=>{
  const base=read('tests/fixtures/wrangler.phase2.jsonc');
  // This is a local fixture comparison, not a verification of the account.
  const expected=releaseConfigs(base,{namespace:'161167096',tag:'mennica-realtime-20261220-a0',verified:true});
@@ -15,7 +15,11 @@ test('historical A0/A1 candidates match the guarded generator; root is precisely
  const a3a=structuredClone(a2b);
  a3a.vars.RADIO_TELEMETRY_SCHEMA_READY='true';
  a3a.build.command='node scripts/build-realtime-release.mjs radio-presence-telemetry';
- assert.deepEqual(read('wrangler.jsonc'),a3a);
+ const a3b=structuredClone(a3a);
+ a3b.vars.RADIO_TELEMETRY_REPORTER_READY='true';
+ a3b.vars.RADIO_TELEMETRY_WS_ENABLED='true';
+ a3b.build.command='node scripts/build-realtime-release.mjs radio-presence-reporter';
+ assert.deepEqual(read('wrangler.jsonc'),a3b);
  const normalized=structuredClone(expected.radioChat);
  normalized.vars.REALTIME_ENABLED='false';
  normalized.build.command=expected.http.build.command;

@@ -1,9 +1,9 @@
-// Explicit production profiles, presence is a separate explicit opt-in; no global telemetry or D1 readiness flags here.
+// Explicit production profiles, presence is a separate explicit opt-in; reporter mode is a separate explicit opt-in; no D1 readiness flags here.
 import {rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {stagingHtml} from './staging-profile.mjs';
 const [profile,...rest]=process.argv.slice(2);
-if(!['http','radio-chat','radio-presence','radio-presence-telemetry'].includes(profile)||rest.length)throw Error('Usage: node scripts/build-realtime-release.mjs http|radio-chat|radio-presence|radio-presence-telemetry');
+if(!['http','radio-chat','radio-presence','radio-presence-telemetry','radio-presence-reporter'].includes(profile)||rest.length)throw Error('Usage: node scripts/build-realtime-release.mjs http|radio-chat|radio-presence|radio-presence-telemetry|radio-presence-reporter');
 const output='dist/public';
 rmSync(output,{recursive:true,force:true});
 const result=spawnSync(process.execPath,['scripts/build-frontend.mjs',output],{stdio:'inherit'});
