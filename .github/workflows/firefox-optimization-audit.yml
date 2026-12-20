@@ -26,10 +26,13 @@ jobs:
       - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
       - name: Firefox regression suite
         if: matrix.scenario == 'regression'
+        env:
+          HOME: /root
         run: npx playwright test --config=playwright.firefox.config.mjs tests/browser/request-audit.spec.mjs tests/browser/realtime-polling-audit.spec.mjs tests/browser/radio-telemetry.spec.mjs tests/browser/radio-realtime-integration.spec.mjs tests/browser/radio-presence.spec.mjs --workers=1
       - name: Firefox 16-minute comparative audit
         if: matrix.scenario != 'regression'
         env:
+          HOME: /root
           LONG_PROFILE: ${{ matrix.scenario == 'long-off' && 'off' || 'request-reduction' }}
         run: npx playwright test --config=playwright.firefox.config.mjs tests/browser/long-session.spec.mjs --workers=1
       - uses: actions/upload-artifact@v4
