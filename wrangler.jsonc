@@ -33,7 +33,7 @@
     "RADIO_TELEMETRY_WS_ENABLED": "false",
     "REALTIME_RADIO_SCOPE_ENABLED": "false",
     "REALTIME_SCOPE_TAGS_ENABLED": "false",
-    "REALTIME_ENABLED": "false"
+    "REALTIME_ENABLED": "true"
   },
   "d1_databases": [
     {
@@ -51,7 +51,7 @@
   },
   "previews": {},
   "build": {
-    "command": "node scripts/build-realtime-release.mjs http"
+    "command": "node scripts/build-realtime-release.mjs radio-chat"
   },
   "durable_objects": {
     "bindings": [

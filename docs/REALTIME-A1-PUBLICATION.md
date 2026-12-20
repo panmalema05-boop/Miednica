@@ -1,0 +1,3 @@
+# A1 publication candidate
+A0 commit 4a3e18651dfbad95cb5943c171aace18f0476b9f was published on main. User reports Cloudflare Ready and radio playing and listener count correct. Record the actual Cloudflare A0 version ID and verify visible bindings, chat and RuneLite before publication of this branch.
+Exactly two production settings differ from A0: REALTIME_ENABLED=true and the build profile radio-chat. No new DO lifecycle change, D1 migration, presence WS, D1 coalescing or global telemetry is enabled. Do not publish without approval. Roll back to the recorded post-provisioning A0 version, or restore the exact A0 wrangler.jsonc (same class, migration, rate limiter, D1 binding) in a new commit on main. Do not remove the class or revert across the lifecycle boundary.
