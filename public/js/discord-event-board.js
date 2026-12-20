@@ -10,7 +10,7 @@
     'use strict';
     const ROOT_ID = 'discordEventBoard';
     const API_URL = '/api/discord/events?limit=50';
-    const REFRESH_MS = 30000;
+    const REFRESH_MS = 300000;
 
     function start() {
         const root = document.getElementById(ROOT_ID);
