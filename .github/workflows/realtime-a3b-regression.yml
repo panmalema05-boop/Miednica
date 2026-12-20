@@ -1,0 +1,36 @@
+name: Realtime A3b shared reporter audit
+on:
+  push:
+    branches: [optimization/realtime-a3b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/static-checks.mjs
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Rehearse additive migration on isolated local D1 only
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d)"
+          trap 'rm -rf "$state"' EXIT
+          cfg=wrangler.realtime-a3b-migration.jsonc
+          npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --command "CREATE TABLE radio_plugin_track_progress(id INTEGER PRIMARY KEY CHECK(id=1),video_id TEXT NOT NULL,started_at INTEGER NOT NULL,duration REAL NOT NULL,current_time REAL NOT NULL,playing INTEGER NOT NULL,updated_at INTEGER NOT NULL); INSERT INTO radio_plugin_track_progress VALUES(1,'abcdefghijk',123,300,42,1,1000);"
+          npx wrangler d1 migrations apply DB --local --config "$cfg" --persist-to "$state"
+          npx wrangler d1 migrations apply DB --local --config "$cfg" --persist-to "$state"
+          npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --json --command "SELECT video_id,current_time,reporter_id FROM radio_plugin_track_progress WHERE id=1;" > "$state/parity.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; assert.deepEqual(JSON.parse(fs.readFileSync(process.argv[1]))[0].results[0],{video_id:"abcdefghijk",current_time:42,reporter_id:null}); console.log("A3B_D1_ADDITIVE_MIGRATION_OK");' "$state/parity.json"
+      - name: Validate A3b build without upload
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --dry-run --config wrangler.realtime-a3b.candidate.jsonc --outdir /tmp/mennica-a3b
