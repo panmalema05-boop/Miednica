@@ -27,7 +27,7 @@ function fixture(ready){
  }};
 }
 function browser(f,adaptive,clock){
- const ctx={window:{OSRS_ADAPTIVE_TELEMETRY_ENABLED:adaptive},Date:{now:clock},AbortController,setTimeout,clearTimeout};
+ const ctx={window:{OSRS_ADAPTIVE_TELEMETRY_ENABLED:adaptive,OSRS_TELEMETRY_FIVE_SECONDS_ENABLED:adaptive},Date:{now:clock},AbortController,setTimeout,clearTimeout};
  vm.createContext(ctx);vm.runInContext(code+';globalThis.telemetry=OSRS_RADIO_TELEMETRY',ctx);
  return {report(currentTime,playing=true){ctx.telemetry.report({player:{getVideoData:()=>({video_id:videoId}),getDuration:()=>300,getCurrentTime:()=>currentTime,getPlayerState:()=>playing?1:2},track:{video_id:videoId,started_at:startedAt},playingState:()=>1,send:f.send,enabled:true});}};
 }
@@ -40,7 +40,7 @@ test('candidate activates only adaptive progress and already-provisioned schema;
  const expected=structuredClone(base);expected.vars.RADIO_TELEMETRY_SCHEMA_READY='true';expected.build.command='node scripts/build-realtime-release.mjs radio-presence-telemetry';
  assert.deepEqual(candidate,expected);
  const html=stagingHtml('<html><head></head></html>','radio-presence-telemetry');
- assert.deepEqual([...html.matchAll(/window\.OSRS_([A-Z_]+)_ENABLED=true;/g)].map(m=>m[1]),['REALTIME_RADIO','REALTIME_CHAT','PRESENCE_WS','ADAPTIVE_TELEMETRY']);
+ assert.deepEqual([...html.matchAll(/window\.OSRS_([A-Z_]+)_ENABLED=true;/g)].map(m=>m[1]),['REALTIME_RADIO','REALTIME_CHAT','PRESENCE_WS','ADAPTIVE_TELEMETRY','TELEMETRY_FIVE_SECONDS']);
 });
 test('actual browser scheduler + SQLite route: 60 virtual seconds, 1/10/25/50/100 listeners, one plugin poll/sec',async()=>{
  const realNow=Date.now;let now=1000000;Date.now=()=>now;
@@ -57,7 +57,7 @@ test('actual browser scheduler + SQLite route: 60 virtual seconds, 1/10/25/50/10
       const snap=await (await f.send(getPath)).json();
       assert.deepEqual(Object.keys(snap),['videoId','startedAt','title','duration','currentTime','playing','progressUpdatedAt']);
       assert.equal(snap.videoId,videoId);assert.equal(snap.startedAt,startedAt);assert.equal(snap.title,'Test');assert.equal(snap.playing,true);
-      assert.ok(sec-snap.currentTime>=0&&sec-snap.currentTime<=(adaptive?2:0),'progress sample age');
+      assert.ok(sec-snap.currentTime>=0&&sec-snap.currentTime<=(adaptive?4:0),'progress sample age');
      }
      rows.push({...f.metrics});
      // pause / seek must send immediately even within active throttle window.
@@ -68,7 +68,7 @@ test('actual browser scheduler + SQLite route: 60 virtual seconds, 1/10/25/50/10
     }finally{f.db.close();}
    }
    assert.deepEqual(rows[0],{posts:60*size,gets:60,statements:180*size+120,writes:60*size,errors:0});
-   assert.deepEqual(rows[1],{posts:20*size,gets:60,statements:20*size+60,writes:20*size,errors:0});
+   assert.deepEqual(rows[1],{posts:12*size,gets:60,statements:12*size+60,writes:12*size,errors:0});
    console.log('A3A_TELEMETRY_AUDIT '+JSON.stringify({size,before:rows[0],after:rows[1]}));
   }
  }finally{Date.now=realNow;}

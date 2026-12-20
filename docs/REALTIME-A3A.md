@@ -6,7 +6,7 @@ the owner verifies A2b and approves a separate release.
 
 ## Changes
 - Explicit candidate frontend profile enables only adaptive telemetry in addition
-  to A2b. Confirmed stable playback samples are sent at most once per 3 seconds
+  to A2b. Confirmed stable playback samples are sent at most once per 5 seconds
   rather than every second; changes (pause, seek, track change) bypass the
   throttle, subject to the existing one-in-flight request and next 1-second tick.
   Failed requests are not cached. Legacy client stays supported.
@@ -26,19 +26,19 @@ the owner verifies A2b and approves a separate release.
 plugin GET per second, constant playback. Counts represent only telemetry
 endpoints, not total Worker requests or Cloudflare billing. No real YouTube,
 overlay rendering or live latency was measured. GET response keys, progress
-sample age <=2s under stable simulated playback, pause/seek, stale track,
+sample age <=4s under stable simulated playback, pause/seek, stale track,
 invalid request, origin check and rollback are tested.
 
 | Listeners | POST before | POST after | SQL before | SQL after | Progress writes before/after |
 |---:|---:|---:|---:|---:|---:|
-|1|60|20|300|80|60/20|
-|10|600|200|1920|260|600/200|
-|25|1500|500|4620|560|1500/500|
-|50|3000|1000|9120|1060|3000/1000|
-|100|6000|2000|18120|2060|6000/2000|
+|1|60|12|300|72|60/12|
+|10|600|120|1920|180|600/120|
+|25|1500|300|4620|360|1500/300|
+|50|3000|600|9120|660|3000/600|
+|100|6000|1200|18120|1260|6000/1200|
 
 GET count 60 in each window; unchanged. Native plugin testing still required
-to ensure the 3-second sample interval is acceptable to visual animation.
+to ensure the 5-second sample interval is acceptable to visual animation.
 For a first release, compare on one plugin and one/two radios, checking pause,
 seek, next track, current-track overlay and listener messages. A later A3b could
 use a shared reporter lease after separate additive schema approval.

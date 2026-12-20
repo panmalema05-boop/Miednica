@@ -19,6 +19,6 @@ test('telemetry schema flag preserves API and reduces SQL statements',async()=>{
   assert.deepEqual(await readResponse.json(),{...row,playing:true});
   results.push({ready,write,read:sql.length-write});
  }
- assert.deepEqual(results,[{ready:'false',write:3,read:2},{ready:'true',write:2,read:1},{ready:'false',write:3,read:2}]);
+ assert.deepEqual(results,[{ready:'false',write:3,read:2},{ready:'true',write:1,read:1},{ready:'false',write:3,read:2}]);
  console.log('TELEMETRY_SQL_STATEMENT_AUDIT',JSON.stringify(results));
 });
