@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('actual built profile preserves earlier flags and falls back when socket unavailable',async({page})=>{
- const active=process.env.REALTIME_RELEASE_PROFILE==='radio-chat';
+ const profile=process.env.REALTIME_RELEASE_PROFILE;
+ const active=profile==='radio-chat'||profile==='radio-presence';
  let sockets=0,radio=0;
  await page.routeWebSocket('**/*',ws=>{sockets++;ws.close({code:1013});});
  await page.route('**/*',async route=>{
@@ -18,7 +19,7 @@ test('actual built profile preserves earlier flags and falls back when socket un
   shared:window.OSRS_SHARED_TELEMETRY_ENABLED===true,idle:window.OSRS_IDLE_HEARTBEAT_ENABLED===true,
   presence:window.OSRS_PRESENCE_WS_ENABLED===true,global:window.OSRS_GLOBAL_TELEMETRY_ENABLED===true
  }));
- expect(flags).toEqual({radio:active,chat:active,admin:true,telemetry:true,shared:true,idle:true,presence:false,global:false});
+ expect(flags).toEqual({radio:active,chat:active,admin:true,telemetry:true,shared:true,idle:true,presence:profile==='radio-presence',global:false});
  if(active)await expect.poll(()=>sockets).toBeGreaterThan(0);
  await expect.poll(()=>radio,{timeout:15000}).toBeGreaterThanOrEqual(2);
  if(!active)expect(sockets).toBe(0);

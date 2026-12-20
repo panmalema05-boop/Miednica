@@ -2,7 +2,7 @@ name: Realtime native load audit
 on:
   workflow_dispatch:
   push:
-    branches: [optimization/realtime-phase3]
+    branches: [optimization/realtime-phase3, optimization/realtime-a2]
     paths:
       - 'tests/realtime-load/**'
       - '.github/workflows/realtime-load.yml'

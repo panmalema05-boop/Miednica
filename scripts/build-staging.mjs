@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {stagingHtml} from './staging-profile.mjs';
 const profile=process.argv[2]??'off';
-if(process.argv.length>3||!['off','radio-chat','request-reduction'].includes(profile))throw new Error('Usage: node scripts/build-staging.mjs [off|radio-chat|request-reduction]');
+if(process.argv.length>3||!['off','radio-chat','radio-presence','request-reduction'].includes(profile))throw new Error('Usage: node scripts/build-staging.mjs [off|radio-chat|radio-presence|request-reduction]');
 const output='dist/staging-public';
 const result=spawnSync(process.execPath,['scripts/build-frontend.mjs',output],{stdio:'inherit'});
 if(result.status!==0)throw new Error('Base staging build failed');

@@ -1,0 +1,47 @@
+name: Realtime A2 and resume regression
+on:
+  push:
+    branches: [optimization/realtime-a2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/static-checks.mjs
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4
+      - name: Validate A2 candidate builds without upload
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx wrangler deploy --dry-run --config wrangler.realtime-a2a.candidate.jsonc --outdir /tmp/mennica-a2a
+          npx wrangler deploy --dry-run --config wrangler.realtime-a2b.candidate.jsonc --outdir /tmp/mennica-a2b
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - run: npx playwright test tests/browser/radio-resume.spec.mjs tests/browser/radio-presence.spec.mjs tests/browser/radio-auth.spec.mjs tests/browser/radio-controls.spec.mjs --project=${{ matrix.project }} --workers=2
+      - name: Check actual A2b built assets and HTTP fallback
+        env:
+          REALTIME_RELEASE_PROFILE: radio-presence
+        run: |
+          node scripts/build-realtime-release.mjs "$REALTIME_RELEASE_PROFILE"
+          mv public public-unbundled
+          ln -s dist/public public
+          trap 'rm public; mv public-unbundled public' EXIT
+          npx playwright test tests/browser/realtime-release-profile.spec.mjs --project=${{ matrix.project }} --workers=1
