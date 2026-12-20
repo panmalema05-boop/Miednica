@@ -1,0 +1,13 @@
+{
+  "name": "mennica-a2b-schema-only",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "choinki-db",
+      "database_id": "910d00e7-4932-4e1d-88c1-2418fc0296d7",
+      "migrations_dir": "migrations-realtime-a2b",
+      "migrations_table": "mennica_a2b_migrations"
+    }
+  ]
+}

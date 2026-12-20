@@ -16,6 +16,20 @@ jobs:
       - run: node tests/static-checks.mjs
       - run: node --test tests/*.test.mjs
       - run: npm install --no-save --package-lock=false wrangler@4
+      - name: Rehearse exact-count migration with local Wrangler D1 only
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -eu
+          state="$(mktemp -d)"
+          trap 'rm -rf "$state"' EXIT
+          cfg=wrangler.realtime-a2b-migration.jsonc
+          npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --command "CREATE TABLE radio_listeners(client_id TEXT PRIMARY KEY,last_seen INTEGER NOT NULL); CREATE INDEX idx_radio_listeners_last_seen ON radio_listeners(last_seen); INSERT INTO radio_listeners VALUES ('a',1),('b',2);"
+          npx wrangler d1 migrations apply DB --local --config "$cfg" --persist-to "$state"
+          npx wrangler d1 migrations apply DB --local --config "$cfg" --persist-to "$state"
+          npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --command "INSERT INTO radio_listeners VALUES ('c',3); UPDATE radio_listeners SET last_seen=4 WHERE client_id='c'; DELETE FROM radio_listeners WHERE client_id='a';"
+          npx wrangler d1 execute DB --local --config "$cfg" --persist-to "$state" --json --command "SELECT (SELECT COUNT(*) FROM radio_listeners) AS physical, (SELECT count FROM radio_listener_exact_count WHERE id=1) AS tracked, (SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('radio_listener_exact_insert','radio_listener_exact_delete')) AS triggers;" > "$state/parity.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const data=JSON.parse(fs.readFileSync(process.argv[1])); assert.deepEqual(data[0].results[0],{physical:2,tracked:2,triggers:2}); console.log("A2B_D1_MIGRATION_PARITY_OK");' "$state/parity.json"
       - name: Validate A2 candidate builds without upload
         env:
           WRANGLER_SEND_METRICS: 'false'
