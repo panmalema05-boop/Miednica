@@ -922,3 +922,37 @@ html[data-mennica-layout-profile="1440p"] #clanAchievements .clan-drop-gallery .
 #clanAchievements .clan-weekly-record-value { pointer-events:none; }
 #clanAchievements .clan-weekly-record-value .clan-coins-value { pointer-events:auto; cursor:help; }
 #clanAchievements .clan-weekly-record-hover .clan-weekly-total-tooltip { pointer-events:auto; }
+
+/* Ranked achievement rows: keep all three text lines inside the card,
+   including the larger QHD typography and late rank-icon hydration. */
+#clanAchievements :is(#clanAchievementsList, #clanCollectionLogList) .clan-achievement-card {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 82px;
+  max-height: none;
+  padding-block: 6px;
+}
+#clanAchievements :is(#clanAchievementsList, #clanCollectionLogList) .clan-achievement-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+#clanAchievements :is(#clanAchievementsList, #clanCollectionLogList) .clan-achievement-copy :is(h4, p, small) {
+  margin: 0;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#clanAchievements :is(#clanAchievementsList, #clanCollectionLogList) .clan-achievement-copy h4 .mennica-ranked-name {
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  max-width: 100%;
+  vertical-align: top;
+}
+#clanAchievements :is(#clanAchievementsList, #clanCollectionLogList) .clan-achievement-copy h4 .mennica-rank-icon {
+  display: block;
+  flex: 0 0 auto;
+  margin-inline-end: 0;
+}
