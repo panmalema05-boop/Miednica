@@ -47,7 +47,7 @@ async function request(path,body,kind,client,extraHeaders={}){
 async function tracked(path,body,kind,client){
  const start=performance.now(),recordPhase=phase;
  const {data,d1}=await request(path,body,kind,client);
- records.push({phase:recordPhase,kind,status:200,latencyMs:performance.now()-start,ok:true,client:client?.id,d1});
+ records.push({phase:recordPhase,kind,status:200,latencyMs:performance.now()-start,startedMs:start,ok:true,client:client?.id,d1});
  return data;
 }
 async function until(predicate,label,timeout=30000){
@@ -55,9 +55,9 @@ async function until(predicate,label,timeout=30000){
  while(!predicate()&&Date.now()<deadline)await sleep(50);
  assert.ok(predicate(),label);
 }
-function start(c,useSocket){
- c.radio=window.OSRS_REALTIME_POLLING.create({refresh:()=>tracked('/api/radio?clientId='+c.id,undefined,'radio',c),fallbackMs:3000,healthyMs:15000});
- c.chat=window.OSRS_REALTIME_POLLING.create({refresh:()=>tracked('/api/chat',undefined,'chat',c),fallbackMs:10000,healthyMs:60000});
+function start(c,useSocket,spread=false){
+ c.radio=window.OSRS_REALTIME_POLLING.create({refresh:()=>tracked('/api/radio?clientId='+c.id,undefined,'radio',c),fallbackMs:3000,healthyMs:15000,healthySpreadMs:spread?2000:0});
+ c.chat=window.OSRS_REALTIME_POLLING.create({refresh:()=>tracked('/api/chat',undefined,'chat',c),fallbackMs:10000,healthyMs:60000,healthySpreadMs:spread?6000:0});
  c.radio.start();c.chat.start();
  if(useSocket){
   c.socket=window.OSRS_REALTIME.createClient({
@@ -81,7 +81,10 @@ function stats(p,elapsedMs){
  const counts=Object.fromEntries(['radio','chat','heartbeat'].map(k=>[k,count(p,k)]));
  const d1={};for(const kind of ['radio','chat','heartbeat','mutation','control']){d1[kind]=rows.filter(r=>r.ok&&r.kind===kind).reduce((a,r)=>({read:a.read+r.d1.read,written:a.written+r.d1.written,statements:a.statements+r.d1.statements}),{read:0,written:0,statements:0});}
  const d1Total=Object.values(d1).reduce((a,r)=>({read:a.read+r.read,written:a.written+r.written,statements:a.statements+r.statements}),{read:0,written:0,statements:0});
- return {elapsedMs,counts,d1,d1Total,totalHttp:Object.values(counts).reduce((a,b)=>a+b,0),errors:rows.filter(r=>!r.ok).length,p50Ms:percentile(rows.filter(r=>r.ok).map(r=>r.latencyMs),0.50),p95Ms:percentile(rows.filter(r=>r.ok).map(r=>r.latencyMs),0.95)};
+ const latencyByKind=Object.fromEntries(['radio','chat','heartbeat'].map(k=>{const values=rows.filter(r=>r.ok&&r.kind===k).map(r=>r.latencyMs);return [k,{p50Ms:percentile(values,0.50),p95Ms:percentile(values,0.95)}];}));
+ const buckets=new Map();for(const r of rows.filter(r=>r.ok&&Number.isFinite(r.startedMs))){const bucket=Math.floor(r.startedMs/100);buckets.set(bucket,(buckets.get(bucket)||0)+1);}
+ const peak100ms=Math.max(0,...buckets.values());
+ return {elapsedMs,counts,d1,d1Total,latencyByKind,peak100ms,totalHttp:Object.values(counts).reduce((a,b)=>a+b,0),errors:rows.filter(r=>!r.ok).length,p50Ms:percentile(rows.filter(r=>r.ok).map(r=>r.latencyMs),0.50),p95Ms:percentile(rows.filter(r=>r.ok).map(r=>r.latencyMs),0.95)};
 }
 async function measure(name){
  phase=name;const started=performance.now();await sleep(windowMs);
@@ -105,6 +108,18 @@ try{
  await until(()=>clients.every(c=>c.available),'all native sockets open',30000);
  await sleep(2000);
  const after=await measure('after');
+ // Same healthy flags and DB, restart only the schedulers/socket transport.
+ // Heartbeats keep their original cadence. Compare both healthy windows.
+ phase='spread-connect';for(const c of clients)stop(c);
+ await until(()=>inFlight===0,'healthy schedulers drained');
+ for(const c of clients){start(c,true,true);await sleep(8);}
+ await until(()=>clients.every(c=>c.available),'all spread sockets open',30000);
+ await sleep(2000);
+ const spread=await measure('spread');
+ assert.equal(spread.errors,0);assert.ok(spread.counts.radio<=size*6,'spread radio polling too frequent');
+ assert.ok(spread.totalHttp<before.totalHttp*0.65,'spread HTTP reduction below 35%');
+ const pollSpreadComparison={size,before:after,after:spread};
+ console.log('NATIVE_POLL_SPREAD_AUDIT '+JSON.stringify(pollSpreadComparison));
  // Same guarded database, same listener count, one request per variant. No
  // scheduler interference in the per-request metadata. Flag-off is rollback.
  phase='snapshot-comparison';
@@ -300,7 +315,7 @@ try{
  assert.equal(queueSkipComparison.after.statements,7*size+2);
  assert.equal(queueSkipComparison.rollback.statements,9*size+2);
  console.log('NATIVE_QUEUE_SKIP_SCHEMA_AUDIT '+JSON.stringify(queueSkipComparison));
- const report={size,scope:'local Workerd + migrated D1; fallback with original indexed listener count vs healthy WebSocket plus exact count/guard; measured D1 meta per actual request, first via all; synthetic active radio state and heartbeats; steady windows exclude DOM, YouTube, admin, telemetry and real RuneLite; separate telemetry burst measures actual D1',before,after,snapshotComparison,telemetryComparison,presenceComparison,steadyComparison,publicComparison,steadySnapshotComparison,atomicPublicComparison,duplicateComparison,skipStatusComparison,scopeComparison,scopeTagComparison,queueSkipComparison,reduction:1-(after.totalHttp/after.elapsedMs)/(before.totalHttp/before.elapsedMs),outage,outageMs,reconnectMs,fanoutMs,allRecovered:true,ws:{attempts:transport.filter(x=>x.event==='attempt').length,opened:transport.filter(x=>x.event==='open').length,blockedAttempts:transport.filter(x=>x.event==='attempt'&&x.blocked).length},errors:records.filter(r=>!r.ok)};
+ const report={size,scope:'local Workerd + migrated D1; fallback with original indexed listener count vs healthy WebSocket plus exact count/guard; measured D1 meta per actual request, first via all; synthetic active radio state and heartbeats; steady windows exclude DOM, YouTube, admin, telemetry and real RuneLite; separate telemetry burst measures actual D1',before,after,pollSpreadComparison,snapshotComparison,telemetryComparison,presenceComparison,steadyComparison,publicComparison,steadySnapshotComparison,atomicPublicComparison,duplicateComparison,skipStatusComparison,scopeComparison,scopeTagComparison,queueSkipComparison,reduction:1-(after.totalHttp/after.elapsedMs)/(before.totalHttp/before.elapsedMs),outage,outageMs,reconnectMs,fanoutMs,allRecovered:true,ws:{attempts:transport.filter(x=>x.event==='attempt').length,opened:transport.filter(x=>x.event==='open').length,blockedAttempts:transport.filter(x=>x.event==='attempt'&&x.blocked).length},errors:records.filter(r=>!r.ok)};
  assert.deepEqual(report.errors,[]);
  console.log('REALTIME_NATIVE_LOAD_AUDIT '+JSON.stringify(report));
  writeFileSync('realtime-load-report.json',JSON.stringify(report,null,2));

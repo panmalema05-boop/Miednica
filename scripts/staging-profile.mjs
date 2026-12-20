@@ -2,7 +2,7 @@
 const scripts=['realtime-client','realtime-polling','realtime-shared'];
 const radioChat=['REALTIME_RADIO','REALTIME_CHAT'];
 // Explicit opt-in rehearsal only. No flags are injected into production HTML.
-const requestReduction=[...radioChat,'REALTIME_BOSS_WEEK','REALTIME_ANNOUNCEMENTS','ADAPTIVE_ADMIN','SHARED_HEARTBEAT','IDLE_HEARTBEAT','PRESENCE_WS','REALTIME_RADIO_SCOPE','ADAPTIVE_TELEMETRY','SHARED_TELEMETRY','GLOBAL_TELEMETRY','TELEMETRY_WS'];
+const requestReduction=[...radioChat,'REALTIME_BOSS_WEEK','REALTIME_ANNOUNCEMENTS','ADAPTIVE_ADMIN','SHARED_HEARTBEAT','IDLE_HEARTBEAT','PRESENCE_WS','REALTIME_RADIO_SCOPE','ADAPTIVE_TELEMETRY','SHARED_TELEMETRY','GLOBAL_TELEMETRY','TELEMETRY_WS','REALTIME_POLL_SPREAD'];
 export function stagingHtml(html,profile='off'){
  if(profile==='off')return html;
  const flags=profile==='radio-chat'?radioChat:profile==='request-reduction'?requestReduction:null;
