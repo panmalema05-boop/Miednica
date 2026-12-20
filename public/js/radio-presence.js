@@ -1,5 +1,9 @@
 /* Browser-tab presence bookkeeping. Storage and clock are explicit dependencies. */
 const OSRS_RADIO_PRESENCE = Object.freeze({
+ // A short recovery of a previously acknowledged browser session is not a new join.
+ canResume({enabled,explicit,lastConfirmedAt,now}){
+  return enabled===true&&explicit!==true&&Number.isFinite(lastConfirmedAt)&&Number.isFinite(now)&&now>=lastConfirmedAt&&now-lastConfirmedAt<=180000;
+ },
  shouldSkipIdleHeartbeat({periodic,browserEnabled,confirmed,observation,now}){
   return periodic===true&&!browserEnabled&&confirmed===true&&observation?.count===0&&Number.isFinite(observation.at)&&now>=observation.at&&now-observation.at<20000;
  },

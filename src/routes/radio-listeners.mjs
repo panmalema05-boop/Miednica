@@ -84,9 +84,13 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
             "UPDATE radio_plugin_status SET listener_count = ? WHERE id = 1 AND listener_count = ?"
           ).bind(announcedCount, previousPluginCount).run();
           if (Number(statusChanged.meta?.changes || 0) > 0) {
-            // Create one combined listener-count announcement for each newly joined listener.
+            // A returning browser can report a recent confirmed session instead of
+            // an explicit power-on. This is an advisory suppression of ONE
+            // join message only; it never changes actual count, queue or API.
+            // Legacy clients without the optional hint retain all announcements.
             if (announcedCount > previousAnnouncedCount) {
-              for (let listenerCount = previousAnnouncedCount + 1; listenerCount <= announcedCount; listenerCount++) {
+              const quietResume = body.enabled === true && body.resume === true && !refreshOnly;
+              for (let listenerCount = previousAnnouncedCount + 1 + Number(quietResume); listenerCount <= announcedCount; listenerCount++) {
                 const noun = listenerCount === 1 ? "osoba" : (listenerCount >= 2 && listenerCount <= 4 ? "osoby" : "osob");
                 const verb = listenerCount >= 2 && listenerCount <= 4 ? "bawia sie" : "bawi sie";
                 let message;
