@@ -2,6 +2,7 @@ export async function handleDiscordFeed(request,env,url){
     // Public feed for the OSRS-style Events noticeboard on the Home tab.
     if (url.pathname === "/api/discord/events" && request.method === "GET") {
       try {
+        if(env.DISCORD_FEED_SCHEMA_READY!=="true"){
         await env.DB.prepare(
           "CREATE TABLE IF NOT EXISTS discord_event_posts (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_message_id TEXT UNIQUE, content TEXT NOT NULL, author_name TEXT NOT NULL, author_id TEXT, author_avatar_url TEXT, channel_id TEXT, channel_name TEXT, message_url TEXT, attachments_json TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, received_at INTEGER NOT NULL)"
         ).run();
@@ -12,6 +13,7 @@ export async function handleDiscordFeed(request,env,url){
         await env.DB.prepare(
           "CREATE INDEX IF NOT EXISTS idx_discord_event_posts_created ON discord_event_posts(created_at DESC, id DESC)"
         ).run();
+        }
         const requestedLimit = Number(url.searchParams.get("limit") || 20);
         const limit = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 20;
         const { results } = await env.DB.prepare(

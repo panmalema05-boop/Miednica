@@ -33,6 +33,8 @@
 
         let loading = false;
         let hasLoaded = false;
+        const shared=window.OSRS_PUBLIC_DISCORD_SHARED_ENABLED===true&&window.OSRS_PUBLIC_DISCORD?window.OSRS_PUBLIC_DISCORD.createReader("board"):null;
+        let lastSuccessfulAt=null;
 
         function element(tag, className, text) {
             const node = document.createElement(tag);
@@ -253,12 +255,14 @@
             if (!hasLoaded) list.setAttribute('aria-busy', 'true');
             if (manual) refreshButton.textContent = 'ODŚWIEŻANIE...';
             try {
-                const response = await fetch(API_URL, {
-                    method: 'GET', cache: 'no-store',
-                    headers: { 'Accept': 'application/json' }
-                });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const payload = await response.json();
+                const payload = shared ? await shared.read({manual}) : await (async()=>{
+                    const response = await fetch(API_URL, {
+                        method: 'GET', cache: 'no-store',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })();
                 if (!payload || !Array.isArray(payload.events)) throw new Error('Nieprawidlowy format odpowiedzi');
                 const events = payload.events;
                 list.replaceChildren();
@@ -269,6 +273,7 @@
 
                 }
                 hasLoaded = true;
+                lastSuccessfulAt=Date.now();
             } catch (_) {
                 if (!hasLoaded) showState('Nie udało się pobrać ogłoszeń. Spróbuj ponownie za chwilę.', true);
                 if (!hasLoaded) showState('Brak połączenia z tablicą. Spróbuj ponownie za chwilę.', true);
@@ -281,7 +286,7 @@
         }
         refreshButton.addEventListener('click', () => loadEvents(true));
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) loadEvents(false);
+            if (!document.hidden&&(!shared||window.OSRS_PUBLIC_DISCORD.due(lastSuccessfulAt,REFRESH_MS))) loadEvents(false);
         });
         loadEvents(false);
         window.setInterval(() => { if (!document.hidden) loadEvents(false); }, REFRESH_MS);
