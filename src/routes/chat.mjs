@@ -1,6 +1,11 @@
 import { isAdmin } from "../auth.mjs";
 import { pairedChatNick } from "../storage/chat-identity.mjs";
-export async function handleChat(request,env,url){
+import { notifyRealtime } from "../realtime/adapter.mjs";
+export async function handleChat(request,env,url,ctx){
+    function publishChat(){
+      if(!ctx || env.REALTIME_ENABLED!=="true" || !env.REALTIME_HUB || typeof ctx.waitUntil!=="function")return;
+      try{ctx.waitUntil(notifyRealtime(env,"chat"));}catch{}
+    }
     // 3. CZAT OSRS: historia publiczna, wysyłanie dla administratora lub sparowanego gracza
     if (url.pathname === "/api/chat") {
       if (request.method === "GET") {
@@ -27,6 +32,7 @@ export async function handleChat(request,env,url){
           const body = await request.json();
           if (body.all === true) {
             await env.DB.prepare("DELETE FROM messages").run();
+            publishChat();
             return Response.json({ success: true, deleted: "all" }, { headers: { "Cache-Control": "no-store" } });
           }
           const id = Number(body.id);
@@ -35,6 +41,7 @@ export async function handleChat(request,env,url){
           }
           const result = await env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(id).run();
           if (!result.meta?.changes) return Response.json({ error: "Wiadomość nie istnieje." }, { status: 404 });
+          publishChat();
           return Response.json({ success: true, deleted: id }, { headers: { "Cache-Control": "no-store" } });
         } catch (err) {
           return Response.json({ error: "Błąd usuwania wiadomości: " + err.message }, { status: 500 });
@@ -79,6 +86,7 @@ export async function handleChat(request,env,url){
             return Response.json({ error: "Piszesz za szybko! Odczekaj 3 sekundy." }, { status: 429 });
           }
 
+          publishChat();
           return Response.json({ success: true }, {
             headers: { "Cache-Control": "no-store" }
           });

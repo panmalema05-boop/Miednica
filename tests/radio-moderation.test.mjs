@@ -4,7 +4,9 @@ import {handleRadioModeration} from '../src/routes/radio-moderation.mjs';
 test('anonymous users cannot access moderation',async()=>{
  for(const [path,method] of [['bans','GET'],['admin','POST'],['admin','DELETE']]){
  const url=new URL('https://example.test/api/radio/'+path);
- const r=await handleRadioModeration(new Request(url,{method}),{},url,async()=>{});
+ let schemaCalls=0;
+ const r=await handleRadioModeration(new Request(url,{method}),{},url,async()=>{schemaCalls++;});
+ assert.equal(schemaCalls,0,'unauthorized moderation must not initialize D1 schema');
  assert.equal(r.status,401);
  assert.equal(r.headers.get('cache-control'),'no-store');
  }

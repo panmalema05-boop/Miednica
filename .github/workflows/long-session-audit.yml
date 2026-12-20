@@ -1,0 +1,36 @@
+name: Long website session audit
+on:
+  push:
+    branches: [optimization/request-reduction]
+    paths:
+      - 'tests/browser/long-session.spec.mjs'
+      - '.github/workflows/long-session-audit.yml'
+      - 'scripts/staging-profile.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/optimization/request-reduction'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+        profile: [off, request-reduction]
+    env:
+      LONG_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - run: npx playwright test tests/browser/long-session.spec.mjs --project=${{ matrix.project }} --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-session-${{ matrix.project }}-${{ matrix.profile }}-${{ github.sha }}
+          path: test-results/

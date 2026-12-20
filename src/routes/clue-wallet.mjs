@@ -1,10 +1,13 @@
+import { notifyRealtime } from "../realtime/adapter.mjs";
 import { cookieValue, toHex, sha256 } from "../auth.mjs";
-export async function handleClueWallet(request,env,url,ensureRadioBanTables){
+export async function handleClueWallet(request,env,url,ensureRadioBanTables,ctx){
     // Clue chest wallet: browser-bound balance, capped at three skips.
     if (url.pathname === "/api/clue/balance" && request.method === "GET") {
       try {
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
-        await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+        if (env.CLUE_WALLET_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+          await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+        }
         let token = cookieValue(request, "__Host-clue_wallet");
         const fresh = !/^[a-f0-9]{64}$/.test(token);
         if (fresh) token = toHex(crypto.getRandomValues(new Uint8Array(32)));
@@ -18,8 +21,10 @@ export async function handleClueWallet(request,env,url,ensureRadioBanTables){
     }
     if (url.pathname === "/api/clue/draw" && request.method === "POST") {
       try {
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
-        await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+        if (env.CLUE_WALLET_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+          await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+        }
         const token = cookieValue(request, "__Host-clue_wallet");
         // Wallet musi być wcześniej zainicjalizowany przez /api/clue/balance.
         // Nie twórz nowego tokenu w trakcie losowania — unikamy wyścigu Set-Cookie,
@@ -57,8 +62,10 @@ export async function handleClueWallet(request,env,url,ensureRadioBanTables){
         if (source !== "chest") return Response.json({ error: "Nieprawidłowe źródło skipa." }, { status: 400 });
         if (action !== "remove" && action !== "skip") return Response.json({ error: "Nieznana operacja skipa." }, { status: 400 });
         const tokenHash = await sha256(token);
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
-        await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+        if (env.CLUE_WALLET_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS clue_skip_balances (token_hash TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+          await env.DB.prepare("ALTER TABLE clue_skip_balances ADD COLUMN hard_balance INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+        }
         const spendSkip = async () => {
           let result = await env.DB.prepare("UPDATE clue_skip_balances SET balance = balance - 1, updated_at = ? WHERE token_hash = ? AND balance > 0").bind(Date.now(), tokenHash).run();
           if (Number(result.meta?.changes || 0)) return "balance";
@@ -105,6 +112,10 @@ export async function handleClueWallet(request,env,url,ensureRadioBanTables){
             env.DB.prepare("DELETE FROM radio_skip_votes"),
             env.DB.prepare("DELETE FROM radio_queue_skip_votes")
           ]);
+        }
+        // A successful spend changes the shared queue/playback. Never broadcast wallet data.
+        if(ctx&&env.REALTIME_ENABLED==="true"&&env.REALTIME_HUB&&typeof ctx.waitUntil==="function"){
+          try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
         }
         const row = await env.DB.prepare("SELECT balance, hard_balance FROM clue_skip_balances WHERE token_hash = ?").bind(tokenHash).first();
         return Response.json({ success: true, balance: Number(row?.balance || 0), hardBalance: Number(row?.hard_balance || 0) }, { headers: { "Cache-Control": "no-store" } });

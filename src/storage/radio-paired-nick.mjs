@@ -5,6 +5,8 @@ export function gameNick(value){
   return /^[A-Za-z0-9 _-]{1,12}$/.test(nick)?nick:null;
 }
 export async function ensurePairedNickTables(env){
+  // Enable only after the pairing, nick and revocation tables are verified.
+  if(env.RADIO_PAIRING_SCHEMA_READY==="true")return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_pairings (token_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_nicks (token_hash TEXT PRIMARY KEY, nick TEXT NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_revocations (token_hash TEXT PRIMARY KEY, revoked_at INTEGER NOT NULL)").run();

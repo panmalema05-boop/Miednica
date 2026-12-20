@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../public/js/header-actors.js',import.meta.url),'utf8');
+test('announcement availability, invalidation and visibility reconcile without exceptions',async()=>{
+ let callbacks,reads=0,hidden=false;
+ const timers=new Map();let id=0;
+ const document={get hidden(){return hidden;},getElementById(name){return name==='osrsWomDucks'?{querySelectorAll:()=>[]}:null;},addEventListener(){}};
+ const window={OSRS_REALTIME_ANNOUNCEMENTS_ENABLED:true,addEventListener(){},OSRS_REALTIME:{createClient(c){callbacks=c;return {start(){}};}}};
+ vm.runInNewContext(source,{document,window,AbortSignal,fetch:async()=>{reads++;return {ok:false};},setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout(i){timers.delete(i);}});
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ await settle();assert.equal(reads,1);
+ callbacks.onAvailability(true);await settle();assert.equal(reads,2);
+ callbacks.onAvailability(false);await settle();assert.equal(reads,3);
+ callbacks.onInvalidate('radio');await settle();assert.equal(reads,3);
+ callbacks.onInvalidate('header-announcements');await settle();assert.equal(reads,4);
+ assert.equal(timers.size,1);
+ hidden=true;callbacks.onAvailability(true);await settle();assert.equal(reads,4);assert.equal(timers.size,0);
+});

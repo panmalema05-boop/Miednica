@@ -628,7 +628,7 @@
         refreshButton.disabled = true;
         try {
             const [statusResponse, dataResponse] = await Promise.all([
-                fetch('/api/admin/status', { cache: 'no-store' }),
+                (window.OSRS_ADMIN_STATUS ? window.OSRS_ADMIN_STATUS.fetchStatus() : fetch('/api/admin/status', { cache: 'no-store' })),
                 fetch('/api/clan/achievements?dropPage=' + dropPage + '&collectionPage=' + collectionPage, { cache: 'no-store' })
             ]);
             if (statusResponse.ok) {

@@ -1,0 +1,23 @@
+name: Browser request audit
+on:
+  push:
+    branches: [optimization/request-reduction]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - run: npx playwright test tests/browser/request-audit.spec.mjs tests/browser/realtime-polling-audit.spec.mjs tests/browser/radio-telemetry.spec.mjs tests/browser/radio-realtime-integration.spec.mjs tests/browser/radio-presence.spec.mjs --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: request-audit-${{ github.sha }}
+          path: test-results/

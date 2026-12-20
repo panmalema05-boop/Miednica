@@ -1,0 +1,56 @@
+name: Realtime native load audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [optimization/request-reduction]
+    paths:
+      - 'tests/realtime-load/**'
+      - '.github/workflows/realtime-load.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        users: [1, 10, 25, 50, 100]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false wrangler@4 ws@8
+      - name: Build isolated staging assets
+        run: node scripts/build-staging.mjs radio-chat
+      - name: Seed isolated local D1 and run real transport load
+        env:
+          LOAD_USERS: ${{ matrix.users }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATE="$(mktemp -d)"
+          node tests/realtime-load/prepare.mjs "$LOAD_USERS"
+          CONFIG=wrangler.load.ci.jsonc
+          for FILE in migration_radio.sql migration_radio_listeners.sql migration_admin_auth.sql migration_messages.sql migrations/*.sql tests/realtime-local/seed.sql realtime-load-seed.sql; do
+            npx wrangler d1 execute DB --local --config "$CONFIG" --persist-to "$STATE" --file "$FILE"
+          done
+          npx wrangler dev --local --config "$CONFIG" --persist-to "$STATE" --ip 127.0.0.1 --port 8802 > realtime-load-worker.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://127.0.0.1:8802/; then break; fi
+            sleep 1
+          done
+          curl -sf -o /dev/null http://127.0.0.1:8802/
+          node tests/realtime-load/audit.mjs "$LOAD_USERS" | tee realtime-load-evidence.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realtime-load-${{ matrix.users }}-users
+          path: |
+            realtime-load-worker.log
+            realtime-load-evidence.txt
+            realtime-load-report.json
+            realtime-load-raw.json

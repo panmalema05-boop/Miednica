@@ -1,5 +1,10 @@
+import { notifyRealtime } from "../realtime/adapter.mjs";
 import { isAdmin, isDJ } from "../auth.mjs";
-export async function handleRadioModeration(request,env,url,ensureRadioBanTables){
+export async function handleRadioModeration(request,env,url,ensureRadioBanTables,ctx){
+    function publishRadio(){
+      if(!ctx||env.REALTIME_ENABLED!=="true"||!env.REALTIME_HUB||typeof ctx.waitUntil!=="function")return;
+      try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
+    }
     // Lista aktywnych blokad i historia moderacji — tylko administrator/DJ.
     if (url.pathname === "/api/radio/bans") {
       if (!(await isDJ(request, env))) return Response.json({ error: "Dostęp tylko dla administratora lub DJ." }, { status: 401, headers: { "Cache-Control": "no-store" } });
@@ -18,14 +23,15 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
 
     // Moderacja kolejki dostępna tylko dla administratora lub zalogowanego DJ.
     if (url.pathname === "/api/radio/admin") {
-      await ensureRadioBanTables();
       if (!(await isDJ(request, env))) return Response.json({ error: "Wymagane zalogowanie jako administrator lub DJ." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+      await ensureRadioBanTables();
       if (request.method === "DELETE") {
         try {
           const body = await request.json();
           const id = Number(body.id);
           if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "Nieprawidlowe ID utworu." }, { status: 400 });
           await env.DB.prepare("DELETE FROM radio_queue WHERE id = ? AND status = 'queued'").bind(id).run();
+          publishRadio();
           return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
         } catch (err) {
           return Response.json({ error: "Nie udalo sie usunac utworu: " + err.message }, { status: 500 });
@@ -56,6 +62,7 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
                 env.DB.prepare("DELETE FROM radio_skip_votes WHERE video_id = ? AND started_at = ?").bind(videoId, current.started_at)
               ]);
               if (!Number(results[0]?.meta?.changes || 0)) return Response.json({ error: "Utwór zdążył się zmienić. Odśwież radio i spróbuj ponownie." }, { status: 409 });
+              publishRadio();
               return Response.json({ success: true, banned: true, removedFromPlayback: true, next: !!next }, { headers: { "Cache-Control": "no-store" } });
             }
 
@@ -72,6 +79,7 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
               env.DB.prepare("DELETE FROM radio_queue WHERE video_id = ? AND status = 'queued'").bind(videoId)
             ]);
             if (!Number(results[0]?.meta?.changes || 0)) return Response.json({ error: "Utwór zdążył zmienić miejsce. Odśwież kolejkę." }, { status: 409 });
+            publishRadio();
             return Response.json({ success: true, banned: true, removedFromQueue: true }, { headers: { "Cache-Control": "no-store" } });
           }
           if (action === "unban-track") {
@@ -86,6 +94,7 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
               env.DB.prepare("INSERT INTO radio_ban_history (video_id, title, action, actor_role, created_at) SELECT ?, ?, 'unban', ?, ? WHERE changes() > 0").bind(videoId, banned.title, actorRole, now)
             ]);
             if (!Number(results[0]?.meta?.changes || 0)) return Response.json({ error: "Utwór został już odbanowany." }, { status: 409 });
+            publishRadio();
             return Response.json({ success: true, unbanned: true }, { headers: { "Cache-Control": "no-store" } });
           }
           if (action !== "skip" && action !== "remove-current") return Response.json({ error: "Nieznana operacja radia." }, { status: 400 });
@@ -102,6 +111,7 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
           }
           if (next?.id) await env.DB.prepare("UPDATE radio_queue SET status = 'playing' WHERE id = ? AND status = 'queued'").bind(next.id).run();
           if (state.video_id && state.started_at) await env.DB.prepare("DELETE FROM radio_skip_votes WHERE video_id = ? AND started_at = ?").bind(state.video_id, state.started_at).run().catch(() => {});
+          publishRadio();
           return Response.json({ success: true, removed: action === "remove-current", next: !!next }, { headers: { "Cache-Control": "no-store" } });
         } catch (err) {
           return Response.json({ error: "Nie udalo sie pominac utworu: " + err.message }, { status: 500 });

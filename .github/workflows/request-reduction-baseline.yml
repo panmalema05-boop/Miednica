@@ -1,0 +1,31 @@
+name: Request reduction baseline
+on:
+  push:
+    branches: [optimization/request-reduction]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Static checks
+        run: node tests/static-checks.mjs
+      - name: Backend regression evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          node --version > evidence/node.txt
+          set -o pipefail
+          node --test tests/*.test.mjs 2>&1 | tee evidence/backend.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-baseline
+          path: evidence/

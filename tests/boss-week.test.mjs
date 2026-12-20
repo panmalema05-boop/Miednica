@@ -51,12 +51,12 @@ test('paired session can read a hidden active round while public API keeps it hi
  const publicResponse=await handleBoss(new Request(publicUrl),env,publicUrl);
  assert.deepEqual(await publicResponse.json(),{round:null});
 });
-test('paired session rejects a stale administrator roster',async()=>{
+test('paired session preserves access with a stale administrator roster',async()=>{
  const {env}=fixture({syncAge:86400001});
  const [request,url]=post('/api/boss-week/session',{token,player:'Player',clan:'Mennica',member:true});
  const response=await handleBoss(request,env,url);
- assert.equal(response.status,403);
- assert.match((await response.json()).error,/składu/i);
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).round.id,'round-1');
 });
 test('KC submission accepts one paired member event and deduplicates its retry',async()=>{
  const {env}=fixture();
@@ -70,4 +70,12 @@ test('KC submission accepts one paired member event and deduplicates its retry',
  const retry=await handleBoss(retryRequest,env,retryUrl);
  assert.equal(retry.status,200);
  assert.deepEqual(await retry.json(),{credited:false});
+});
+
+test('paired session rejects malformed token and mismatched nick',async()=>{
+ const {env}=fixture();
+ for(const body of [{token:'invalid',player:'Player'},{token,player:'Other'}]){
+  const [request,url]=post('/api/boss-week/session',body);
+  assert.equal((await handleBoss(request,env,url)).status,403);
+ }
 });

@@ -1,0 +1,39 @@
+name: Firefox optimization audit
+on:
+  push:
+    branches: [optimization/request-reduction]
+    paths:
+      - 'playwright.firefox.config.mjs'
+      - '.github/workflows/firefox-optimization-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firefox:
+    if: github.ref == 'refs/heads/optimization/request-reduction'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [regression, long-off, long-optimized]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - name: Firefox regression suite
+        if: matrix.scenario == 'regression'
+        run: npx playwright test --config=playwright.firefox.config.mjs tests/browser/request-audit.spec.mjs tests/browser/realtime-polling-audit.spec.mjs tests/browser/radio-telemetry.spec.mjs tests/browser/radio-realtime-integration.spec.mjs tests/browser/radio-presence.spec.mjs --workers=1
+      - name: Firefox 16-minute comparative audit
+        if: matrix.scenario != 'regression'
+        env:
+          LONG_PROFILE: ${{ matrix.scenario == 'long-off' && 'off' || 'request-reduction' }}
+        run: npx playwright test --config=playwright.firefox.config.mjs tests/browser/long-session.spec.mjs --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firefox-${{ matrix.scenario }}-${{ github.sha }}
+          path: test-results/

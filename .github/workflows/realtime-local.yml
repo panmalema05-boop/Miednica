@@ -1,0 +1,153 @@
+name: Realtime local integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [optimization/request-reduction]
+    paths:
+      - 'src/realtime/**'
+      - 'wrangler.realtime-test.jsonc'
+      - 'worker.realtime.mjs'
+      - 'worker.js'
+      - 'src/routes/radio-*.mjs'
+      - 'src/routes/chat.mjs'
+      - 'src/routes/clue-wallet.mjs'
+      - 'migrations/**'
+      - 'migration_*.sql'
+      - 'src/storage/radio-*.mjs'
+      - 'wrangler.staging.local.jsonc'
+      - 'scripts/*staging*.mjs'
+      - 'scripts/build-frontend.mjs'
+      - 'tests/realtime-local/**'
+      - 'public/js/realtime-*.js'
+      - 'public/index.html'
+      - '.github/workflows/realtime-local.yml'
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install local runtime
+        run: npm install --no-save --package-lock=false wrangler@4 ws@8
+      - name: Local WebSocket smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --local --config wrangler.realtime-test.jsonc --port 8799 > realtime.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null http://127.0.0.1:8799/; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import WebSocket from 'ws';
+          const base = 'http://127.0.0.1:8799';
+          assert.equal((await fetch(base + '/api/realtime')).status,426);
+          function connect(origin) {
+            return new Promise((resolve,reject) => {
+              const ws = new WebSocket('ws://127.0.0.1:8799/api/realtime',{origin,handshakeTimeout:5000});
+              ws.once('open',()=>resolve(ws));
+              ws.once('error',reject);
+            });
+          }
+          await assert.rejects(connect('http://foreign.test'),/403/);
+          for(let i=0;i<2;i++){
+            const ws=await connect(base);
+            const closed=new Promise(resolve=>ws.once('close',resolve));
+            ws.send('unauthorized');
+            assert.equal(await closed,1008);
+          }
+          const clients=await Promise.all([connect(base),connect(base),connect(base)]);
+          try {
+            const received=clients.map(ws=>new Promise((resolve,reject)=>{
+              const timer=setTimeout(()=>reject(new Error('Broadcast timeout')),5000);
+              ws.once('message',data=>{clearTimeout(timer);resolve(JSON.parse(data.toString()));});
+            }));
+            const published=await fetch(base+'/__test/publish?topic=radio',{method:'POST'});
+            assert.equal(published.status,204);
+            for(const message of await Promise.all(received)){
+              assert.deepEqual(message,{version:1,type:'invalidate',topic:'radio'});
+            }
+            assert.equal((await fetch(base+'/__test/publish?topic=private',{method:'POST'})).status,400);
+            console.log('Broadcast to three clients and invalid topic rejection passed');
+          } finally {
+            for(const ws of clients)ws.terminate();
+          }
+          console.log('Local upgrade, origin rejection, read-only policy and reconnect passed');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realtime-local-log
+          path: realtime.log
+
+  full-worker:
+    strategy:
+      fail-fast: false
+      matrix:
+        schema: [legacy, migrated, guarded]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false wrangler@4 ws@8
+      - name: Build isolated staging assets
+        run: node scripts/build-staging.mjs radio-chat
+      - name: Seed disposable D1 and exercise actual Worker
+        env:
+          SCHEMA_PROFILE: ${{ matrix.schema }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATE="$(mktemp -d)"
+          CONFIG=wrangler.staging.local.jsonc
+          if [[ "$SCHEMA_PROFILE" != legacy ]]; then
+            node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const config=JSON.parse(readFileSync('wrangler.staging.local.jsonc','utf8').replace(/^\/\/[^\n]*\n/,''));
+          for(const flag of ['RADIO_HEARTBEAT_SCHEMA_READY','RADIO_MODERATION_SCHEMA_READY','RADIO_SKIP_SCHEMA_READY','RADIO_PAIRING_SCHEMA_READY','CLUE_WALLET_SCHEMA_READY','RADIO_TELEMETRY_SCHEMA_READY'])config.vars[flag]='true';
+          if(process.env.SCHEMA_PROFILE==='guarded'){
+            config.main='tests/realtime-local/guarded-worker.mjs';
+            config.vars.RADIO_EXACT_COUNT_SCHEMA_READY='true';
+            config.vars.RADIO_EXPIRY_SCAN_GUARD_READY='true';
+          }
+          writeFileSync('wrangler.staging.ci.jsonc',JSON.stringify(config,null,2));
+          JS
+            CONFIG=wrangler.staging.ci.jsonc
+          fi
+          for FILE in migration_radio.sql migration_radio_listeners.sql migration_admin_auth.sql migration_messages.sql; do
+            npx wrangler d1 execute DB --local --config "$CONFIG" --persist-to "$STATE" --file "$FILE"
+          done
+          if [[ "$SCHEMA_PROFILE" != legacy ]]; then
+            for FILE in migrations/*.sql; do
+              npx wrangler d1 execute DB --local --config "$CONFIG" --persist-to "$STATE" --file "$FILE"
+            done
+          fi
+          npx wrangler d1 execute DB --local --config "$CONFIG" --persist-to "$STATE" --file tests/realtime-local/seed.sql
+          npx wrangler dev --local --config "$CONFIG" --persist-to "$STATE" --ip 127.0.0.1 --port 8801 > realtime-full-worker.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://127.0.0.1:8801/; then break; fi
+            sleep 1
+          done
+          if [[ "$SCHEMA_PROFILE" == guarded ]]; then
+            curl -fsS -X POST http://127.0.0.1:8801/__local-expiry-setup
+          fi
+          node tests/realtime-local/worker-smoke.mjs | tee realtime-full-evidence.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realtime-full-worker-evidence-${{ matrix.schema }}
+          path: |
+            realtime-full-worker.log
+            realtime-full-evidence.txt

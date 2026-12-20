@@ -106,6 +106,6 @@
   }
   for(const b of root.querySelectorAll("[data-dc-step]")) b.addEventListener("click",()=>{const date=new Date(year,month+Number(b.dataset.dcStep),1);year=date.getFullYear();month=date.getMonth();hide();render();});
   async function load(){if(loading)return;loading=true;try{const r=await fetch("/api/discord/calendar");if(!r.ok)throw Error();const data=await r.json();events=Array.isArray(data.events)?data.events:[];failed=false;}catch{failed=true;}finally{loading=false;render();}}
-  render();load();setInterval(()=>{if(!document.hidden)load();},60000);
+  render();load();setInterval(()=>{if(!document.hidden)load();},600000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
 })();

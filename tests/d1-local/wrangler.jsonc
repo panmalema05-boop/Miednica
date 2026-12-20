@@ -1,0 +1,12 @@
+{
+  "name": "mennica-d1-rehearsal",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mennica-d1-rehearsal",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "../../migrations"
+    }
+  ]
+}

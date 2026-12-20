@@ -1,4 +1,5 @@
-export async function handleRadioTelemetry(request,env,url){
+import { notifyTelemetryLease } from "../realtime/adapter.mjs";
+export async function handleRadioTelemetry(request,env,url,ctx){
     // Browser playback telemetry used to animate the RuneLite track-title overlay.
     if (url.pathname === "/api/radio/plugin/track-progress" && request.method === "POST") {
       try {
@@ -24,7 +25,30 @@ export async function handleRadioTelemetry(request,env,url){
         if (!current || current.videoId !== videoId || Number(current.startedAt) !== startedAt) {
           return Response.json({ success: false, stale: true }, { status: 409, headers: { "Cache-Control": "no-store" } });
         }
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_track_progress (id INTEGER PRIMARY KEY CHECK(id = 1), video_id TEXT NOT NULL, started_at INTEGER NOT NULL, duration REAL NOT NULL, current_time REAL NOT NULL, playing INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+        // Enable only after the track-progress schema migration is verified.
+        if (env.RADIO_TELEMETRY_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_track_progress (id INTEGER PRIMARY KEY CHECK(id = 1), video_id TEXT NOT NULL, started_at INTEGER NOT NULL, duration REAL NOT NULL, current_time REAL NOT NULL, playing INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+        }
+        const reporter = request.headers.get("X-Radio-Telemetry-Reporter") || "";
+        if (env.RADIO_TELEMETRY_REPORTER_READY === "true" && env.RADIO_TELEMETRY_SCHEMA_READY === "true" && /^[a-zA-Z0-9_-]{12,80}$/.test(reporter)) {
+          // A single atomic lease/write. A paused or expired reporter can be
+          // replaced, but a delayed sample cannot overwrite a newer track.
+          const now = Date.now(), cutoff = now - 9000;
+          const result = await env.DB.prepare(
+            "INSERT INTO radio_plugin_track_progress (id, video_id, started_at, duration, current_time, playing, updated_at, reporter_id) SELECT 1, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM radio_state WHERE id=1 AND video_id=? AND started_at=?) ON CONFLICT(id) DO UPDATE SET video_id=excluded.video_id, started_at=excluded.started_at, duration=excluded.duration, current_time=excluded.current_time, playing=excluded.playing, updated_at=excluded.updated_at, reporter_id=excluded.reporter_id WHERE radio_plugin_track_progress.video_id IS NOT excluded.video_id OR radio_plugin_track_progress.started_at IS NOT excluded.started_at OR radio_plugin_track_progress.reporter_id IS NULL OR radio_plugin_track_progress.reporter_id=excluded.reporter_id OR radio_plugin_track_progress.playing=0 OR radio_plugin_track_progress.updated_at <= ?"
+          ).bind(videoId,startedAt,duration,currentTime,playing?1:0,now,reporter,videoId,startedAt,cutoff).run();
+          if (Number(result.meta?.changes || 0)>0) {
+            // Best-effort push: D1 remains authoritative; no push on standby
+            // or paused samples. Do not delay the legacy HTTP response.
+            if(playing&&env.RADIO_TELEMETRY_WS_ENABLED==="true"&&env.REALTIME_ENABLED==="true"&&env.REALTIME_HUB&&typeof ctx?.waitUntil==="function"){
+              try{ctx.waitUntil(notifyTelemetryLease(env,videoId,startedAt,now+9000));}catch{}
+            }
+            return Response.json({success:true,reporter:true},{headers:{"Cache-Control":"no-store"}});
+          }
+          // Do not renew a lease when suppressing a standby; it must expire
+          // even if the previous reporter crashed, and a new track bypasses it.
+          return Response.json({success:true,reporter:false,retryAfterMs:9000},{headers:{"Cache-Control":"no-store"}});
+        }
         await env.DB.prepare(
           "INSERT INTO radio_plugin_track_progress (id, video_id, started_at, duration, current_time, playing, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET video_id = excluded.video_id, started_at = excluded.started_at, duration = excluded.duration, current_time = excluded.current_time, playing = excluded.playing, updated_at = excluded.updated_at"
         ).bind(videoId, startedAt, duration, currentTime, playing ? 1 : 0, Date.now()).run();
@@ -37,7 +61,10 @@ export async function handleRadioTelemetry(request,env,url){
     // Mennica Radio RuneLite: current track title and live playback progress.
     if (url.pathname === "/api/radio/plugin/current-track" && request.method === "GET") {
       try {
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_track_progress (id INTEGER PRIMARY KEY CHECK(id = 1), video_id TEXT NOT NULL, started_at INTEGER NOT NULL, duration REAL NOT NULL, current_time REAL NOT NULL, playing INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+        // Enable only after the track-progress schema migration is verified.
+        if (env.RADIO_TELEMETRY_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_track_progress (id INTEGER PRIMARY KEY CHECK(id = 1), video_id TEXT NOT NULL, started_at INTEGER NOT NULL, duration REAL NOT NULL, current_time REAL NOT NULL, playing INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+        }
         const current = await env.DB.prepare(
           "SELECT s.video_id AS videoId, s.started_at AS startedAt, q.title AS title, p.duration AS duration, p.current_time AS currentTime, p.playing AS playing, p.updated_at AS progressUpdatedAt FROM radio_state s LEFT JOIN radio_queue q ON q.id = s.current_queue_id LEFT JOIN radio_plugin_track_progress p ON p.id = 1 AND p.video_id = s.video_id AND p.started_at = s.started_at WHERE s.id = 1"
         ).first();
@@ -62,7 +89,9 @@ export async function handleRadioTelemetry(request,env,url){
     // Mennica Radio RuneLite: opt-in stream of per-listener count announcements.
     if (url.pathname === "/api/radio/plugin/listener-events" && request.method === "GET") {
       try {
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_listener_events (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+        if (env.RADIO_HEARTBEAT_SCHEMA_READY !== "true") {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_listener_events (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+        }
         const rawAfter = Number(url.searchParams.get("after") || 0);
         if (rawAfter === -1) {
           const latest = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS cursor FROM radio_plugin_listener_events").first();
