@@ -1,0 +1,45 @@
+name: Realtime production package preflight
+on:
+  push:
+    branches: [release/realtime-phase3]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/realtime-release-config.test.mjs
+      - run: node tests/static-checks.mjs
+      - run: node --test tests/*.test.mjs
+      - name: Build both production profiles locally without deployment
+        run: |
+          node scripts/build-realtime-release.mjs http
+          node scripts/build-realtime-release.mjs radio-chat
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+        profile: [http, radio-chat]
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - name: Exercise actual built assets
+        env:
+          REALTIME_RELEASE_PROFILE: ${{ matrix.profile }}
+        run: |
+          node scripts/build-realtime-release.mjs "$REALTIME_RELEASE_PROFILE"
+          mv public public-unbundled
+          ln -s dist/public public
+          trap 'rm public; mv public-unbundled public' EXIT
+          npx playwright test tests/browser/realtime-release-profile.spec.mjs --project=${{ matrix.project }} --workers=1
