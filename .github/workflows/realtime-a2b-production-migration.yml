@@ -1,0 +1,118 @@
+name: Mennica A2b - manual D1 migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Read-only preflight or apply the tested migration"
+        type: choice
+        options: [preflight, apply]
+        default: preflight
+        required: true
+      confirmation:
+        description: "For apply only, enter APPLY A2B choinki-db"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+concurrency:
+  group: mennica-a2b-production-migration
+  cancel-in-progress: false
+
+jobs:
+  migration:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: mennica-d1-migration
+    steps:
+      - name: Require explicit apply confirmation
+        env:
+          OPERATION: ${{ inputs.operation }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -eu
+          case "$OPERATION" in
+            preflight) ;;
+            apply) test "$CONFIRMATION" = 'APPLY A2B choinki-db' ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f4309a53a297f975a4fffb151784d6bbc4babb1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install tested Wrangler version without Cloudflare credentials
+        run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Inspect schema, optionally apply and verify parity
+        env:
+          OPERATION: ${{ inputs.operation }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_D1_MIGRATION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          cfg=wrangler.realtime-a2b-migration.jsonc
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          wrangler=./node_modules/.bin/wrangler
+          # Never display raw schema, records, credentials or bookmark in public logs.
+          "$wrangler" d1 execute DB --remote --config "$cfg" --json --command "SELECT type,name,sql FROM sqlite_master WHERE name IN ('radio_listeners','idx_radio_listeners_last_seen','radio_listener_status','radio_plugin_status','radio_plugin_events','radio_plugin_listener_events','radio_listener_exact_count','radio_listener_exact_insert','radio_listener_exact_delete','radio_listener_expiry_guard');" > "$temp/schema.json"
+          node --input-type=module - "$temp/schema.json" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const rows=JSON.parse(fs.readFileSync(process.argv[2]))[0].results;
+          const map=new Map(rows.map(r=>[r.name,r]));
+          const norm=s=>s.toLowerCase().replace(/\s+/g,'').replace(/ifnotexists/g,'');
+          const expected={
+            radio_listeners:'CREATE TABLE radio_listeners (client_id TEXT PRIMARY KEY, last_seen INTEGER NOT NULL)',
+            idx_radio_listeners_last_seen:'CREATE INDEX idx_radio_listeners_last_seen ON radio_listeners(last_seen)',
+            radio_listener_status:'CREATE TABLE radio_listener_status (id INTEGER PRIMARY KEY CHECK(id = 1), has_listeners INTEGER NOT NULL DEFAULT 1)',
+            radio_plugin_status:'CREATE TABLE radio_plugin_status (id INTEGER PRIMARY KEY CHECK(id = 1), listener_count INTEGER NOT NULL DEFAULT 0)',
+            radio_plugin_events:'CREATE TABLE radio_plugin_events (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, created_at INTEGER NOT NULL)',
+            radio_plugin_listener_events:'CREATE TABLE radio_plugin_listener_events (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, created_at INTEGER NOT NULL)'
+          };
+          for(const [name,sql] of Object.entries(expected)){
+            if(!map.has(name)||norm(map.get(name).sql)!==norm(sql))throw Error('Unexpected schema: '+name);
+          }
+          for(const name of ['radio_listener_exact_count','radio_listener_exact_insert','radio_listener_exact_delete','radio_listener_expiry_guard']){
+            assert.ok(!map.has(name),'Existing exact-count or optional guard object: stop and inspect before proceeding');
+          }
+          console.log('A2B_SCHEMA_PREFLIGHT_OK');
+          JS
+          "$wrangler" d1 execute DB --remote --config "$cfg" --json --command "SELECT (SELECT COUNT(*) FROM radio_plugin_status WHERE id=1) AS plugin_rows, (SELECT COUNT(*) FROM radio_listener_status WHERE id=1) AS listener_rows;" > "$temp/status.json"
+          node --input-type=module - "$temp/status.json" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const row=JSON.parse(fs.readFileSync(process.argv[2]))[0].results[0];
+          assert.equal(row.plugin_rows,1); assert.equal(row.listener_rows,1);
+          console.log('A2B_STATUS_PREFLIGHT_OK');
+          JS
+          if [ "$OPERATION" = preflight ]; then
+            echo 'Read-only preflight passed. No migration or deployment performed.'
+            exit 0
+          fi
+          # Verify Time Travel availability before allowing a write. No restore is performed.
+          timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          "$wrangler" d1 time-travel info DB --config "$cfg" > "$temp/bookmark.txt"
+          test -s "$temp/bookmark.txt"
+          echo "D1 recovery reference time (UTC): $timestamp"
+          # The pinned config contains exactly one migration. CI applies only in explicitly confirmed mode.
+          "$wrangler" d1 migrations apply DB --remote --config "$cfg"
+          "$wrangler" d1 execute DB --remote --config "$cfg" --json --command "SELECT (SELECT COUNT(*) FROM radio_listeners) AS physical, (SELECT count FROM radio_listener_exact_count WHERE id=1) AS tracked, (SELECT COUNT(*) FROM radio_listener_exact_count) AS counter_rows, (SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('radio_listener_exact_insert','radio_listener_exact_delete')) AS triggers, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_radio_listeners_last_seen') AS expiry_index;" > "$temp/parity.json"
+          node --input-type=module - "$temp/parity.json" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const row=JSON.parse(fs.readFileSync(process.argv[2]))[0].results[0];
+          assert.ok(Number.isInteger(row.physical)&&Number.isInteger(row.tracked));
+          assert.equal(row.physical,row.tracked,'Count parity failed');
+          assert.equal(row.counter_rows,1); assert.equal(row.triggers,2); assert.equal(row.expiry_index,1);
+          console.log('A2B_D1_PRODUCTION_PARITY_OK');
+          JS
+          echo 'Migration verified. A2b activation requires a separate release.'
