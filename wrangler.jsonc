@@ -1,6 +1,6 @@
 {
   "name": "konkurs-choinkowy",
-  "main": "worker.js",
+  "main": "worker.realtime.mjs",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist/public",
@@ -11,7 +11,29 @@
   },
   "vars": {
     "DISCORD_EVENTS_CHANNEL_ID": "937443397852090418",
-    "DISCORD_GUILD_ID": "411148241443487754"
+    "DISCORD_GUILD_ID": "411148241443487754",
+    "CLUE_WALLET_SCHEMA_READY": "false",
+    "RADIO_EXACT_COUNT_SCHEMA_READY": "false",
+    "RADIO_EXPIRY_SCAN_GUARD_READY": "false",
+    "RADIO_HEARTBEAT_SCHEMA_READY": "false",
+    "RADIO_MODERATION_SCHEMA_READY": "false",
+    "RADIO_PAIRING_SCHEMA_READY": "false",
+    "RADIO_PRESENCE_DEDUP_ENABLED": "false",
+    "RADIO_PRESENCE_STEADY_READY": "false",
+    "RADIO_PRESENCE_WS_ENABLED": "false",
+    "RADIO_PUBLIC_ATOMIC_READY": "false",
+    "RADIO_PUBLIC_COALESCE_ENABLED": "false",
+    "RADIO_QUEUE_SKIP_SCHEMA_READY": "false",
+    "RADIO_SKIP_SCHEMA_READY": "false",
+    "RADIO_SKIP_STATUS_EXACT_READY": "false",
+    "RADIO_SNAPSHOT_EXACT_COUNT_READY": "false",
+    "RADIO_SNAPSHOT_STEADY_READY": "false",
+    "RADIO_TELEMETRY_REPORTER_READY": "false",
+    "RADIO_TELEMETRY_SCHEMA_READY": "false",
+    "RADIO_TELEMETRY_WS_ENABLED": "false",
+    "REALTIME_RADIO_SCOPE_ENABLED": "false",
+    "REALTIME_SCOPE_TAGS_ENABLED": "false",
+    "REALTIME_ENABLED": "false"
   },
   "d1_databases": [
     {
@@ -29,6 +51,33 @@
   },
   "previews": {},
   "build": {
-    "command": "node -e \"require('node:fs').rmSync('dist/public',{recursive:true,force:true})\" && node scripts/build-frontend.mjs"
-  }
+    "command": "node scripts/build-realtime-release.mjs http"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "REALTIME_HUB",
+        "class_name": "RealtimeHub"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "mennica-realtime-20261220-a0",
+      "new_sqlite_classes": [
+        "RealtimeHub"
+      ]
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "REALTIME_CONNECT_LIMITER",
+      "namespace_id": "161167096",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
+  "keep_vars": true
 }

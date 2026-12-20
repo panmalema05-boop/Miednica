@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {releaseConfigs} from '../scripts/realtime-release-config.mjs';
-const base=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url)));
+const base=JSON.parse(readFileSync(new URL('./fixtures/wrangler.phase2.jsonc',import.meta.url)));
 const options={namespace:'987654321',tag:'ci-only-realtime',verified:true};
 test('explicit preflight, reject test IDs, existing lifecycle and unverified settings',()=>{
  assert.throws(()=>releaseConfigs(base,{}));
