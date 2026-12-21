@@ -1,3 +1,5 @@
+import { sha256 } from "../auth.mjs";
+import { renewPartyLease } from "../storage/party-lease.mjs";
 import { createInvalidation, createTelemetryLease, parsePresenceRefresh } from "./protocol.mjs";
 import { handleRadioListeners } from "../routes/radio-listeners.mjs";
 import { readPublicRadioSnapshot } from "../storage/radio-public-read.mjs";
@@ -37,10 +39,11 @@ export class RealtimeHub {
       const coffer=url.searchParams.get("coffer")==="1";
       const party=url.searchParams.get("party")==="1";
       this.ctx.acceptWebSocket(pair[1],["plugin-events-v1",...(coffer?["plugin-coffer-v1"]:[]),...(party?["plugin-party-v1"]:[])]);
-      pair[1].serializeAttachment({pluginOnly:true});
+      pair[1].serializeAttachment({pluginOnly:true,partyLease:party&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0});
       pair[1].send(JSON.stringify({version:1,type:"plugin-events-ready"}));
       if(coffer)pair[1].send(JSON.stringify({version:1,type:"plugin-coffer-ready"}));
       if(party)pair[1].send(JSON.stringify({version:1,type:"plugin-party-ready"}));
+      if(party&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true")pair[1].send(JSON.stringify({version:1,type:"plugin-party-lease-ready"}));
       return new Response(null,{status:101,webSocket:pair[0]});
     }
     const presence=this.presenceEnabled();
@@ -160,7 +163,11 @@ export class RealtimeHub {
     if(data.count>0)await this.ensurePresenceAlarm();
   }
   async webSocketMessage(socket,raw) {
-    if(socket.deserializeAttachment?.()?.pluginOnly===true){socket.close(1008,"Read-only channel");return;}
+    const plugin=socket.deserializeAttachment?.();
+    if(plugin?.pluginOnly===true){
+      if(!plugin.partyLease||this.env?.PLUGIN_PARTY_LEASE_ENABLED!=="true"){socket.close(1008,"Read-only channel");return;}
+      return this.handlePartyLeaseMessage(socket,raw,plugin);
+    }
     const m=this.presenceEnabled()?parsePresenceRefresh(raw):null;
     const a=m?socket.deserializeAttachment?.():null;
     if(!m||!a?.presence||(a.clientId&&a.clientId!==m.clientId)){
@@ -180,6 +187,23 @@ export class RealtimeHub {
       }
     }catch{}
     try{socket.send(JSON.stringify({version:1,type:"presence-ack",requestId:m.requestId,success:data?.success===true,...(data?.success===true?{count:data.count}:{})}));}catch{}
+  }
+  async handlePartyLeaseMessage(socket,raw,a){
+    let m;
+    try{if(typeof raw!=="string"||raw.length>256)throw Error();m=JSON.parse(raw);if(m.version!==1)throw Error();}catch{socket.close(1008,"Invalid message");return;}
+    const now=Date.now();
+    if(a.partyLastAt&&now-a.partyLastAt<8000)return;
+    socket.serializeAttachment({...a,partyLastAt:now});
+    try{
+      if(m.type==="party-auth"&&typeof m.token==="string"&&/^[A-Za-z0-9_-]{40,60}$/.test(m.token)&&!a.partyOwner){
+        const owner=await sha256(m.token);
+        socket.serializeAttachment({...a,partyLastAt:now,partyOwner:owner});
+        socket.send(JSON.stringify({version:1,type:"party-auth-ack",success:true}));
+      }else if(m.type==="party-renew"&&a.partyOwner){
+        const success=await renewPartyLease(this.env.DB,a.partyOwner,m.world,now);
+        socket.send(JSON.stringify({version:1,type:"party-renew-ack",success}));
+      }else socket.close(1008,"Unauthorized message");
+    }catch{try{socket.send(JSON.stringify({version:1,type:"party-renew-ack",success:false}));}catch{}}
   }
   webSocketClose(socket, code, reason) {
     try { socket.close(code, reason); } catch {}
