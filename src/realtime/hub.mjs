@@ -106,9 +106,14 @@ export class RealtimeHub {
   }
   async ensurePresenceAlarm(){
     if(!this.presenceAlarmEnabled())return false;
+    if(this.presenceAlarmPending)return this.presenceAlarmPending;
     const storage=this.ctx.storage;
-    if(await storage.getAlarm()===null)await storage.setAlarm(Date.now()+45001);
-    return true;
+    this.presenceAlarmPending=(async()=>{
+      if(await storage.getAlarm()===null)await storage.setAlarm(Date.now()+45001);
+      return true;
+    })();
+    try{return await this.presenceAlarmPending;}
+    finally{this.presenceAlarmPending=null;}
   }
   async alarm(){
     if(!this.presenceAlarmEnabled())return;
