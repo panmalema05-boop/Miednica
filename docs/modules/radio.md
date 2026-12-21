@@ -43,3 +43,11 @@ Healthy state reconciliation 60s; immediate invalidation and focus return,
 presence to a 60s safety check; active leases still renew every 15s, expiry
 45s. Existing shared successful heartbeat helper is opt-in. No private radio
 snapshot shared. See docs/REALTIME-A8B.md for measurements and rollback.
+
+## A9b candidate
+Exact zero idle heartbeat and zero/empty snapshot avoid redundant status
+reconciliation only after existing atomic count checks. Public-snapshot
+private track/queue votes read together within one private request; no
+change to shared data, session or authorization. Optional pairing/order
+indexes are separately rehearsed; no automatic migration or timing change.
+See docs/REALTIME-A9B.md for flags, prerequisites, results and rollback.
