@@ -101,6 +101,24 @@ export class RealtimeHub {
     pending.then(clear,clear);
     return pending;
   }
+  presenceAlarmEnabled(){
+    return this.env?.RADIO_PRESENCE_ALARM_ENABLED==="true" && this.presenceEnabled();
+  }
+  async ensurePresenceAlarm(){
+    if(!this.presenceAlarmEnabled())return false;
+    const storage=this.ctx.storage;
+    if(await storage.getAlarm()===null)await storage.setAlarm(Date.now()+45001);
+    return true;
+  }
+  async alarm(){
+    if(!this.presenceAlarmEnabled())return;
+    const url=new URL("https://realtime.internal/api/radio/listeners");
+    const response=await handleRadioListeners(new Request(url,{method:"POST"}),this.env,url,null,{expiryOnly:true,onChange:()=>this.publish("radio")});
+    if(!response.ok)throw new Error("Presence expiry failed");
+    const data=await response.json();
+    if(data?.success!==true||!Number.isSafeInteger(data.count)||data.count<0)throw new Error("Invalid presence expiry response");
+    if(data.count>0)await this.ensurePresenceAlarm();
+  }
   async webSocketMessage(socket,raw) {
     const m=this.presenceEnabled()?parsePresenceRefresh(raw):null;
     const a=m?socket.deserializeAttachment?.():null;
