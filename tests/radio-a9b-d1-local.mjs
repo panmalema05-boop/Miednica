@@ -1,6 +1,9 @@
 // Real local Miniflare D1 binding (no account credentials or remote config).
 // Run only after CI installs Wrangler's local runtime dependency.
-import {Miniflare} from 'miniflare';
+import {getPlatformProxy} from 'wrangler';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {handleRadioQueue} from '../src/routes/radio-queue.mjs';
@@ -8,9 +11,13 @@ import {handleRadioListeners} from '../src/routes/radio-listeners.mjs';
 import {readPublicRadioSnapshot} from '../src/storage/radio-public-read.mjs';
 import {exactListenerCountSchema} from '../scripts/radio-exact-count-schema.mjs';
 import {a9bIndexSchema,a9bIndexRollback} from '../scripts/radio-a9b-index-schema.mjs';
-const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("local");}}',d1Databases:{DB:'a9b-disposable'}});
+const dir=mkdtempSync(join(tmpdir(),'mennica-a9b-d1-'));
+const configPath=join(dir,'wrangler.jsonc');
+writeFileSync(configPath,JSON.stringify({name:'miednica-a9b-d1-test',compatibility_date:'2026-12-01',workers_dev:false,d1_databases:[{binding:'DB',database_name:'a9b-disposable',database_id:'00000000-0000-4000-8000-000000000009'}]}));
+let proxy;
 try{
- const db=await mf.getD1Database('DB');
+ proxy=await getPlatformProxy({configPath,persist:false});
+ const db=proxy.env.DB;
  const sql=[
   'CREATE TABLE radio_listeners(client_id TEXT PRIMARY KEY,last_seen INTEGER)',
   'CREATE INDEX idx_radio_listeners_last_seen ON radio_listeners(last_seen)',
@@ -67,4 +74,4 @@ try{
  assert.deepEqual(idleBefore.data,idleAfter.data);assert.deepEqual(postBefore.data,postAfter.data);
  assert.equal(idleBefore.metrics.sql,7);assert.equal(idleAfter.metrics.sql,5);assert.equal(postBefore.metrics.sql,6);assert.equal(postAfter.metrics.sql,3);
  console.log('A9B_LOCAL_D1_META '+JSON.stringify({active:{before:before.metrics,after:after.metrics,indexed:indexed.metrics,rollback:rollback.metrics},idleGET:{before:idleBefore.metrics,after:idleAfter.metrics},idlePOST:{before:postBefore.metrics,after:postAfter.metrics}}));
-}finally{await mf.dispose();}
+}finally{await proxy?.dispose();rmSync(dir,{recursive:true,force:true});}
