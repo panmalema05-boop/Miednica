@@ -1,3 +1,4 @@
+import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import { sha256 } from "../auth.mjs";
 const reply = (data,status=200) => Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 export async function handlePartyFinder(request,env,url) {
@@ -8,7 +9,8 @@ export async function handlePartyFinder(request,env,url) {
     const token = String(body.token || "");
     if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return reply({error:"Invalid party finder session"},401);
     const owner = await sha256(token);
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS party_finder (id TEXT PRIMARY KEY, owner TEXT NOT NULL, activity TEXT NOT NULL, capacity INTEGER NOT NULL, expires INTEGER NOT NULL, members TEXT NOT NULL)").run();
+    const bootstrap=()=>env.DB.prepare("CREATE TABLE IF NOT EXISTS party_finder (id TEXT PRIMARY KEY, owner TEXT NOT NULL, activity TEXT NOT NULL, capacity INTEGER NOT NULL, expires INTEGER NOT NULL, members TEXT NOT NULL)").run();
+    if(body.action!=="peek")await bootstrap();
     const now = Date.now();
     const world = Number(body.world);
     const validWorld = Number.isInteger(world) && world>=301 && world<=999;
@@ -33,7 +35,8 @@ export async function handlePartyFinder(request,env,url) {
     } else if (action === "cancel") {
       await env.DB.prepare("DELETE FROM party_finder WHERE (id=? OR ?='') AND owner=?").bind(id,id,owner).run();
     } else if (action !== "list" && action !== "peek") return reply({error:"Unknown action"},400);
-    const rows = await env.DB.prepare("SELECT * FROM party_finder WHERE expires>? ORDER BY expires DESC LIMIT 100").bind(now).all();
+    const read=()=>env.DB.prepare("SELECT * FROM party_finder WHERE expires>? ORDER BY expires DESC LIMIT 100").bind(now).all();
+    const rows = body.action==="peek"?await readWithSchemaFallback(read,e=>missingTable(e,["party_finder"]),bootstrap):await read();
     return reply({parties:rows.results.map(row=>{const members=JSON.parse(row.members);return {id:row.id,activity:row.activity,capacity:row.capacity,organizer:members[0]?.name,world:members[0]?.world??null,members:members.map(m=>m.name),owned:row.owner===owner,joined:members.some(m=>m.key===owner),expires:row.expires};})});
   } catch (error) { console.error("Party finder request failed",error); return reply({error:"Party finder unavailable"},500); }
 }
