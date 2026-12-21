@@ -28,7 +28,8 @@ export async function handleBoss(request,env,url){
   const admin=path==='/admin/boss-tygodnia'||path==='/api/boss-week/admin';
   if(admin&&!await isAdmin(request,env))return path.startsWith('/admin/')?Response.redirect(url.origin+'/',302):fail('Zaloguj się jako administrator.',403);
   if(path==='/admin/boss-tygodnia')return new Response(ADMIN_PAGE,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}});
-  const kill=path==='/api/boss-week/kc';
+  const directKill=path==='/api/boss-week/kc-direct';
+  const kill=path==='/api/boss-week/kc'||directKill;
   const pluginSession=path==='/api/boss-week/session';
   if(!admin&&!kill&&!pluginSession&&path!='/api/boss-week')return fail('Brak trasy',404);
   const post=request.method==='POST';
@@ -70,7 +71,7 @@ export async function handleBoss(request,env,url){
   }
   const player=key(b.player), boss=b.boss;
   if(kill){
-    if(!c||phase(c,now)!=='active'||!bosses.includes(boss)||!c.goals[boss]||b.contest!==c.id)return fail('Nieaktywne wyzwanie',409);
+    if(!c||phase(c,now)!=='active'||!bosses.includes(boss)||!c.goals[boss]||(!directKill&&b.contest!==c.id))return fail('Nieaktywne wyzwanie',409);
     if(!player)return fail('Nieprawidłowa postać',403);
     if(!Number.isSafeInteger(b.kc)||b.kc<1||!Number.isSafeInteger(b.ts)||b.ts<c.since||b.ts>now+5000||b.ts>=c.end||now-b.ts>120000)return fail('Nieprawidłowy KC lub czas');
     if(!/^[A-Za-z0-9_-]{40,60}$/.test(b.token||''))return fail('Brak parowania',403);
