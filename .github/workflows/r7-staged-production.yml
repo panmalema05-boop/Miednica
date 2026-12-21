@@ -1,0 +1,102 @@
+name: R7 staged production activation
+on:
+  push:
+    branches: [optimization/r7-production-release]
+    paths: ['.github/workflows/r7-staged-production.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r7-production-release' && github.event.head_commit.message == 'Authorize staged R5b R6 R7 production release 2026-12-21'
+    runs-on: ubuntu-latest
+    environment: mennica-worker-release
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Gate verified candidate and checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code c70e1005273269b387b525fca2b21f65625d5c56 HEAD -- src public worker.js worker.realtime.mjs wrangler.r7.production.jsonc scripts/build-realtime-release.mjs scripts/staging-profile.mjs tests
+          gh api repos/panmalema05-boop/Miednica/actions/runs/50877613018 --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'b4b9e3a6aebecdfca87e77dd25bdb81573fe18ee\tsuccess'
+          gh api repos/panmalema05-boop/Miednica/actions/runs/50875762930/attempts/1/jobs --jq '[.jobs[] | select((.name=="regression" or .name=="browser") and .conclusion=="success")] | length' | grep -Fx 2
+          node --check scripts/r7-production-smoke.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Activate stages with version lease and rollback
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"; rm -f wrangler.r7-stage-{5,6,7}.jsonc' EXIT
+          wrangler=./node_modules/.bin/wrangler
+          active_version() {
+            "$wrangler" deployments list --name konkurs-choinkowy > "$temp/deployments" 2>"$temp/errors" || return 1
+            node --input-type=module - "$temp/deployments" <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const rows=fs.readFileSync(process.argv[2],'utf8').split(/\r?\n/).filter(s=>/^Version\(s\):/.test(s));
+          assert.ok(rows.length);
+          const m=rows.at(-1).match(/\(100%\)\s+([a-f0-9-]{36})/i);
+          assert.ok(m,'No singular active version');
+          console.log(m[1]);
+          JS
+          }
+          previous=9362c217-0f7d-460f-9dcd-2d9201e7b30b
+          test "$(active_version)" = "$previous" || { echo 'Production changed since preflight; stop'; exit 1; }
+          node scripts/r7-production-smoke.mjs 0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          for(const stage of [5,6,7]){
+            const c=JSON.parse(fs.readFileSync('wrangler.r7.production.jsonc'));
+            c.vars.PLUGIN_EVENTS_WS_ENABLED=stage>=6?'true':'false';
+            c.vars.RADIO_PLUGIN_SNAPSHOT_ENABLED=stage>=7?'true':'false';
+            fs.writeFileSync('wrangler.r7-stage-'+stage+'.jsonc',JSON.stringify(c,null,2));
+          }
+          JS
+          for stage in 5 6 7; do
+            test "$(active_version)" = "$previous" || { echo 'Concurrent production modification; stop'; exit 1; }
+            cfg="wrangler.r7-stage-$stage.jsonc"
+            "$wrangler" deploy --dry-run --config "$cfg" --outdir "$temp/dry-$stage" > "$temp/dry.log" 2>&1 || { echo "Stage $stage dry-run failed"; exit 1; }
+            if ! "$wrangler" deploy --config "$cfg" > "$temp/deploy-$stage.log" 2>&1; then
+              echo "Stage $stage deploy command failed; inspect active version before retry"
+              active_version || true
+              exit 1
+            fi
+            version="$(node --input-type=module - "$temp/deploy-$stage.log" <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const m=fs.readFileSync(process.argv[2],'utf8').match(/Current Version ID:\s*([a-f0-9-]{36})/i);
+          assert.ok(m,'Deployment completed but version ID could not be verified');
+          console.log(m[1]);
+          JS
+          )"
+            test "$(active_version)" = "$version" || { echo "Stage $stage deployment version cannot be confirmed"; exit 1; }
+            echo "STAGE_${stage}_VERSION=$version"
+            if ! node scripts/r7-production-smoke.mjs "$stage"; then
+              if [ "$(active_version)" = "$version" ]; then
+                "$wrangler" rollback "$previous" --name konkurs-choinkowy --message "R7 activation stage $stage smoke failure" > "$temp/rollback.log" 2>&1 || { echo 'Rollback command failed; manual check needed'; exit 1; }
+                test "$(active_version)" = "$previous" || { echo 'Rollback version not confirmed'; exit 1; }
+                echo "STAGE_${stage}_ROLLED_BACK_TO=$previous"
+              else
+                echo 'Production changed externally; automatic rollback prohibited'
+              fi
+              exit 1
+            fi
+            previous="$version"
+          done
+          echo "R7_PRODUCTION_ACTIVE=$previous"
