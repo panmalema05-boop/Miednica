@@ -82,3 +82,13 @@ test('A11 shared follower rejects stale or unavailable alarm capability',()=>{
  status(true,undefined);assert.equal(client.isPresenceAlarmSupported(),false);
  client.stop();assert.equal(client.isPresenceAlarmSupported(),false);
 });
+
+test('A11 idle deferral guard preserves explicit transitions and bounded fallback',()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const guard=source.split('\n').find(line=>line.includes('if(window.OSRS_A11_IDLE_ALARM_ENABLED'));
+ assert.ok(guard);
+ const evaluate=(overrides={})=>runInNewContext('(function(){'+guard+';return false;})()',{
+ window:{OSRS_A11_IDLE_ALARM_ENABLED:true},periodic:true,browserEnabled:false,lastDisabledPresenceConfirmed:true,lastListenerObservation:{count:0,at:990000},lastDisabledPresenceAt:750000,Date:{now:()=>1000000},radioRealtime:{isPresenceAlarmSupported:()=>true},...overrides});
+ assert.equal(evaluate(),true);
+ for(const overrides of [{periodic:false},{browserEnabled:true},{lastDisabledPresenceConfirmed:false},{lastListenerObservation:{count:1,at:990000}},{lastListenerObservation:{count:0,at:925000}},{lastDisabledPresenceAt:700000},{lastDisabledPresenceAt:1000001},{radioRealtime:{isPresenceAlarmSupported:()=>false}},{window:{OSRS_A11_IDLE_ALARM_ENABLED:false}}])assert.equal(evaluate(overrides),false);
+});
