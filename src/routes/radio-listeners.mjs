@@ -22,7 +22,8 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
         if (env.RADIO_EXACT_COUNT_SCHEMA_READY === "true") {
           // Opt-in: prove stable, nonempty presence in the same atomic batch
           // as mutation/expiry. No process cache or extra freshness window.
-          const steadyCheck = body.enabled === true &&
+          const emptyCheck = env.RADIO_EMPTY_STEADY_READY === "true" && body.enabled !== true;
+          const steadyCheck = (body.enabled === true || emptyCheck) &&
             env.RADIO_HEARTBEAT_SCHEMA_READY === "true" &&
             env.RADIO_PRESENCE_STEADY_READY === "true";
           // D1 batch is atomic: no other writer can insert an expired row
@@ -43,10 +44,16 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
           row = results.at(-1).results[0];
           if (!Number.isSafeInteger(row?.count) || row.count < 0) throw new Error('Exact listener count schema not initialized');
           // Both statuses were already reconciled at this transaction's
-          // linearization point. Missing/mismatched status, zero listeners,
-          // disables and rejected renewals always retain the original path.
-          if (steadyCheck && row.count > 0 &&
-              row.plugin_count === Math.min(row.count, 50) && row.has_listeners === 1) {
+          // linearization point. Missing/mismatched status and real
+          // transitions always retain the original path.
+          // A9b: only a no-op disable with both zero statuses and no expired
+          // rows may skip the legacy reconciliation. Real transitions still
+          // pass through the original queue clearing and plugin event logic.
+          const stableEmpty = emptyCheck && row.count === 0 &&
+              row.plugin_count === 0 && row.has_listeners === 0 &&
+              results.slice(0,-1).every(result=>result.meta?.changes===0);
+          if (steadyCheck && (stableEmpty || (body.enabled === true && row.count > 0 &&
+              row.plugin_count === Math.min(row.count, 50) && row.has_listeners === 1))) {
             return Response.json({ success: true, count: row.count }, { headers: { "Cache-Control": "no-store" } });
           }
         } else {
