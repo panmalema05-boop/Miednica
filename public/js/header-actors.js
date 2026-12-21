@@ -52,15 +52,18 @@
     };
     speakNext();
   }
+  const shared=window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true&&window.OSRS_PUBLIC_DISCORD?.createReader("announcements");
   let loading = false, pending = false;
   async function loadAnnouncements() {
     if (document.hidden) return;
     if (loading) { pending = true; return; }
     loading = true;
     try {
-      const response = await fetch('/api/header-announcements', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000) });
-      if (!response.ok) return;
-      const result = await response.json(), next = result.announcements || {};
+      const result=shared?await shared.read():await (async()=>{
+        const response=await fetch('/api/header-announcements',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(!response.ok)throw Error('Announcements unavailable');
+        return response.json();
+      })(), next=result.announcements||{};
       const normalized = { left: normalize(next.left), dragon: normalize(next.dragon), rune: normalize(next.rune) };
       const version = JSON.stringify(normalized);
       if (version === state.version) return;

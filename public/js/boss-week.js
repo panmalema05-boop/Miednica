@@ -158,15 +158,19 @@
  }
  let realtimeAvailable=false,realtimePending=false;
  const realtimeEnabled=window.OSRS_REALTIME_BOSS_WEEK_ENABLED===true;
+ const shared=window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true&&window.OSRS_PUBLIC_DISCORD?.createReader("boss");
  async function refresh(){
    clearTimeout(timer);
    if(document.hidden)return;
    if(loading){if(realtimeEnabled)realtimePending=true;return;}
    loading=true;
    try{
-     const r=await fetch('/api/boss-week',{cache:'no-store',signal:AbortSignal.timeout(10000)});
-     if(!r.ok)throw Error();
-     render((await r.json()).round);
+     const payload=shared?await shared.read():await (async()=>{
+       const r=await fetch('/api/boss-week',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+       if(!r.ok)throw Error();
+       return r.json();
+     })();
+     render(payload.round);
    }catch{label.textContent='Boss tygodnia · brak połączenia';if(!round)root.textContent='Nie udało się pobrać wyników.'}
    finally{loading=false;if(!document.hidden){const delay=realtimePending?0:300000;realtimePending=false;timer=setTimeout(refresh,delay)}}
  }
