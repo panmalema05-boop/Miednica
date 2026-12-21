@@ -1,0 +1,16 @@
+name: R7 plugin snapshot
+on:
+  push:
+    branches: [optimization/r7-plugin-snapshot]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check worker.js && node --test tests/plugin-snapshot-r7.test.mjs

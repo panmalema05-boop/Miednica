@@ -17,6 +17,7 @@ import { handleClueWallet } from "./src/routes/clue-wallet.mjs";
 import { handleQueueSkip } from "./src/routes/radio-queue-skip.mjs";
 import { handleRadioSkip } from "./src/routes/radio-skip.mjs";
 import { handlePartyFinder } from "./src/routes/party-finder.mjs";
+import { handlePluginSnapshot } from "./src/routes/plugin-snapshot.mjs";
 import { handleRadioPairing } from "./src/routes/radio-pairing.mjs";
 import { handleRadioTelemetry } from "./src/routes/radio-telemetry.mjs";
 import { handleDropPhotos } from "./src/routes/drop-photos.mjs";
@@ -103,6 +104,8 @@ export default {
     const discordFeedResponse = await handleDiscordFeed(request,env,url);
     if (discordFeedResponse) return discordFeedResponse;
 
+    const pluginSnapshotResponse = await handlePluginSnapshot(request,env,url,ensureRadioBanTables,ctx);
+    if (pluginSnapshotResponse) return pluginSnapshotResponse;
     const radioTelemetryResponse = await handleRadioTelemetry(request,env,url,ctx);
     if (radioTelemetryResponse) return radioTelemetryResponse;
 
