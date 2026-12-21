@@ -34,9 +34,11 @@ export class RealtimeHub {
     if(path==="/connect-plugin"&&this.env?.PLUGIN_EVENTS_WS_ENABLED!=="true")return new Response("Not found",{status:404});
     const pair = new WebSocketPair();
     if(path==="/connect-plugin"){
-      this.ctx.acceptWebSocket(pair[1],["plugin-events-v1"]);
+      const coffer=url.searchParams.get("coffer")==="1";
+      this.ctx.acceptWebSocket(pair[1],coffer?["plugin-events-v1","plugin-coffer-v1"]:["plugin-events-v1"]);
       pair[1].serializeAttachment({pluginOnly:true});
       pair[1].send(JSON.stringify({version:1,type:"plugin-events-ready"}));
+      if(coffer)pair[1].send(JSON.stringify({version:1,type:"plugin-coffer-ready"}));
       return new Response(null,{status:101,webSocket:pair[0]});
     }
     const presence=this.presenceEnabled();
@@ -61,6 +63,14 @@ export class RealtimeHub {
     let n=0;
     for(const socket of this.ctx.getWebSockets("plugin-events-v1")){
       try{socket.send(JSON.stringify({version:1,type:"plugin-events-invalidated"}));n++;}catch{try{socket.close(1011,"Delivery failed");}catch{}}
+    }
+    return n;
+  }
+  publishPluginCoffer(value,updatedAt){
+    if(this.env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||typeof value!=="string"||!value||value.length>40||/[<>\x00-\x1f\x7f]/.test(value)||!Number.isSafeInteger(updatedAt))return 0;
+    let n=0;
+    for(const socket of this.ctx.getWebSockets("plugin-coffer-v1")){
+      try{socket.send(JSON.stringify({version:1,type:"plugin-coffer-value",value,updatedAt}));n++;}catch{try{socket.close(1011,"Delivery failed");}catch{}}
     }
     return n;
   }
