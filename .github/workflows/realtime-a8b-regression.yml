@@ -1,0 +1,56 @@
+name: Realtime A8b isolated reduction audit
+on:
+  push:
+    branches: [optimization/realtime-a8b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm scope and rollback base
+        run: |
+          git merge-base --is-ancestor d1813287b0cb2bff7898c54187e7b1e2a7439196 HEAD
+          git diff --name-only d1813287b0cb2bff7898c54187e7b1e2a7439196 HEAD > /tmp/a8b-paths
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const allowed=new Set([
+            'public/js/boss-week.js','public/js/header-actors.js','public/js/chat.js',
+            'public/js/radio.js','public/js/radio-presence.js','public/js/realtime-polling.js',
+            'public/js/realtime-shared.js','scripts/build-realtime-release.mjs','scripts/staging-profile.mjs',
+            'src/routes/achievements.mjs','src/realtime/durable-object.mjs',
+            'tests/realtime-a8b.test.mjs','tests/realtime-a8b-browser.mjs',
+            'docs/REALTIME-A8B.md','docs/modules/radio.md','docs/modules/chat.md',
+            'docs/modules/achievements-discord.md','wrangler.realtime-a8b.candidate.jsonc',
+            '.github/workflows/realtime-a8b-regression.yml'
+          ]);
+          const paths=readFileSync('/tmp/a8b-paths','utf8').trim().split('\n');
+          assert.ok(paths.every(path=>allowed.has(path)),paths.join('\n'));
+          console.log('A8B_SCOPE_AUDIT '+JSON.stringify(paths));
+          JS
+      - run: node tests/static-checks.mjs
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Candidate dry-run only (no deployment)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --dry-run --config wrangler.realtime-a8b.candidate.jsonc --outdir /tmp/mennica-a8b
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: node tests/auth-events-browser-a7b.mjs
+      - run: node tests/realtime-a8b-browser.mjs

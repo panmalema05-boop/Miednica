@@ -13,3 +13,10 @@ GET /api/clan/achievements?dropPage=N returns 30 non-Collection Log events order
 
 ## Scheduled events calendar
 Independent #discordCalendar module, js/discord-calendar.js and css/discord-calendar.css. GET /api/discord/calendar uses DISCORD_GUILD_ID and secret DISCORD_BOT_TOKEN, read-only Discord REST, 60s per-isolate cache. Only scheduled/active external events (no channel ID) are exposed to avoid publishing private channel events. Public fields: name, description, start/end, location, interested count and event URL. Warsaw time, refresh every 60s while visible. Existing message feed unchanged. Live API and responsive browser tests pending.
+
+## A8b candidate
+Public achievement GET reads first and initializes only if a known table is
+missing. Existing monthly player counter row avoids an idempotent insert;
+record reconciliation stays conditional and atomic. Public Discord/boss/header
+overlap sharing uses credentials-omitted requests with bounded peer wait.
+No changes to RuneLite ingestion or admin writes. See docs/REALTIME-A8B.md.

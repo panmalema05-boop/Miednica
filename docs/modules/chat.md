@@ -18,3 +18,9 @@ All chat child ID lookups now resolve through chatElement() inside #osrsChat. Ev
 
 ## A7b candidate
 Successful DJ login/logout sends a constant local revalidation hint, and server-verified admin status is reflected in the chat's role UI. Message sending and pairing are unchanged and remain server-authorized.
+
+## A8b candidate
+Healthy history checkpoint 300s, 10s on HTTP/socket failure; invalidations,
+pairing and visibility return refresh promptly. Paired nick stays in private
+response headers and every mutation rechecks server authentication. No
+history+identity response shared between tabs. See docs/REALTIME-A8B.md.

@@ -36,3 +36,10 @@ radio-telemetry.js reports matching track progress to RuneLite using injected pl
 
 ## A7b candidate
 The radio uses its existing direct WebSocket for opt-in generic auth invalidation and capability confirmation. Private HTTP status has a per-session expiry delay header; a visibility-aware scheduler falls back to 60s when capability or status validation is unavailable. The same-document server status updates radio and admin/chat controls; no private data crosses BroadcastChannel. See docs/REALTIME-A7B.md.
+
+## A8b candidate
+Healthy state reconciliation 60s; immediate invalidation and focus return,
+3s fallback on socket/HTTP failure. Confirmed idle/empty radio only defers
+presence to a 60s safety check; active leases still renew every 15s, expiry
+45s. Existing shared successful heartbeat helper is opt-in. No private radio
+snapshot shared. See docs/REALTIME-A8B.md for measurements and rollback.
