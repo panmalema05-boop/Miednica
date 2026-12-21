@@ -92,7 +92,7 @@ export async function connectPluginEvents(request,env) {
   if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response("WebSocket required",{status:426});
   const url=new URL(request.url),origin=request.headers.get("Origin");
   if(origin!==null&&origin!==url.origin)return new Response("Forbidden",{status:403});
-  if(url.search && url.search!=="?coffer=1")return new Response("Unexpected query",{status:400});
+  if(url.search && !["?coffer=1","?party=1","?coffer=1&party=1"].includes(url.search))return new Response("Unexpected query",{status:400});
   try {
     const ip=request.headers.get("CF-Connecting-IP"),limiter=env.REALTIME_CONNECT_LIMITER;
     if(!ip||!limiter)return new Response("Unavailable",{status:503});
@@ -112,4 +112,9 @@ export async function notifyPluginEvents(env,ctx) {
 export async function notifyPluginCoffer(env,value,updatedAt){
   if(env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return;
   try{await pluginHub(env)?.publishPluginCoffer(value,updatedAt);}catch{}
+}
+
+export async function notifyPluginParty(env){
+  if(env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return;
+  try{await pluginHub(env)?.publishPluginParty();}catch{}
 }
