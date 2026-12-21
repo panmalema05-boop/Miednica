@@ -23,3 +23,6 @@ jobs:
       - run: node --test tests/realtime-a11-alarm.test.mjs
       - run: node tests/static-checks.mjs
       - run: node --test tests/*.test.mjs
+
+      - run: npm ci
+      - run: A11_D1_LOCAL=1 node --test tests/realtime-a11-alarm.test.mjs
