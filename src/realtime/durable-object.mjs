@@ -2,6 +2,8 @@ import { DurableObject } from "cloudflare:workers";
 import { RealtimeHub as HubCore } from "./hub.mjs";
 export class RealtimeHub extends DurableObject {
   constructor(ctx,env){super(ctx,env);this.core=new HubCore(ctx,env);}
+  alarm(){return this.core.alarm();}
+  ensurePresenceAlarm(){return this.core.ensurePresenceAlarm();}
   fetch(request){return this.core.fetch(request);}
   publish(topic){return this.core.publish(topic);}
   publishAuthStatus(){return this.core.publishAuthStatus();}
