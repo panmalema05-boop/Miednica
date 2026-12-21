@@ -110,3 +110,17 @@ test('A11 simulated hour of idle presence with fresh observations',()=>{
   console.log('A11_IDLE_MODEL '+JSON.stringify({size,before,after,saved:before-after}));
  }
 });
+
+test('A11 counts SQL statements for stable idle and active alarm paths',async()=>{
+ const {handleRadioListeners}=await import('../src/routes/radio-listeners.mjs');
+ for(const count of [0,1,5,10,25]){
+  let sql=0;
+  const DB={prepare(q){return {bind(){return this;},async first(){sql++;return q.includes('listener_count')?{listener_count:count}:{has_listeners:Number(count>0)};},async run(){sql++;return {meta:{changes:0}};}};},async batch(items){sql+=items.length;return items.map((_,i)=>i===items.length-1?{results:[{count,plugin_count:count,has_listeners:Number(count>0)}]}:{meta:{changes:0}});}};
+  const env={...flags,DB,RADIO_EMPTY_STEADY_READY:'true',RADIO_PRESENCE_STEADY_READY:'true'};
+  const url=new URL('https://example.test/api/radio/listeners');
+  const call=async expiryOnly=>{sql=0;const res=await handleRadioListeners(new Request(url,{method:'POST',body:JSON.stringify({clientId:'synthetic-client-0001',enabled:count>0})}),env,url,null,{expiryOnly});assert.equal(res.status,200);assert.equal((await res.json()).count,count);return sql;};
+  const heartbeat=await call(false),alarm=await call(true);
+  assert.ok(heartbeat>0&&alarm>0);
+  console.log('A11_SQL_MODEL '+JSON.stringify({count,heartbeat,alarm}));
+ }
+});
