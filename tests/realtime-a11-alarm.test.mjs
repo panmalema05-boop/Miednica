@@ -135,3 +135,38 @@ test('A11 alarm retains reconciliation on cleanup changes or inconsistent status
  assert.equal(res.status,200);assert.equal(reconciled,true);
  }
 });
+
+test('A11 local D1 stable presence audit',{skip:process.env.A11_D1_LOCAL!=='1'},async()=>{
+ const {getPlatformProxy}=await import('wrangler');
+ const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {exactListenerCountSchema}=await import('../scripts/radio-exact-count-schema.mjs');
+ const {handleRadioListeners}=await import('../src/routes/radio-listeners.mjs');
+ const dir=mkdtempSync(join(tmpdir(),'a11-d1-'));
+ let proxy;
+ try{
+ const configPath=join(dir,'wrangler.jsonc');
+ writeFileSync(configPath,JSON.stringify({name:'a11-local',compatibility_date:'2026-12-01',d1_databases:[{binding:'DB',database_name:'a11-disposable',database_id:'00000000-0000-4000-8000-000000000011'}]}));
+ proxy=await getPlatformProxy({configPath,persist:false});
+ const raw=proxy.env.DB;
+ const exec=async q=>raw.prepare(q).run();
+ await exec('CREATE TABLE radio_listeners(client_id TEXT PRIMARY KEY,last_seen INTEGER NOT NULL)');
+ await exec('CREATE INDEX idx_radio_listeners_last_seen ON radio_listeners(last_seen)');
+ for(const q of readFileSync(new URL('../migrations/0001_radio_heartbeat_schema.sql',import.meta.url),'utf8').replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean))await exec(q);
+ for(const q of exactListenerCountSchema)await exec(q);
+ let metrics;
+ const record=r=>{assert.ok(Number.isFinite(r.meta.rows_read)&&Number.isFinite(r.meta.rows_written));metrics.sql++;metrics.read+=r.meta.rows_read;metrics.write+=r.meta.rows_written;return r;};
+ const wrap=stmt=>({stmt,bind(...a){return wrap(stmt.bind(...a));},async run(){return record(await stmt.run());},async first(){return record(await stmt.all()).results[0]??null;}});
+ const DB={prepare:q=>wrap(raw.prepare(q)),batch:async items=>(await raw.batch(items.map(i=>i.stmt))).map(record)};
+ const url=new URL('https://example.test/api/radio/listeners');
+ for(const size of [0,1,5,10,25]){
+ await exec('DELETE FROM radio_listeners');
+ for(let i=0;i<size;i++)await raw.prepare('INSERT INTO radio_listeners VALUES (?,?)').bind('synthetic-client-'+String(i).padStart(4,'0'),Date.now()).run();
+ await exec('UPDATE radio_plugin_status SET listener_count='+size);
+ await exec('UPDATE radio_listener_status SET has_listeners='+Number(size>0));
+ const measure=async expiryOnly=>{metrics={sql:0,read:0,write:0};const res=await handleRadioListeners(new Request(url,{method:'POST',body:JSON.stringify({clientId:'synthetic-client-0000',enabled:size>0})}),{...flags,DB,RADIO_EMPTY_STEADY_READY:'true',RADIO_PRESENCE_STEADY_READY:'true'},url,null,{expiryOnly});assert.equal(res.status,200);assert.equal((await res.json()).count,size);return {...metrics};};
+ console.log('A11_LOCAL_D1 '+JSON.stringify({size,heartbeat:await measure(false),alarm:await measure(true)}));
+ }
+ }finally{try{await proxy?.dispose();}finally{rmSync(dir,{recursive:true,force:true});}}
+});
