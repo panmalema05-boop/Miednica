@@ -39,7 +39,7 @@ export class RealtimeHub {
     }else this.ctx.acceptWebSocket(pair[1]);
     if(presence||radioOnly)pair[1].serializeAttachment({presence,lastAt:0,clientId:null,...(radioOnly?{radioOnly:true}:{})});
     if(presence){
-      pair[1].send(JSON.stringify({version:1,type:"presence-ready"}));
+      pair[1].send(JSON.stringify({version:1,type:"presence-ready",...(this.presenceAlarmEnabled()?{alarmSupported:true}:{})}));
     }
     if(this.env?.AUTH_STATUS_EVENTS_ENABLED==="true"&&!radioOnly)pair[1].send(JSON.stringify({version:1,type:"auth-status-ready"}));
     return new Response(null, { status: 101, webSocket: pair[0] });
