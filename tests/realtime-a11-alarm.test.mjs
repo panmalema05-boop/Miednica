@@ -36,3 +36,12 @@ for(const count of [0,1,5,10,25]){
   assert.ok(statements.some(sql=>sql.includes('radio_listener_exact_count')));
  });
 }
+
+for(const clients of [1,5,10,25]){
+ test('A11 coalesces '+clients+' simultaneous alarm requests',async()=>{
+  const f=fixture(flags);
+  const results=await Promise.all(Array.from({length:clients},()=>f.hub.ensurePresenceAlarm()));
+  assert.ok(results.every(result=>result===true));
+  assert.equal(f.writes(),1);
+ });
+}
