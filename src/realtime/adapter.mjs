@@ -75,3 +75,9 @@ export async function notifyAuthStatus(env){
   if(env?.REALTIME_ENABLED!=="true"||env?.AUTH_STATUS_EVENTS_ENABLED!=="true")return false;
   try{const target=hub(env);if(!target)return false;await target.publishAuthStatus();return true;}catch{return false;}
 }
+
+// Internal only: arm expiry for HTTP listeners as well as WebSocket listeners.
+export async function ensureRadioPresenceAlarm(env){
+  if(env?.RADIO_PRESENCE_ALARM_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return false;
+  try{const target=hub(env);return target?await target.ensurePresenceAlarm():false;}catch{return false;}
+}
