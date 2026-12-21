@@ -19,7 +19,7 @@ jobs:
         run: |
           git merge-base --is-ancestor d64bea9ca0dc9314a25c196886c8357c76701905 HEAD
           git diff --name-only d64bea9ca0dc9314a25c196886c8357c76701905 HEAD | tee /tmp/a11-paths
-          if grep -vEx '(src/routes/radio-listeners.mjs|src/realtime/(hub|adapter|durable-object).mjs|public/js/realtime-client.js|public/js/realtime-shared.js|public/js/radio.js|tests/browser/radio-pairing.spec.mjs|tests/realtime-a11-alarm.test.mjs|scripts/staging-profile.mjs|scripts/build-realtime-release.mjs|wrangler.realtime-a11.candidate.jsonc|wrangler.realtime-a11.production.jsonc|.github/workflows/realtime-a11-regression.yml)' /tmp/a11-paths; then exit 1; fi
+          if grep -vEx '(src/routes/radio-listeners.mjs|src/realtime/(hub|adapter|durable-object).mjs|public/js/realtime-client.js|public/js/realtime-shared.js|public/js/radio.js|tests/browser/radio-pairing.spec.mjs|tests/realtime-a11-alarm.test.mjs|scripts/staging-profile.mjs|scripts/build-realtime-release.mjs|wrangler.realtime-a11.candidate.jsonc|wrangler.realtime-a11.production.jsonc|\.github/workflows/realtime-a11-regression\.yml|\.github/workflows/a11-production-release\.yml|docs/a11-production-runbook\.md)' /tmp/a11-paths; then exit 1; fi
       - run: node --test tests/realtime-a11-alarm.test.mjs
       - run: node tests/static-checks.mjs
       - run: node --test tests/*.test.mjs
