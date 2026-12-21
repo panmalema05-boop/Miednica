@@ -92,13 +92,13 @@ export async function connectPluginEvents(request,env) {
   if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response("WebSocket required",{status:426});
   const url=new URL(request.url),origin=request.headers.get("Origin");
   if(origin!==null&&origin!==url.origin)return new Response("Forbidden",{status:403});
-  if(url.search)return new Response("Unexpected query",{status:400});
+  if(url.search && url.search!=="?coffer=1")return new Response("Unexpected query",{status:400});
   try {
     const ip=request.headers.get("CF-Connecting-IP"),limiter=env.REALTIME_CONNECT_LIMITER;
     if(!ip||!limiter)return new Response("Unavailable",{status:503});
     if(!(await limiter.limit({key:"plugin:"+ip})).success)return new Response("Too many connections",{status:429,headers:{"Retry-After":"60"}});
     const target=pluginHub(env);
-    return target?await target.fetch(new Request("https://realtime.internal/connect-plugin",{headers:{Upgrade:"websocket"}})):new Response("Unavailable",{status:503});
+    return target?await target.fetch(new Request("https://realtime.internal/connect-plugin"+url.search,{headers:{Upgrade:"websocket"}})):new Response("Unavailable",{status:503});
   }catch{return new Response("Unavailable",{status:503});}
 }
 // Public hint only after durable event insert. No D1 writes or player data here.
@@ -107,4 +107,9 @@ export async function notifyPluginEvents(env,ctx) {
   const publish=async()=>{try{await pluginHub(env)?.publishPluginEvents();}catch{}};
   if(typeof ctx?.waitUntil==="function"){try{ctx.waitUntil(publish());}catch{}}
   else await publish();
+}
+
+export async function notifyPluginCoffer(env,value,updatedAt){
+  if(env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return;
+  try{await pluginHub(env)?.publishPluginCoffer(value,updatedAt);}catch{}
 }
