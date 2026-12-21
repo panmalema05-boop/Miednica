@@ -58,7 +58,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
           const stableEmpty = emptyCheck && row.count === 0 &&
               row.plugin_count === 0 && row.has_listeners === 0 &&
               results.slice(0,-1).every(result=>result.meta?.changes===0);
-          if (steadyCheck && (stableEmpty || (body.enabled === true && row.count > 0 &&
+          if (steadyCheck && (stableEmpty || ((body.enabled === true || (expiryOnly && results.slice(0,-1).every(result=>result.meta?.changes===0))) && row.count > 0 &&
               row.plugin_count === Math.min(row.count, 50) && row.has_listeners === 1))) {
             await armAfterJoin(row.count);
             return Response.json({ success: true, count: row.count }, { headers: { "Cache-Control": "no-store" } });
