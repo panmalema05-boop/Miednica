@@ -66,3 +66,19 @@ test('A11 browser handshake supports legacy and optional capability, resets on d
  assert.equal(client.isPresenceAlarmSupported(),false);
  client.stop();
 });
+
+test('A11 shared follower rejects stale or unavailable alarm capability',()=>{
+ let channel,tick,now=100000;
+ const window={navigator:{locks:{request:()=>new Promise(()=>{})}},BroadcastChannel:class{constructor(){channel=this;}close(){}},setInterval(fn){tick=fn;return 1;},clearInterval(){},OSRS_REALTIME:{}};
+ runInNewContext(readFileSync(new URL('../public/js/realtime-shared.js',import.meta.url),'utf8'),{window,AbortController,Date:{now:()=>now}});
+ const client=window.OSRS_REALTIME_SHARED.createClient();
+ client.start();
+ const status=(available,alarmSupported)=>channel.onmessage({data:{type:'status',available,alarmSupported}});
+ status(true,true);assert.equal(client.isPresenceAlarmSupported(),true);
+ now+=15001;assert.equal(client.isPresenceAlarmSupported(),false);
+ tick();assert.equal(client.isAvailable(),false);
+ status(true,true);assert.equal(client.isPresenceAlarmSupported(),true);
+ status(false,true);assert.equal(client.isPresenceAlarmSupported(),false);
+ status(true,undefined);assert.equal(client.isPresenceAlarmSupported(),false);
+ client.stop();assert.equal(client.isPresenceAlarmSupported(),false);
+});
