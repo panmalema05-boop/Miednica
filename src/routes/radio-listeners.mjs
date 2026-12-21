@@ -20,10 +20,10 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
         const refreshOnly=transport?.refreshOnly===true;
         if(refreshOnly&&(body.enabled!==true||env.RADIO_EXACT_COUNT_SCHEMA_READY!=="true"))return Response.json({success:false},{status:409});
         if (expiryOnly && (env.RADIO_PRESENCE_ALARM_ENABLED !== "true" || env.RADIO_EXACT_COUNT_SCHEMA_READY !== "true" || env.RADIO_HEARTBEAT_SCHEMA_READY !== "true")) return Response.json({success:false},{status:409});
-        // Arm before an HTTP join; preserve legacy reconciliation if the alarm is unavailable.
-        if (!expiryOnly && !refreshOnly && body.enabled === true && env.RADIO_PRESENCE_ALARM_ENABLED === "true") {
-          await ensureRadioPresenceAlarm(env);
-        }
+        // Confirm alarm coverage after the listener mutation commits.
+        const armAfterJoin = async count => {
+          if (!expiryOnly && !refreshOnly && body.enabled === true && count > 0 && env.RADIO_PRESENCE_ALARM_ENABLED === "true") await ensureRadioPresenceAlarm(env);
+        };
         let row;
         if (env.RADIO_EXACT_COUNT_SCHEMA_READY === "true") {
           // Opt-in: prove stable, nonempty presence in the same atomic batch
@@ -60,6 +60,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
               results.slice(0,-1).every(result=>result.meta?.changes===0);
           if (steadyCheck && (stableEmpty || (body.enabled === true && row.count > 0 &&
               row.plugin_count === Math.min(row.count, 50) && row.has_listeners === 1))) {
+            await armAfterJoin(row.count);
             return Response.json({ success: true, count: row.count }, { headers: { "Cache-Control": "no-store" } });
           }
         } else {
@@ -158,6 +159,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
           if(typeof transport?.onChange==="function"){try{transport.onChange();}catch{}}
           else if(ctx&&env.REALTIME_ENABLED==="true"&&env.REALTIME_HUB&&typeof ctx.waitUntil==="function"){try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}}
         }
+        await armAfterJoin(count);
         return Response.json({ success: true, count }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Nie udało się zaktualizować licznika słuchaczy: " + err.message }, { status: 500 });
