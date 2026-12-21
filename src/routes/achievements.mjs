@@ -1,3 +1,4 @@
+import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import { sha256 } from "../auth.mjs";
 import { getWarsawWeekBounds, getWarsawMonthBounds } from "../warsaw-calendar.mjs";
 import { ensureClanAchievementTables } from "../storage/achievements.mjs";
@@ -5,7 +6,8 @@ export async function handleAchievements(request,env,url){
     // Clan achievements: public event list and last ten screenshots.
     if (url.pathname === "/api/clan/achievements" && request.method === "GET") {
       try {
-        await ensureClanAchievementTables(env);
+        const readFirst=env.ACHIEVEMENT_READ_FIRST_ENABLED==="true";
+        const read=async()=>{
         const requestedPage = Number(url.searchParams.get("dropPage") || 1);
         const pageSize = 30;
         const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM clan_achievements WHERE category <> 'COLLECTION_LOG'").first();
@@ -97,10 +99,14 @@ export async function handleAchievements(request,env,url){
         let monthlyTopEntryCount = 0;
         if (monthlyTop) {
           const monthlyPlayerKey = String(monthlyTop.player_key || "").toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim();
-          await env.DB.prepare(
-            "INSERT OR IGNORE INTO clan_monthly_player_entries (player_key, player_name, entry_count, updated_at) VALUES (?, ?, 1, ?)"
-          ).bind(monthlyPlayerKey, monthlyTop.player_name, Date.now()).run();
-          const monthlyEntry = await env.DB.prepare("SELECT entry_count FROM clan_monthly_player_entries WHERE player_key = ?").bind(monthlyPlayerKey).first();
+          const readMonthly=()=>env.DB.prepare("SELECT entry_count FROM clan_monthly_player_entries WHERE player_key = ?").bind(monthlyPlayerKey).first();
+          let monthlyEntry=readFirst?await readMonthly():null;
+          if(!monthlyEntry){
+            await env.DB.prepare(
+              "INSERT OR IGNORE INTO clan_monthly_player_entries (player_key, player_name, entry_count, updated_at) VALUES (?, ?, 1, ?)"
+            ).bind(monthlyPlayerKey, monthlyTop.player_name, Date.now()).run();
+            monthlyEntry=await readMonthly();
+          }
           monthlyTopEntryCount = Number(monthlyEntry?.entry_count || 1);
         }
         return Response.json({
@@ -156,6 +162,15 @@ export async function handleAchievements(request,env,url){
             imageUrl: "/api/clan/drops/image?id=" + encodeURIComponent(photo.photo_id)
           }))
         }, { headers: { "Cache-Control": "no-store" } });
+        };
+        // Schema repair only on recognised missing tables; never retry quota,
+        // authorization or network errors. Plugin and admin writes are unchanged.
+        if(readFirst)return await readWithSchemaFallback(read,error=>missingTable(error,[
+          "clan_achievements","clan_drop_photos","clan_weekly_record_reset_state","clan_weekly_reset_state",
+          "clan_weekly_aggregate_record","clan_monthly_gp_reset_state","clan_weekly_player_entries","clan_monthly_player_entries"
+        ]),()=>ensureClanAchievementTables(env));
+        await ensureClanAchievementTables(env);
+        return await read();
       } catch (err) {
         return Response.json({ error: "Nie udalo sie pobrac osiagniec klanu." }, { status: 500, headers: { "Cache-Control": "no-store" } });
       }
