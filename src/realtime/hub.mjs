@@ -134,6 +134,9 @@ export class RealtimeHub {
       const url=new URL("https://realtime.internal/api/radio/listeners");
       const response=await handleRadioListeners(new Request(url,{method:"POST",body:JSON.stringify({clientId:m.clientId,enabled:true})}),this.env,url,null,{refreshOnly:true,onChange:()=>this.publish("radio")});
       if(response.ok)data=await response.json();
+      if(data?.success===true&&data.count>0&&this.presenceAlarmEnabled()){
+        try{await this.ensurePresenceAlarm();}catch{data=null;}
+      }
     }catch{}
     try{socket.send(JSON.stringify({version:1,type:"presence-ack",requestId:m.requestId,success:data?.success===true,...(data?.success===true?{count:data.count}:{})}));}catch{}
   }
