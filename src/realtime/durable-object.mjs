@@ -6,6 +6,7 @@ export class RealtimeHub extends DurableObject {
   ensurePresenceAlarm(){return this.core.ensurePresenceAlarm();}
   fetch(request){return this.core.fetch(request);}
   publish(topic){return this.core.publish(topic);}
+  publishPluginCoffer(value,updatedAt){return this.core.publishPluginCoffer(value,updatedAt);}
   publishPluginEvents(){return this.core.publishPluginEvents();}
   publishAuthStatus(){return this.core.publishAuthStatus();}
   publishTelemetryLease(videoId,startedAt,expiresAt){return this.core.publishTelemetryLease(videoId,startedAt,expiresAt);}
