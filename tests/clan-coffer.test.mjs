@@ -20,3 +20,18 @@ test('clan coffer is persistent, administrator-only and readable without login',
  assert.equal(r.headers.get('cache-control'),'no-store');
  assert.equal((await r.json()).value,'0 GP');
 });
+
+test('coffer initializes once for concurrent reads and retries failed initialization',async()=>{
+ const url=new URL('https://example.test/api/clan-coffer');
+ let creates=0,reads=0;
+ const env={DB:{prepare(q){return {
+  async run(){if(q.startsWith('CREATE TABLE')&&++creates===1)throw Error('temporary');},
+  async first(){reads++;return null;}
+ };}}};
+ const get=()=>handleClanCoffer(new Request(url),env,url);
+ assert.equal((await get()).status,500);
+ const responses=await Promise.all([get(),get(),get()]);
+ assert.deepEqual(responses.map(r=>r.status),[200,200,200]);
+ assert.equal(creates,2);
+ assert.equal(reads,3);
+});
