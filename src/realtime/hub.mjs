@@ -41,12 +41,17 @@ export class RealtimeHub {
     if(presence){
       pair[1].send(JSON.stringify({version:1,type:"presence-ready"}));
     }
+    if(this.env?.AUTH_STATUS_EVENTS_ENABLED==="true"&&!radioOnly)pair[1].send(JSON.stringify({version:1,type:"auth-status-ready"}));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
   // Internal RPC only; clients cannot publish through a socket.
   publish(topic) {
     if(topic==="radio")this.publicRead=null;
     return this.broadcast(createInvalidation(topic),topic);
+  }
+  publishAuthStatus(){
+    if(this.env?.AUTH_STATUS_EVENTS_ENABLED!=="true")return 0;
+    return this.broadcast(JSON.stringify({version:1,type:"auth-status-invalidated"}),"auth-status");
   }
   publishTelemetryLease(videoId,startedAt,expiresAt) {
     return this.broadcast(createTelemetryLease(videoId,startedAt,expiresAt),"radio");

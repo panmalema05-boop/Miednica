@@ -59,7 +59,7 @@ export default {
     const womResponse = await handleWom(request,url);
     if (womResponse) return womResponse;
 
-    const sessionsResponse = await handleSessions(request,env,url);
+    const sessionsResponse = await handleSessions(request,env,url,ctx);
     if (sessionsResponse) return sessionsResponse;
 
     const contestResponse = await handleContest(request,env,url);

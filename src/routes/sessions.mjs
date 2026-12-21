@@ -1,5 +1,10 @@
 import { SESSION_COOKIE, DJ_SESSION_COOKIE, toHex, hashPassword, sha256, cookieValue, isAdmin, sessionCookie } from "../auth.mjs";
-export async function handleSessions(request,env,url){
+import { notifyAuthStatus } from "../realtime/adapter.mjs";
+export async function handleSessions(request,env,url,ctx){
+    function publishAuthChange(){
+      if(env.AUTH_STATUS_EVENTS_ENABLED!=="true"||env.REALTIME_ENABLED!=="true"||typeof ctx?.waitUntil!=="function")return;
+      try{ctx.waitUntil(notifyAuthStatus(env));}catch{}
+    }
     // Konfiguracja pierwszego hasla i logowanie. Pierwsze haslo ustawia wlasciciel po wdrozeniu.
     if (url.pathname === "/api/admin/login" && request.method === "POST") {
       try {
@@ -24,7 +29,7 @@ export async function handleSessions(request,env,url){
     }
     if (url.pathname === "/api/admin/logout" && request.method === "POST") {
       const token = cookieValue(request, SESSION_COOKIE);
-      if (token) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+      if (token) {const result=await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash = ?").bind(await sha256(token)).run();if(result.meta?.changes)publishAuthChange();}
       return Response.json({ success: true }, { headers: { "Set-Cookie": sessionCookie("", 0), "Cache-Control": "no-store" } });
     }
 
@@ -40,6 +45,7 @@ export async function handleSessions(request,env,url){
         await env.DB.prepare("INSERT INTO dj_credentials (id, salt, password_hash, updated_at) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET salt = excluded.salt, password_hash = excluded.password_hash, updated_at = excluded.updated_at").bind(salt, passwordHash, Date.now()).run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS dj_sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)").run();
         await env.DB.prepare("DELETE FROM dj_sessions").run();
+        publishAuthChange();
         return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) { return Response.json({ error: "Nie udało się ustawić hasła DJ: " + err.message }, { status: 500 }); }
     }
@@ -58,7 +64,7 @@ export async function handleSessions(request,env,url){
     }
     if (url.pathname === "/api/dj/logout" && request.method === "POST") {
       const token = cookieValue(request, DJ_SESSION_COOKIE);
-      if (token) await env.DB.prepare("DELETE FROM dj_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+      if (token) {const result=await env.DB.prepare("DELETE FROM dj_sessions WHERE token_hash = ?").bind(await sha256(token)).run();if(result.meta?.changes)publishAuthChange();}
       return Response.json({ success: true }, { headers: { "Set-Cookie": `${DJ_SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`, "Cache-Control": "no-store" } });
     }
 

@@ -69,3 +69,9 @@ export async function coalesceRadioPublic(env){
   try{const target=hub(env);return target?await target.readRadioPublic():null;}catch{return null;}
 }
 
+
+// Generic public invalidation only, after a successful session revocation.
+export async function notifyAuthStatus(env){
+  if(env?.REALTIME_ENABLED!=="true"||env?.AUTH_STATUS_EVENTS_ENABLED!=="true")return false;
+  try{const target=hub(env);if(!target)return false;await target.publishAuthStatus();return true;}catch{return false;}
+}

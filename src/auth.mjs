@@ -17,11 +17,13 @@ function cookieValue(request, name) {
   for (const part of raw.split(";")) { const i = part.indexOf("="); if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim()); }
   return "";
 }
-async function isAdmin(request, env) {
+async function adminSessionRow(request, env, includeExpiry = false) {
   const token = cookieValue(request, SESSION_COOKIE);
-  if (!token) return false;
-  const row = await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), Date.now()).first();
-  return !!row;
+  if (!token) return null;
+  return env.DB.prepare("SELECT " + (includeExpiry ? "expires_at" : "token_hash") + " FROM admin_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), Date.now()).first();
+}
+async function isAdmin(request, env) {
+  return !!(await adminSessionRow(request,env));
 }
 // A role snapshot stays local to the current handler invocation. Never cache it
 // across HTTP requests: expiry, logout and DJ password changes must take effect.
@@ -37,17 +39,24 @@ async function isDJ(request, env) {
 }
 
 // Internal session lookup; callers must separately check admin if needed.
-async function isDJSession(request, env, { readFirst = false } = {}) {
+async function djSessionRow(request, env, { readFirst = false, includeExpiry = false } = {}) {
   const token = cookieValue(request, DJ_SESSION_COOKIE);
-  if (!token) return false;
+  if (!token) return null;
   const initialize = () => env.DB.prepare("CREATE TABLE IF NOT EXISTS dj_sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)").run();
-  const read = async () => env.DB.prepare("SELECT token_hash FROM dj_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), Date.now()).first();
+  const read = async () => env.DB.prepare("SELECT " + (includeExpiry ? "expires_at" : "token_hash") + " FROM dj_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), Date.now()).first();
   // Only the read-only status endpoint opts in. Existing action authorization
   // always follows the original path and every check still validates D1.
   let row;
   if (readFirst) row = await readWithSchemaFallback(read, error => missingTable(error, ["dj_sessions"]), initialize);
   else { await initialize(); row = await read(); }
-  return !!row;
+  return row;
+}
+async function isDJSession(request,env,options){return !!(await djSessionRow(request,env,options));}
+// Private status deadline, no additional SQL or persisted authorization.
+async function radioAccessDeadline(request,env,{readFirst=false}={}){
+  const admin=await adminSessionRow(request,env,true);
+  const dj=admin||await djSessionRow(request,env,{readFirst,includeExpiry:true});
+  return {access:{isAdmin:!!admin,isDJ:!!dj},expiresAt:dj?.expires_at??null};
 }
 
-export { SESSION_COOKIE, DJ_SESSION_COOKIE, toHex, fromHex, hashPassword, sha256, cookieValue, isAdmin, sessionCookie, isDJ, isDJSession, radioAccess };
+export { SESSION_COOKIE, DJ_SESSION_COOKIE, toHex, fromHex, hashPassword, sha256, cookieValue, isAdmin, sessionCookie, isDJ, isDJSession, radioAccess, radioAccessDeadline };
