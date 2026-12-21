@@ -200,7 +200,9 @@ export class RealtimeHub {
         socket.serializeAttachment({...a,partyLastAt:now,partyOwner:owner});
         socket.send(JSON.stringify({version:1,type:"party-auth-ack",success:true}));
       }else if(m.type==="party-renew"&&a.partyOwner){
-        const success=await renewPartyLease(this.env.DB,a.partyOwner,m.world,now);
+        const lease=await renewPartyLease(this.env.DB,a.partyOwner,m.world,now);
+        const success=Boolean(lease);
+        if(lease){const payload=JSON.stringify({version:1,type:"plugin-party-lease",...lease});for(const peer of this.ctx.getWebSockets("plugin-party-v1")){try{peer.send(payload);}catch{}}}
         socket.send(JSON.stringify({version:1,type:"party-renew-ack",success}));
       }else socket.close(1008,"Unauthorized message");
     }catch{try{socket.send(JSON.stringify({version:1,type:"party-renew-ack",success:false}));}catch{}}
