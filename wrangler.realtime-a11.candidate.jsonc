@@ -51,7 +51,7 @@
   ],
   "previews": {},
   "build": {
-    "command": "node scripts/build-realtime-release.mjs radio-a8b"
+    "command": "node scripts/build-realtime-release.mjs radio-a11"
   },
   "durable_objects": {
     "bindings": [
