@@ -45,3 +45,24 @@ for(const clients of [1,5,10,25]){
   assert.equal(f.writes(),1);
  });
 }
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+test('A11 browser handshake supports legacy and optional capability, resets on disconnect',()=>{
+ let ws;
+ const window={location:{href:'https://example.test/'},WebSocket:class{constructor(){ws=this;}close(){}},setTimeout:()=>1,clearTimeout(){}};
+ runInNewContext(readFileSync(new URL('../public/js/realtime-client.js',import.meta.url),'utf8'),{window,URL});
+ const client=window.OSRS_REALTIME.createClient();
+ client.start();ws.onopen();
+ const message=m=>ws.onmessage({data:JSON.stringify(m)});
+ message({version:1,type:'presence-ready'});
+ assert.equal(client.isPresenceAlarmSupported(),false);
+ message({version:1,type:'presence-ready',alarmSupported:true});
+ assert.equal(client.isPresenceAlarmSupported(),true);
+ ws.onclose();
+ assert.equal(client.isPresenceAlarmSupported(),false);
+ client.stop();client.start();ws.onopen();
+ message({version:1,type:'presence-ready'});
+ assert.equal(client.isPresenceAlarmSupported(),false);
+ client.stop();
+});
