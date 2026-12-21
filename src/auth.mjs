@@ -1,3 +1,4 @@
+import { missingTable, readWithSchemaFallback } from "./storage/schema-read-fallback.mjs";
 const SESSION_COOKIE = "__Host-admin_session";
 const DJ_SESSION_COOKIE = "__Host-dj_session";
 // Cloudflare Workers WebCrypto ogranicza PBKDF2 do 100000 iteracji.
@@ -22,6 +23,12 @@ async function isAdmin(request, env) {
   const row = await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), Date.now()).first();
   return !!row;
 }
+// A role snapshot stays local to the current handler invocation. Never cache it
+// across HTTP requests: expiry, logout and DJ password changes must take effect.
+async function radioAccess(request, env, { readFirst = false } = {}) {
+  const admin = await isAdmin(request, env);
+  return { isAdmin: admin, isDJ: admin || await isDJSession(request, env, { readFirst }) };
+}
 function sessionCookie(token, maxAge=43200) { return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`; }
 
 async function isDJ(request, env) {
@@ -30,12 +37,17 @@ async function isDJ(request, env) {
 }
 
 // Internal session lookup; callers must separately check admin if needed.
-async function isDJSession(request, env) {
+async function isDJSession(request, env, { readFirst = false } = {}) {
   const token = cookieValue(request, DJ_SESSION_COOKIE);
   if (!token) return false;
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS dj_sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)").run();
-  const row = await env.DB.prepare("SELECT token_hash FROM dj_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), Date.now()).first();
+  const initialize = () => env.DB.prepare("CREATE TABLE IF NOT EXISTS dj_sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)").run();
+  const read = async () => env.DB.prepare("SELECT token_hash FROM dj_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), Date.now()).first();
+  // Only the read-only status endpoint opts in. Existing action authorization
+  // always follows the original path and every check still validates D1.
+  let row;
+  if (readFirst) row = await readWithSchemaFallback(read, error => missingTable(error, ["dj_sessions"]), initialize);
+  else { await initialize(); row = await read(); }
   return !!row;
 }
 
-export { SESSION_COOKIE, DJ_SESSION_COOKIE, toHex, fromHex, hashPassword, sha256, cookieValue, isAdmin, sessionCookie, isDJ, isDJSession };
+export { SESSION_COOKIE, DJ_SESSION_COOKIE, toHex, fromHex, hashPassword, sha256, cookieValue, isAdmin, sessionCookie, isDJ, isDJSession, radioAccess };

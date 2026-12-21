@@ -1,0 +1,44 @@
+name: Realtime A7 chat and admin reads audit
+on:
+  push:
+    branches: [optimization/realtime-a7]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm A7 changes only approved website files
+        shell: bash
+        run: |
+          git diff --name-only ec30c541c03216dda1ba4ac93d0248217b7ebbb1 HEAD > /tmp/a7-paths.txt
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const allowed=new Set([
+            '.github/workflows/realtime-a7-regression.yml','docs/REALTIME-A7.md',
+            'src/auth.mjs','src/routes/radio-admin-status.mjs','src/routes/radio-moderation.mjs',
+            'src/routes/chat.mjs','src/storage/chat-identity.mjs',
+            'public/js/admin-status.js','public/js/radio.js','public/js/chat.js',
+            'scripts/staging-profile.mjs','scripts/build-realtime-release.mjs',
+            'tests/chat-admin-a7.test.mjs','tests/admin-hidden-a7.test.mjs',
+            'wrangler.realtime-a7.candidate.jsonc'
+          ]);
+          const paths=readFileSync('/tmp/a7-paths.txt','utf8').trim().split('\n');
+          assert.ok(paths.every(path=>allowed.has(path)),paths.join('\n'));
+          console.log('A7_SCOPE_AUDIT '+JSON.stringify(paths));
+          JS
+      - run: node tests/static-checks.mjs
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Validate opt-in candidate build without deployment
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --dry-run --config wrangler.realtime-a7.candidate.jsonc --outdir /tmp/mennica-a7

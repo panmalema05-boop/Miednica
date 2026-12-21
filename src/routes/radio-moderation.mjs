@@ -1,5 +1,5 @@
 import { notifyRealtime } from "../realtime/adapter.mjs";
-import { isAdmin, isDJ } from "../auth.mjs";
+import { isAdmin, isDJ, radioAccess } from "../auth.mjs";
 export async function handleRadioModeration(request,env,url,ensureRadioBanTables,ctx){
     function publishRadio(){
       if(!ctx||env.REALTIME_ENABLED!=="true"||!env.REALTIME_HUB||typeof ctx.waitUntil!=="function")return;
@@ -23,7 +23,10 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
 
     // Moderacja kolejki dostępna tylko dla administratora lub zalogowanego DJ.
     if (url.pathname === "/api/radio/admin") {
-      if (!(await isDJ(request, env))) return Response.json({ error: "Wymagane zalogowanie jako administrator lub DJ." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+      // Authorize each request from D1. For the opt-in path the same verified
+      // role labels the audit record; do not check the administrator twice.
+      const access = env.CHAT_ADMIN_READ_OPTIMIZED === "true" ? await radioAccess(request, env) : null;
+      if (!(access ? access.isDJ : await isDJ(request, env))) return Response.json({ error: "Wymagane zalogowanie jako administrator lub DJ." }, { status: 401, headers: { "Cache-Control": "no-store" } });
       await ensureRadioBanTables();
       if (request.method === "DELETE") {
         try {
@@ -44,7 +47,7 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
           if (action === "ban-track") {
             const videoId = String(body.videoId || "");
             if (!/^[\w-]{11}$/.test(videoId)) return Response.json({ error: "Nieprawidłowy identyfikator filmu YouTube." }, { status: 400 });
-            const actorRole = await isAdmin(request, env) ? "Administrator" : "DJ";
+            const actorRole = (access ? access.isAdmin : await isAdmin(request, env)) ? "Administrator" : "DJ";
             const now = Date.now();
             const current = await env.DB.prepare("SELECT s.current_queue_id, s.video_id, s.started_at, q.title, q.thumbnail_url FROM radio_state s LEFT JOIN radio_queue q ON q.id = s.current_queue_id WHERE s.id = 1").first();
 
@@ -87,7 +90,7 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
             if (!/^[\w-]{11}$/.test(videoId)) return Response.json({ error: "Nieprawidłowy identyfikator filmu YouTube." }, { status: 400 });
             const banned = await env.DB.prepare("SELECT title FROM radio_banned_tracks WHERE video_id = ?").bind(videoId).first();
             if (!banned) return Response.json({ error: "Tego utworu nie ma na liście zbanowanych." }, { status: 404 });
-            const actorRole = await isAdmin(request, env) ? "Administrator" : "DJ";
+            const actorRole = (access ? access.isAdmin : await isAdmin(request, env)) ? "Administrator" : "DJ";
             const now = Date.now();
             const results = await env.DB.batch([
               env.DB.prepare("DELETE FROM radio_banned_tracks WHERE video_id = ?").bind(videoId),

@@ -359,6 +359,7 @@
                         const result = await response.json().catch(() => ({}));
                         if (!response.ok) throw new Error(result.error || 'Nieprawidłowe hasło administratora lub DJ.');
                         setDJChatAccess(true);
+                        if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true)window.OSRS_RADIO_AUTH_REFRESH?.();
                         OSRS_CORE.showToast(pairedNick ? 'Zalogowano jako DJ. Czat uzywa sparowanego nicku.' : 'Zalogowano jako DJ. Dostep wylacznie do radia.');
                         return;
                     }

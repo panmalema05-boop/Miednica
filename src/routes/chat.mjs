@@ -1,5 +1,5 @@
 import { isAdmin } from "../auth.mjs";
-import { pairedChatNick } from "../storage/chat-identity.mjs";
+import { pairedChatNick, readChatHistory } from "../storage/chat-identity.mjs";
 import { notifyRealtime } from "../realtime/adapter.mjs";
 export async function handleChat(request,env,url,ctx){
     function publishChat(){
@@ -10,15 +10,12 @@ export async function handleChat(request,env,url,ctx){
     if (url.pathname === "/api/chat") {
       if (request.method === "GET") {
         try {
-          const { results } = await env.DB.prepare(
-            "SELECT id, username, content, created_at FROM messages ORDER BY id DESC LIMIT 40"
-          ).all();
+          const { messages, nick } = await readChatHistory(env, request);
           // Keep the public history array unchanged. Per-browser identity is
           // returned only in a no-store response header, never in the messages.
-          const nick = await pairedChatNick(env, request).catch(() => null);
           const headers = { "Cache-Control": "no-store", "Vary": "Cookie" };
           if (nick) headers["X-Mennica-Chat-Nick"] = nick;
-          return Response.json(results.reverse(), { headers });
+          return Response.json(messages, { headers });
         } catch (err) {
           return Response.json({ error: "Nie udało się pobrać wiadomości: " + err.message }, { status: 500 });
         }

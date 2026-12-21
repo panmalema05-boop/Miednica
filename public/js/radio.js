@@ -338,7 +338,9 @@
  $('radioEarnedSkipBtn')?.addEventListener('click',()=>{if(userEnabled&&state.state?.video_id&&clueSkipBalance>0)useClueSkip('skip',null);});
  form.addEventListener('submit',async e=>{e.preventDefault();const input=$('mennicaRadioUrl'),nickInput=$('mennicaRadioNick'),btn=$('radioAddBtn'),url=input.value.trim(),requestedBy=lockedRadioNick||nickInput.value.trim();if(!lockedRadioNick&&requestedBy.length<2){feedback('Wpisz nick (minimum 2 znaki).',true);nickInput.focus();return;}if(!url){feedback('Wklej link do YouTube.',true);input.focus();return;}btn.disabled=true;feedback('Sprawdzam film YouTube...');try{const r=await fetch('/api/radio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,requestedBy,clientId:listenerClientId})}),d=await readApi(r);input.value='';feedback('Dodano do kolejki: '+d.title);await refresh();}catch(e){feedback(e.message,true);}finally{btn.disabled=false;}});
  toggle.addEventListener('click',()=>{const c=dock.classList.toggle('collapsed');if(c){dock.style.removeProperty('width');dock.style.removeProperty('height');}else{applySavedRadioSize();}toggle.textContent=c?'+':'−';toggle.title=c?'Rozwiń radio':'Zwiń radio';toggle.setAttribute('aria-expanded',String(!c));toggle.setAttribute('aria-label',c?'Rozwiń radio':'Zwiń radio');});
- async function refreshAdmin(fresh=true){try{const r=await (window.OSRS_ADMIN_STATUS?window.OSRS_ADMIN_STATUS.fetchStatus({fresh}):fetch('/api/admin/status',{cache:'no-store',credentials:'same-origin'})),d=await readApi(r);const wasDJ=isAdmin;isAdmin=!!d.isDJ;isSiteAdmin=!!d.isAdmin;const setup=$('radioDjPasswordAdmin');if(setup)setup.hidden=!isSiteAdmin;const bansLink=$('radioBansLink');if(bansLink)bansLink.hidden=!isAdmin;if(window.OSRS_AUTH_CHAT&&typeof window.OSRS_AUTH_CHAT.setDJChatAccess==='function')window.OSRS_AUTH_CHAT.setDJChatAccess(isAdmin&&!isSiteAdmin);if(wasDJ!==isAdmin)render(state);}catch(e){feedback(e.message,true);}}
+ let adminRefreshSequence=0;
+ async function refreshAdmin(fresh=true){const sequence=++adminRefreshSequence;try{const r=await (window.OSRS_ADMIN_STATUS?window.OSRS_ADMIN_STATUS.fetchStatus({fresh}):fetch('/api/admin/status',{cache:'no-store',credentials:'same-origin'})),d=await readApi(r);if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&sequence!==adminRefreshSequence)return;const wasDJ=isAdmin;isAdmin=!!d.isDJ;isSiteAdmin=!!d.isAdmin;const setup=$('radioDjPasswordAdmin');if(setup)setup.hidden=!isSiteAdmin;const bansLink=$('radioBansLink');if(bansLink)bansLink.hidden=!isAdmin;if(window.OSRS_AUTH_CHAT&&typeof window.OSRS_AUTH_CHAT.setDJChatAccess==='function')window.OSRS_AUTH_CHAT.setDJChatAccess(isAdmin&&!isSiteAdmin);if(wasDJ!==isAdmin)render(state);}catch(e){if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED!==true||sequence===adminRefreshSequence)feedback(e.message,true);}}
+ if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true)window.OSRS_RADIO_AUTH_REFRESH=()=>refreshAdmin(true);
  OSRS_RADIO_AUTH.bindPasswordForm({$,readApi,feedback,refreshAdmin});
  window.addEventListener('resize',layoutDancers,{passive:true});
  paintRadioPower();reportListenerPresence();$('radioChestOpen').disabled=true;$('radioChestHardOpen').disabled=true;refreshClueBalance().then(()=>refreshAdmin().then(refresh));// Opt-in only: preserve the existing radio refresh schedule until all mutation
@@ -351,7 +353,9 @@
   polling.start();client.start();
  }else{setInterval(refresh,3000);}
  // Opt-in: retain frequent checks for privileged sessions and refresh on return.
- if(window.OSRS_ADAPTIVE_ADMIN_ENABLED===true){
+ if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&window.OSRS_ADMIN_STATUS?.createHiddenPausedPoller){
+  window.OSRS_ADMIN_STATUS.createHiddenPausedPoller({refresh:refreshAdmin}).start();
+ }else if(window.OSRS_ADAPTIVE_ADMIN_ENABLED===true){
  let adminPollTimer,adminPollPending=false;
  const pollAdmin=async()=>{clearTimeout(adminPollTimer);if(document.hidden||adminPollPending)return;adminPollPending=true;try{await refreshAdmin(false);}finally{adminPollPending=false;if(!document.hidden)adminPollTimer=setTimeout(pollAdmin,isAdmin||isSiteAdmin?10000:60000);}};
  adminPollTimer=setTimeout(pollAdmin,10000);
