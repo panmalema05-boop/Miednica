@@ -43,11 +43,25 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           const clientId = String(url.searchParams.get("clientId") || "");
           const identity=await pairedNick(env,request,clientId);
           const responseHeaders={"Cache-Control":"no-store",...(identity.nick?{"Set-Cookie":pairedNickCookie(identity.id)}:{})};
-          let queue;
+          let queue, combinedOwnVote=null, combinedVotes=false;
           if(publicSnapshot){
             const ids=publicSnapshot.queue.map(q=>q.id);
-            const own=ids.length?await env.DB.prepare("SELECT queue_id FROM radio_queue_skip_votes WHERE client_id = ? AND queue_id IN ("+ids.map(()=>"?").join(",")+")").bind(clientId,...ids).all():{results:[]};
-            const ownIds=new Set(own.results.map(row=>row.queue_id));
+            // Only private votes of this request's client ID; never share
+            // this result with the public Durable Object or other clients.
+            let own;
+            if(env.RADIO_PRIVATE_VOTES_COMBINED==="true"&&ids.length&&state?.video_id&&/^[a-zA-Z0-9_-]{12,80}$/.test(clientId)){
+              try{
+                own=await env.DB.prepare("SELECT queue_id,0 AS kind FROM radio_queue_skip_votes WHERE client_id = ? AND queue_id IN ("+ids.map(()=>"?").join(",")+") UNION ALL SELECT NULL AS queue_id,1 AS kind FROM radio_skip_votes WHERE client_id = ? AND video_id = ? AND started_at = ?").bind(clientId,...ids,clientId,state.video_id,state.started_at).all();
+                combinedOwnVote=own.results.some(row=>row.kind===1);
+                combinedVotes=true;
+              }catch(error){
+                // If a legacy schema lost the track vote table, preserve
+                // the later legacy repair path. Do not retry quota errors.
+                if(!missingTable(error,["radio_skip_votes"]))throw error;
+              }
+            }
+            if(!own)own=ids.length?await env.DB.prepare("SELECT queue_id FROM radio_queue_skip_votes WHERE client_id = ? AND queue_id IN ("+ids.map(()=>"?").join(",")+")").bind(clientId,...ids).all():{results:[]};
+            const ownIds=new Set(own.results.filter(row=>row.kind!==1).map(row=>row.queue_id));
             queue=publicSnapshot.queue.map(q=>({...q,skipVotedByMe:ownIds.has(q.id)?1:0}));
           }else{
           const { results } = await readWithSchemaFallback(
@@ -87,7 +101,13 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           // The exact count and party status were already consistent in the
           // same atomic cleanup/read transaction. Only stable nonempty state
           // may bypass the otherwise redundant read and no-op UPDATE.
-          if (!(steadySnapshot && listenerCount > 0 && listeners.has_listeners === 1)) {
+          // A9b: if the exact count and party status already agree that
+          // the radio is empty, the subsequent UPDATE would be a no-op.
+          // Require empty public state/queue too, to retain reconciliation
+          // on inconsistent snapshots, missing status or final departure.
+          const stableEmpty = env.RADIO_EMPTY_STEADY_READY==="true" &&
+            listenerCount===0 && listeners?.has_listeners===0 && !state?.video_id && queue.length===0;
+          if (!(steadySnapshot && ((listenerCount > 0 && listeners.has_listeners === 1) || stableEmpty))) {
             const readStatus = ()=>env.DB.prepare("SELECT has_listeners FROM radio_listener_status WHERE id = 1").first();
             let previous;
             try { previous = await readStatus(); }
@@ -117,7 +137,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           let skipVotes = null, ownVote = null;
           try {
             skipVotes = publicSnapshot?publicSnapshot.skipVotes:state?.video_id ? await env.DB.prepare("SELECT COUNT(*) AS count FROM radio_skip_votes WHERE video_id = ? AND started_at = ?").bind(state.video_id, state.started_at).first() : null;
-            ownVote = state?.video_id && /^[a-zA-Z0-9_-]{12,80}$/.test(clientId) ? await env.DB.prepare("SELECT 1 AS voted FROM radio_skip_votes WHERE client_id = ? AND video_id = ? AND started_at = ?").bind(clientId, state.video_id, state.started_at).first() : null;
+            ownVote = combinedVotes ? combinedOwnVote : state?.video_id && /^[a-zA-Z0-9_-]{12,80}$/.test(clientId) ? await env.DB.prepare("SELECT 1 AS voted FROM radio_skip_votes WHERE client_id = ? AND video_id = ? AND started_at = ?").bind(clientId, state.video_id, state.started_at).first() : null;
           } catch (voteError) {
             if (!/no such table:\s*radio_skip_votes/i.test(String(voteError?.message || voteError))) throw voteError;
             await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_skip_votes (client_id TEXT NOT NULL, video_id TEXT NOT NULL, started_at INTEGER NOT NULL, voted_at INTEGER NOT NULL, PRIMARY KEY (client_id, video_id, started_at))").run();
