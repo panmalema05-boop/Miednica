@@ -81,3 +81,30 @@ export async function ensureRadioPresenceAlarm(env){
   if(env?.RADIO_PRESENCE_ALARM_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return false;
   try{const target=hub(env);return target?await target.ensurePresenceAlarm():false;}catch{return false;}
 }
+
+function pluginHub(env) {
+  const b=env?.REALTIME_HUB;
+  return b?b.get(b.idFromName("plugin-notifications-v1")):null;
+}
+export async function connectPluginEvents(request,env) {
+  if(env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return new Response("Not found",{status:404});
+  if(request.method!=="GET")return new Response("Method not allowed",{status:405});
+  if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response("WebSocket required",{status:426});
+  const url=new URL(request.url),origin=request.headers.get("Origin");
+  if(origin!==null&&origin!==url.origin)return new Response("Forbidden",{status:403});
+  if(url.search)return new Response("Unexpected query",{status:400});
+  try {
+    const ip=request.headers.get("CF-Connecting-IP"),limiter=env.REALTIME_CONNECT_LIMITER;
+    if(!ip||!limiter)return new Response("Unavailable",{status:503});
+    if(!(await limiter.limit({key:"plugin:"+ip})).success)return new Response("Too many connections",{status:429,headers:{"Retry-After":"60"}});
+    const target=pluginHub(env);
+    return target?await target.fetch(new Request("https://realtime.internal/connect-plugin",{headers:{Upgrade:"websocket"}})):new Response("Unavailable",{status:503});
+  }catch{return new Response("Unavailable",{status:503});}
+}
+// Public hint only after durable event insert. No D1 writes or player data here.
+export async function notifyPluginEvents(env,ctx) {
+  if(env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return;
+  const publish=async()=>{try{await pluginHub(env)?.publishPluginEvents();}catch{}};
+  if(typeof ctx?.waitUntil==="function"){try{ctx.waitUntil(publish());}catch{}}
+  else await publish();
+}

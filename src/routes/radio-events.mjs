@@ -1,4 +1,5 @@
-export async function handleRadioEvents(request,env,url){
+import { notifyPluginEvents } from "../realtime/adapter.mjs";
+export async function handleRadioEvents(request,env,url,ctx){
     // Discord announcements: preserve the RuneLite notification trigger and also forward
     // supported message data into the shared website noticeboard feed.
     if (url.pathname === "/api/radio/plugin/discord-webhook" && request.method === "POST") {
@@ -12,6 +13,7 @@ export async function handleRadioEvents(request,env,url){
         // even if WebhookBridge sends an empty or unsupported payload.
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_discord_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL)").run();
         await env.DB.prepare("INSERT INTO radio_plugin_discord_events (created_at) VALUES (?)").bind(Date.now()).run();
+        await notifyPluginEvents(env,ctx);
 
         let boardPostStored = false;
         try {

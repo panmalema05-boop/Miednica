@@ -1,5 +1,5 @@
 import { listenerCleanupStatements } from "../storage/radio-listener-expiry.mjs";
-import { notifyRealtime, ensureRadioPresenceAlarm } from "../realtime/adapter.mjs";
+import { notifyRealtime, ensureRadioPresenceAlarm, notifyPluginEvents } from "../realtime/adapter.mjs";
 // Only skip an UPDATE that would store precisely the same value.
 export function listenerUpsert(env,clientId,now){
   const guard=env.RADIO_PRESENCE_DEDUP_ENABLED==="true"
@@ -98,6 +98,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
             "UPDATE radio_plugin_status SET listener_count = ? WHERE id = 1 AND listener_count = ?"
           ).bind(announcedCount, previousPluginCount).run();
           if (Number(statusChanged.meta?.changes || 0) > 0) {
+            let pluginEventInserted=false;
             // A returning browser can report a recent confirmed session instead of
             // an explicit power-on. This is an advisory suppression of ONE
             // join message only; it never changes actual count, queue or API.
@@ -126,6 +127,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
                   }
                 }
                 await env.DB.prepare("INSERT INTO radio_plugin_listener_events (message, created_at) VALUES (?, ?)").bind(message, now).run();
+                pluginEventInserted=true;
               }
               await env.DB.prepare("DELETE FROM radio_plugin_listener_events WHERE id < (SELECT id FROM radio_plugin_listener_events ORDER BY id DESC LIMIT 1 OFFSET 4999)").run();
             }
@@ -133,8 +135,10 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
             // The end-of-party notice remains a standalone event because the listener count is zero.
             if (previousPluginCount > 0 && count === 0) {
               await env.DB.prepare("INSERT INTO radio_plugin_events (message, created_at) VALUES (?, ?)").bind("Imprezka dobiegla konca... :(", now).run();
+              pluginEventInserted=true;
               await env.DB.prepare("DELETE FROM radio_plugin_events WHERE id < (SELECT id FROM radio_plugin_events ORDER BY id DESC LIMIT 1 OFFSET 4999)").run();
             }
+            if(pluginEventInserted)await notifyPluginEvents(env,ctx);
           }
         }
 

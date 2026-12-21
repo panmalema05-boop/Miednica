@@ -18,7 +18,7 @@ export class RealtimeHub {
   }
   async fetch(request) {
     const url = new URL(request.url), path = url.pathname;
-    if (path !== "/connect" || request.method !== "GET") {
+    if ((path !== "/connect" && path !== "/connect-plugin") || request.method !== "GET") {
       return new Response("Not found", { status: 404 });
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -31,7 +31,14 @@ export class RealtimeHub {
         status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" }
       });
     }
+    if(path==="/connect-plugin"&&this.env?.PLUGIN_EVENTS_WS_ENABLED!=="true")return new Response("Not found",{status:404});
     const pair = new WebSocketPair();
+    if(path==="/connect-plugin"){
+      this.ctx.acceptWebSocket(pair[1],["plugin-events-v1"]);
+      pair[1].serializeAttachment({pluginOnly:true});
+      pair[1].send(JSON.stringify({version:1,type:"plugin-events-ready"}));
+      return new Response(null,{status:101,webSocket:pair[0]});
+    }
     const presence=this.presenceEnabled();
     const radioOnly=this.env?.REALTIME_RADIO_SCOPE_ENABLED==="true"&&url.searchParams.get("scope")==="radio";
     if(this.env?.REALTIME_SCOPE_TAGS_ENABLED==="true"&&this.env?.REALTIME_RADIO_SCOPE_ENABLED==="true"){
@@ -48,6 +55,14 @@ export class RealtimeHub {
   publish(topic) {
     if(topic==="radio")this.publicRead=null;
     return this.broadcast(createInvalidation(topic),topic);
+  }
+  publishPluginEvents(){
+    if(this.env?.PLUGIN_EVENTS_WS_ENABLED!=="true")return 0;
+    let n=0;
+    for(const socket of this.ctx.getWebSockets("plugin-events-v1")){
+      try{socket.send(JSON.stringify({version:1,type:"plugin-events-invalidated"}));n++;}catch{try{socket.close(1011,"Delivery failed");}catch{}}
+    }
+    return n;
   }
   publishAuthStatus(){
     if(this.env?.AUTH_STATUS_EVENTS_ENABLED!=="true")return 0;
@@ -125,6 +140,7 @@ export class RealtimeHub {
     if(data.count>0)await this.ensurePresenceAlarm();
   }
   async webSocketMessage(socket,raw) {
+    if(socket.deserializeAttachment?.()?.pluginOnly===true){socket.close(1008,"Read-only channel");return;}
     const m=this.presenceEnabled()?parsePresenceRefresh(raw):null;
     const a=m?socket.deserializeAttachment?.():null;
     if(!m||!a?.presence||(a.clientId&&a.clientId!==m.clientId)){

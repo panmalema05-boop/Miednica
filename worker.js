@@ -27,7 +27,7 @@ import { handleDiscordCalendar } from "./src/routes/discord-calendar.mjs";
 import { handleClanCoffer } from "./src/routes/clan-coffer.mjs";
 import { handleDiscordFeed } from "./src/routes/discord-feed.mjs";
 import { handleChat } from "./src/routes/chat.mjs";
-import { connectRealtime } from "./src/realtime/adapter.mjs";
+import { connectRealtime, connectPluginEvents } from "./src/realtime/adapter.mjs";
 import { handleWom } from "./src/routes/wom.mjs";
 import { isDJ } from "./src/auth.mjs";
 // CLOUDFLARE WORKER — backend API i serwowanie assetów.
@@ -39,6 +39,7 @@ import { isDJ } from "./src/auth.mjs";
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(url.pathname==="/api/realtime/plugin-events")return connectPluginEvents(request,env);
     // Disabled by default. Explicit activation requires connection policy review.
     if (url.pathname === "/api/realtime" && env.REALTIME_ENABLED === "true") {
       return connectRealtime(request, env);
@@ -89,7 +90,7 @@ export default {
 
     const pluginEventsBatchResponse = await handlePluginEventsBatch(request,env,url);
     if (pluginEventsBatchResponse) return pluginEventsBatchResponse;
-    const radioEventsResponse = await handleRadioEvents(request,env,url);
+    const radioEventsResponse = await handleRadioEvents(request,env,url,ctx);
     if (radioEventsResponse) return radioEventsResponse;
 
     const discordWebhookResponse = await handleDiscordWebhook(request,env,url);
