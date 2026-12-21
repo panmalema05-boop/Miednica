@@ -1,0 +1,15 @@
+name: R5b offline plugin notification batch tests
+on:
+  push:
+    branches: [optimization/r5b-plugin-events]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/plugin-events-batch.test.mjs

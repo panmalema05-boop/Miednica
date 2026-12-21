@@ -9,6 +9,7 @@ import { handleNews } from "./src/routes/news.mjs";
 import { handleGePrices } from "./src/routes/ge-prices.mjs";
 import { handleRadioModeration } from "./src/routes/radio-moderation.mjs";
 import { handleRadioQueue } from "./src/routes/radio-queue.mjs";
+import { handlePluginEventsBatch } from "./src/routes/plugin-events-batch.mjs";
 import { handleRadioEvents } from "./src/routes/radio-events.mjs";
 import { handleRadioListeners } from "./src/routes/radio-listeners.mjs";
 import { handleRadioAdminStatus } from "./src/routes/radio-admin-status.mjs";
@@ -86,6 +87,8 @@ export default {
     const radioListenersResponse = await handleRadioListeners(request,env,url,ctx);
     if (radioListenersResponse) return radioListenersResponse;
 
+    const pluginEventsBatchResponse = await handlePluginEventsBatch(request,env,url);
+    if (pluginEventsBatchResponse) return pluginEventsBatchResponse;
     const radioEventsResponse = await handleRadioEvents(request,env,url);
     if (radioEventsResponse) return radioEventsResponse;
 
