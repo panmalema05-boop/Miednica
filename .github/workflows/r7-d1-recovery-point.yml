@@ -1,0 +1,61 @@
+name: R7 D1 recovery point (read only)
+on:
+  push:
+    branches: [optimization/r7-production-release]
+    paths: ['.github/workflows/r7-d1-recovery-point.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  checkpoint:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r7-production-release'
+    runs-on: ubuntu-latest
+    environment: mennica-d1-migration
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c70e1005273269b387b525fca2b21f65625d5c56
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Confirm existing production D1 schema and Time Travel checkpoint
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_D1_MIGRATION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          cfg=wrangler.r7.production.jsonc
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const c=JSON.parse(fs.readFileSync('wrangler.r7.production.jsonc'));
+          assert.equal(c.d1_databases[0].binding,'DB');
+          assert.equal(c.d1_databases[0].database_name,'choinki-db');
+          assert.equal(c.d1_databases[0].database_id,'910d00e7-4932-4e1d-88c1-2418fc0296d7');
+          JS
+          ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          ./node_modules/.bin/wrangler d1 time-travel info DB --config "$cfg" > "$temp/bookmark.txt" 2>"$temp/errors" || { echo "D1 recovery point access failed"; exit 1; }
+          node --input-type=module - "$temp/bookmark.txt" <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          assert.match(fs.readFileSync(process.argv[2],'utf8'), /[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{32}/i, 'Missing Time Travel bookmark');
+          console.log('D1_RESTORE_POINT_VERIFIED');
+          JS
+          echo "D1 recovery reference time (UTC): $ts"
+          ./node_modules/.bin/wrangler d1 execute DB --remote --config "$cfg" --json --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('radio_plugin_events','radio_plugin_listener_events','radio_plugin_discord_events','radio_plugin_pairings','radio_state','radio_queue','radio_plugin_track_progress','radio_skip_votes','radio_listeners','radio_listener_exact_count');" > "$temp/tables.json" 2>"$temp/errors"
+          node --input-type=module - "$temp/tables.json" <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const rows=JSON.parse(fs.readFileSync(process.argv[2],'utf8'))[0].results;
+          assert.equal(new Set(rows.map(r=>r.name)).size,10,'Required table missing');
+          console.log('R7_D1_REQUIRED_TABLES_OK');
+          JS
+          echo 'Read-only verification complete; no database mutations or migrations.'

@@ -2,6 +2,7 @@ name: R7 release preflight
 on:
   push:
     branches: [optimization/r7-production-release]
+    paths: ['src/**', 'worker.js', 'wrangler.r7.production.jsonc', 'tests/**']
 permissions:
   contents: read
 concurrency:
