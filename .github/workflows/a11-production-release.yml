@@ -1,5 +1,8 @@
 name: Mennica A11 production release
 on:
+  push:
+    branches: [optimization/realtime-a11]
+    paths: ['.github/workflows/a11-production-release.yml']
   workflow_dispatch:
     inputs:
       operation:
@@ -49,7 +52,7 @@ jobs:
           assert.ok(rows.length && rows.at(-1).includes('(100%) a3f4f3fd-1285-415d-8342-fb003e629ca4'),'Production version changed; stop');
           JS
       - name: Deploy only with explicit confirmation and rotated secrets
-        if: inputs.operation == 'deploy'
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy'
         env:
           CONFIRMATION: ${{ inputs.confirmation }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
