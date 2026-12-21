@@ -27,7 +27,7 @@
             const chatMessagesData = [];
             let chatRefreshTimer = null;
             let chatClockTimer = null;
-            let chatLoading = false;
+            let chatLoading = false, chatLoadPending = false;
 
             let isDJChatUnlocked = false;
             let pairedNick = null;
@@ -267,13 +267,14 @@
             }
 
             async function loadChatMessages() {
-                if (chatLoading) return;
+                if (chatLoading) { if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)chatLoadPending=true; return; }
                 chatLoading = true;
                 try {
                     const response = await fetch('/api/chat', {
                         method: 'GET',
                         cache: 'no-store',
-                        credentials: 'same-origin'
+                        credentials: 'same-origin',
+                        ...(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?{signal:AbortSignal.timeout(10000)}:{})
                     });
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     const messages = await response.json();
@@ -281,14 +282,17 @@
                     updatePairedNick(response.headers.get('X-Mennica-Chat-Nick'));
                     chatMessagesData.splice(0, chatMessagesData.length, ...messages);
                     renderChatMessages();
+                    return true;
                 } catch (error) {
                     const box = chatElement('chatMessages');
                     if (box && !chatMessagesData.length) {
                         box.innerHTML = '<div class="chat-line">Nie udało się połączyć z czatem. Spróbuj ponownie później.</div>';
                     }
                     console.error('OSRS chat load error:', error);
+                    return false;
                 } finally {
                     chatLoading = false;
+                    if(chatLoadPending){chatLoadPending=false;void loadChatMessages();}
                 }
             }
 
@@ -523,7 +527,7 @@
                         if (window.OSRS_REALTIME_CHAT_ENABLED === true &&
                             window.OSRS_REALTIME && window.OSRS_REALTIME_POLLING) {
                             const polling = window.OSRS_REALTIME_POLLING.create({
-                                refresh: loadChatMessages, fallbackMs: 10000, healthyMs: 60000,
+                                refresh: loadChatMessages, fallbackMs: 10000, healthyMs: window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?300000:60000, retryOnError:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true,
                                 healthySpreadMs: window.OSRS_REALTIME_POLL_SPREAD_ENABLED === true ? 6000 : 0
                             });
                             const realtime = window.OSRS_REALTIME_SHARED || window.OSRS_REALTIME;
@@ -534,6 +538,7 @@
                             chatRefreshTimer = { polling, client };
                             polling.start();
                             client.start();
+                            if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener("visibilitychange",()=>{if(!document.hidden)polling.invalidate();});
                         } else {
                             loadChatMessages();
                             chatRefreshTimer = window.setInterval(loadChatMessages, 10000);

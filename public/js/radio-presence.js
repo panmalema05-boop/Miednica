@@ -7,6 +7,11 @@ const OSRS_RADIO_PRESENCE = Object.freeze({
  shouldSkipIdleHeartbeat({periodic,browserEnabled,confirmed,observation,now}){
   return periodic===true&&!browserEnabled&&confirmed===true&&observation?.count===0&&Number.isFinite(observation.at)&&now>=observation.at&&now-observation.at<20000;
  },
+ // No active lease is omitted. Keep one HTTP reconciliation per minute
+ // even in an empty radio: it also maintains legacy plugin end events.
+ shouldDeferIdleHeartbeat({periodic,browserEnabled,confirmed,observation,now,lastConfirmedAt,available}){
+  return periodic===true&&available===true&&!browserEnabled&&confirmed===true&&observation?.count===0&&Number.isFinite(observation.at)&&now>=observation.at&&now-observation.at<75000&&Number.isFinite(lastConfirmedAt)&&now>=lastConfirmedAt&&now-lastConfirmedAt<60000;
+ },
  updateBrowserTabPresence(enabled,storage,listenerTabsKey,listenerTabId,clock){
   try{
    const now=clock(),tabs=JSON.parse(storage.getItem(listenerTabsKey)||'{}');
