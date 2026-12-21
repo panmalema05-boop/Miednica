@@ -1,4 +1,5 @@
 import { isAdmin } from "../auth.mjs";
+import { notifyPluginCoffer } from "../realtime/adapter.mjs";
 
 const reply = (data,status=200) => Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const initialized = new WeakMap();
@@ -32,6 +33,7 @@ export async function handleClanCoffer(request,env,url){
     }
     const now=Date.now();
     await env.DB.prepare("INSERT INTO clan_coffer (id,value,updated_at) VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(value,now).run();
+    await notifyPluginCoffer(env,value,now);
     return reply({success:true,value,updated_at:now});
   }catch{return reply({error:"Nie udalo sie pobrac lub zapisac kufra."},500);}
 }
