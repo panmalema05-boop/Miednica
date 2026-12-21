@@ -12,8 +12,9 @@ export async function handlePartyFinder(request,env,url) {
     const now = Date.now();
     const world = Number(body.world);
     const validWorld = Number.isInteger(world) && world>=301 && world<=999;
+    // New read-only action never renews an owner lease or deletes rows.
     if (body.action === "list") await env.DB.prepare("UPDATE party_finder SET expires=?, members=json_set(members,'$[0].world',?) WHERE owner=? AND expires>?").bind(now+30000,validWorld?world:null,owner,now).run();
-    await env.DB.prepare("DELETE FROM party_finder WHERE expires<=?").bind(now).run();
+    if (body.action !== "peek") await env.DB.prepare("DELETE FROM party_finder WHERE expires<=?").bind(now).run();
     const action = String(body.action || "list");
     const id = String(body.id || "");
     const name = String(body.name || "").trim();
@@ -31,7 +32,7 @@ export async function handlePartyFinder(request,env,url) {
       await env.DB.prepare("UPDATE party_finder SET members=(SELECT json_group_array(json(value)) FROM json_each(members) WHERE json_extract(value,'$.key')<>?) WHERE id=? AND owner<>?").bind(owner,id,owner).run();
     } else if (action === "cancel") {
       await env.DB.prepare("DELETE FROM party_finder WHERE (id=? OR ?='') AND owner=?").bind(id,id,owner).run();
-    } else if (action !== "list") return reply({error:"Unknown action"},400);
+    } else if (action !== "list" && action !== "peek") return reply({error:"Unknown action"},400);
     const rows = await env.DB.prepare("SELECT * FROM party_finder WHERE expires>? ORDER BY expires DESC LIMIT 100").bind(now).all();
     return reply({parties:rows.results.map(row=>{const members=JSON.parse(row.members);return {id:row.id,activity:row.activity,capacity:row.capacity,organizer:members[0]?.name,world:members[0]?.world??null,members:members.map(m=>m.name),owned:row.owner===owner,joined:members.some(m=>m.key===owner),expires:row.expires};})});
   } catch (error) { console.error("Party finder request failed",error); return reply({error:"Party finder unavailable"},500); }
