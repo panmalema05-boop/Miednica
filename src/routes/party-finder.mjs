@@ -1,4 +1,5 @@
 import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
+import { notifyPluginParty } from "../realtime/adapter.mjs";
 import { sha256 } from "../auth.mjs";
 const reply = (data,status=200) => Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 export async function handlePartyFinder(request,env,url) {
@@ -16,7 +17,11 @@ export async function handlePartyFinder(request,env,url) {
     const validWorld = Number.isInteger(world) && world>=301 && world<=999;
     // New read-only action never renews an owner lease or deletes rows.
     if (body.action === "list") await env.DB.prepare("UPDATE party_finder SET expires=?, members=json_set(members,'$[0].world',?) WHERE owner=? AND expires>?").bind(now+30000,validWorld?world:null,owner,now).run();
-    if (body.action !== "peek") await env.DB.prepare("DELETE FROM party_finder WHERE expires<=?").bind(now).run();
+    let changed=false;
+    if (body.action !== "peek") {
+      const expired=await env.DB.prepare("DELETE FROM party_finder WHERE expires<=?").bind(now).run();
+      changed=Boolean(expired.meta.changes);
+    }
     const action = String(body.action || "list");
     const id = String(body.id || "");
     const name = String(body.name || "").trim();
@@ -35,6 +40,7 @@ export async function handlePartyFinder(request,env,url) {
     } else if (action === "cancel") {
       await env.DB.prepare("DELETE FROM party_finder WHERE (id=? OR ?='') AND owner=?").bind(id,id,owner).run();
     } else if (action !== "list" && action !== "peek") return reply({error:"Unknown action"},400);
+    if (changed || ["create","join","leave","cancel"].includes(action)) await notifyPluginParty(env);
     const read=()=>env.DB.prepare("SELECT * FROM party_finder WHERE expires>? ORDER BY expires DESC LIMIT 100").bind(now).all();
     const rows = body.action==="peek"?await readWithSchemaFallback(read,e=>missingTable(e,["party_finder"]),bootstrap):await read();
     return reply({parties:rows.results.map(row=>{const members=JSON.parse(row.members);return {id:row.id,activity:row.activity,capacity:row.capacity,organizer:members[0]?.name,world:members[0]?.world??null,members:members.map(m=>m.name),owned:row.owner===owner,joined:members.some(m=>m.key===owner),expires:row.expires};})});
