@@ -5,8 +5,8 @@
  function createClient({onInvalidate=()=>{},onAvailability=()=>{},onTelemetryLease=()=>{}}={}){
   const direct=()=>global.OSRS_REALTIME.createClient({onInvalidate,onAvailability,onTelemetryLease});
   if(!global.navigator?.locks||!global.BroadcastChannel)return direct();
-  let active=false,available=false,channel=null,leader=null,release=null,controller=null,timer=null,lastSeen=0,fallback=null;
-  function report(v){if(v!==available){available=v;try{onAvailability(v);}catch{}}}
+  let active=false,available=false,channel=null,leader=null,release=null,controller=null,timer=null,lastSeen=0,fallback=null,alarmSupported=false;
+  function report(v){if(!v)alarmSupported=false;if(v!==available){available=v;try{onAvailability(v);}catch{}}}
   function invalidate(topic){if(topics.has(topic)){try{onInvalidate(topic);}catch{}}}
   function telemetry(m){if(global.OSRS_REALTIME.validTelemetryLease?.(m)){try{onTelemetryLease(m);}catch{}}}
   function send(m){try{channel?.postMessage(m);}catch{}}
@@ -17,12 +17,12 @@
    try{channel=new global.BroadcastChannel("mennica-realtime-v1");}catch{startFallback();return;}
    channel.onmessage=({data:m})=>{
     if(!active||controller!==run||!m||leader)return;
-    if(m.type==="status"&&typeof m.available==="boolean"){lastSeen=Date.now();const recovered=m.available&&!available;report(m.available);if(recovered)for(const topic of topics)invalidate(topic);}
+    if(m.type==="status"&&typeof m.available==="boolean"){lastSeen=Date.now();alarmSupported=m.available&&m.alarmSupported===true;const recovered=m.available&&!available;report(m.available);if(recovered)for(const topic of topics)invalidate(topic);}
     if(m.type==="invalidate"&&topics.has(m.topic))invalidate(m.topic);
     if(m.type==="telemetry-lease"&&available)telemetry(m);
    };
    timer=global.setInterval(()=>{
-    if(leader)send({type:"status",available:leader.isAvailable()});
+    if(leader)send({type:"status",available:leader.isAvailable(),alarmSupported:leader.isPresenceAlarmSupported?.()===true});
     else if(Date.now()-lastSeen>15000)report(false);
    },5000);
    const recover=()=>{if(controller===run&&active){if(timer!==null){global.clearInterval(timer);timer=null;}channel?.close();channel=null;report(false);startFallback();}};
@@ -46,7 +46,7 @@
    leader?.stop();leader=null;release?.();release=null;
    channel?.close();channel=null;report(false);
   }
-  return {start,stop,isAvailable:()=>available};
+  return {start,stop,isAvailable:()=>available,isPresenceAlarmSupported:()=>available&&(leader?leader.isPresenceAlarmSupported?.()===true:fallback?fallback.isPresenceAlarmSupported?.()===true:alarmSupported&&Date.now()-lastSeen<=15000)};
  }
  global.OSRS_REALTIME_SHARED=Object.freeze({createClient});
 })(window);
