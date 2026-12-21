@@ -33,3 +33,6 @@ radio-track.js renders current track metadata and administrator buttons using sc
 radio-progress.js paints elapsed time and progress from an injected player, track, scoped DOM lookup and formatter. The coordinator retains the original 250 ms timer and player lifecycle.
 
 radio-telemetry.js reports matching track progress to RuneLite using injected player, track, playing-state getter and transport. The original one-second interval, endpoint and payload are preserved; the coordinator owns scheduling.
+
+## A7b candidate
+The radio uses its existing direct WebSocket for opt-in generic auth invalidation and capability confirmation. Private HTTP status has a per-session expiry delay header; a visibility-aware scheduler falls back to 60s when capability or status validation is unavailable. The same-document server status updates radio and admin/chat controls; no private data crosses BroadcastChannel. See docs/REALTIME-A7B.md.

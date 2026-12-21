@@ -1,0 +1,53 @@
+name: Realtime A7b event status audit
+on:
+  push:
+    branches: [optimization/realtime-a7b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm only approved website changes
+        run: |
+          git diff --name-only 1f1a8ed2f538133807a2b19a52d0943a8035b57b HEAD > /tmp/a7b-paths.txt
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const allowed=new Set([
+            'src/auth.mjs','src/routes/radio-admin-status.mjs','src/routes/sessions.mjs','worker.js',
+            'src/realtime/adapter.mjs','src/realtime/hub.mjs','public/js/realtime-client.js',
+            'public/js/admin-status.js','public/js/radio.js','public/js/tabs-news.js','public/js/chat.js',
+            'scripts/staging-profile.mjs','scripts/build-realtime-release.mjs',
+            'tests/auth-events-a7b.test.mjs','tests/auth-events-browser-a7b.mjs',
+            'wrangler.realtime-a7b.candidate.jsonc','docs/REALTIME-A7B.md','docs/modules/radio.md','docs/modules/chat.md',
+            '.github/workflows/realtime-a7b-regression.yml'
+          ]);
+          const paths=readFileSync('/tmp/a7b-paths.txt','utf8').trim().split('\n');
+          assert.ok(paths.every(path=>allowed.has(path)),paths.join('\n'));
+          console.log('A7B_SCOPE_AUDIT '+JSON.stringify(paths));
+          JS
+      - run: node tests/static-checks.mjs
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Candidate dry-run only
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --dry-run --config wrangler.realtime-a7b.candidate.jsonc --outdir /tmp/mennica-a7b
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: node tests/auth-events-browser-a7b.mjs

@@ -338,22 +338,30 @@
  $('radioEarnedSkipBtn')?.addEventListener('click',()=>{if(userEnabled&&state.state?.video_id&&clueSkipBalance>0)useClueSkip('skip',null);});
  form.addEventListener('submit',async e=>{e.preventDefault();const input=$('mennicaRadioUrl'),nickInput=$('mennicaRadioNick'),btn=$('radioAddBtn'),url=input.value.trim(),requestedBy=lockedRadioNick||nickInput.value.trim();if(!lockedRadioNick&&requestedBy.length<2){feedback('Wpisz nick (minimum 2 znaki).',true);nickInput.focus();return;}if(!url){feedback('Wklej link do YouTube.',true);input.focus();return;}btn.disabled=true;feedback('Sprawdzam film YouTube...');try{const r=await fetch('/api/radio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,requestedBy,clientId:listenerClientId})}),d=await readApi(r);input.value='';feedback('Dodano do kolejki: '+d.title);await refresh();}catch(e){feedback(e.message,true);}finally{btn.disabled=false;}});
  toggle.addEventListener('click',()=>{const c=dock.classList.toggle('collapsed');if(c){dock.style.removeProperty('width');dock.style.removeProperty('height');}else{applySavedRadioSize();}toggle.textContent=c?'+':'−';toggle.title=c?'Rozwiń radio':'Zwiń radio';toggle.setAttribute('aria-expanded',String(!c));toggle.setAttribute('aria-label',c?'Rozwiń radio':'Zwiń radio');});
- let adminRefreshSequence=0;
- async function refreshAdmin(fresh=true){const sequence=++adminRefreshSequence;try{const r=await (window.OSRS_ADMIN_STATUS?window.OSRS_ADMIN_STATUS.fetchStatus({fresh}):fetch('/api/admin/status',{cache:'no-store',credentials:'same-origin'})),d=await readApi(r);if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&sequence!==adminRefreshSequence)return;const wasDJ=isAdmin;isAdmin=!!d.isDJ;isSiteAdmin=!!d.isAdmin;const setup=$('radioDjPasswordAdmin');if(setup)setup.hidden=!isSiteAdmin;const bansLink=$('radioBansLink');if(bansLink)bansLink.hidden=!isAdmin;if(window.OSRS_AUTH_CHAT&&typeof window.OSRS_AUTH_CHAT.setDJChatAccess==='function')window.OSRS_AUTH_CHAT.setDJChatAccess(isAdmin&&!isSiteAdmin);if(wasDJ!==isAdmin)render(state);}catch(e){if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED!==true||sequence===adminRefreshSequence)feedback(e.message,true);}}
- if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true)window.OSRS_RADIO_AUTH_REFRESH=()=>refreshAdmin(true);
- OSRS_RADIO_AUTH.bindPasswordForm({$,readApi,feedback,refreshAdmin});
+ let adminRefreshSequence=0,adminEvents=null;
+ const eventAuth=window.OSRS_AUTH_STATUS_EVENTS_ENABLED===true&&!!window.OSRS_ADMIN_STATUS?.createEventPoller;
+ function applyAdminStatus(d){const wasDJ=isAdmin;isAdmin=!!d.isDJ;isSiteAdmin=!!d.isAdmin;const setup=$('radioDjPasswordAdmin');if(setup)setup.hidden=!isSiteAdmin;const bansLink=$('radioBansLink');if(bansLink)bansLink.hidden=!isAdmin;if(eventAuth&&typeof OSRS_TABS!=="undefined")OSRS_TABS.news?.applyServerAuth?.(isSiteAdmin);if(window.OSRS_AUTH_CHAT&&typeof window.OSRS_AUTH_CHAT.setDJChatAccess==='function')window.OSRS_AUTH_CHAT.setDJChatAccess(isAdmin&&!isSiteAdmin);if(wasDJ!==isAdmin)render(state);}
+ async function refreshAdmin(fresh=true){const sequence=++adminRefreshSequence;try{const r=await (window.OSRS_ADMIN_STATUS?window.OSRS_ADMIN_STATUS.fetchStatus({fresh}):fetch('/api/admin/status',{cache:'no-store',credentials:'same-origin'})),d=await readApi(r);if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&sequence!==adminRefreshSequence)return;if(eventAuth&&(typeof d.isAdmin!=="boolean"||typeof d.isDJ!=="boolean"||(d.isAdmin&&!d.isDJ)))throw Error("Invalid authorization status");applyAdminStatus(d);const raw=r.headers.get("X-Mennica-Auth-Expires-In");return {ok:true,privileged:!!d.isDJ,expiresIn:raw!==null&&/^\d+$/.test(raw)?Number(raw):null};}catch(e){if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED!==true||sequence===adminRefreshSequence){if(eventAuth)applyAdminStatus({isAdmin:false,isDJ:false});feedback(e.message,true);}return {ok:false};}}
+ if(eventAuth){
+  adminEvents=window.OSRS_ADMIN_STATUS.createEventPoller({refresh:refreshAdmin});
+  window.OSRS_RADIO_AUTH_REFRESH=()=>adminEvents.invalidate();
+  window.OSRS_RADIO_AUTH_CHANGED=()=>adminEvents.sessionChanged();
+  adminEvents.start();
+ }else if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true)window.OSRS_RADIO_AUTH_REFRESH=()=>refreshAdmin(true);
+ OSRS_RADIO_AUTH.bindPasswordForm({$,readApi,feedback,refreshAdmin:eventAuth?()=>adminEvents.sessionChanged():refreshAdmin});
  window.addEventListener('resize',layoutDancers,{passive:true});
- paintRadioPower();reportListenerPresence();$('radioChestOpen').disabled=true;$('radioChestHardOpen').disabled=true;refreshClueBalance().then(()=>refreshAdmin().then(refresh));// Opt-in only: preserve the existing radio refresh schedule until all mutation
+ paintRadioPower();reportListenerPresence();$('radioChestOpen').disabled=true;$('radioChestHardOpen').disabled=true;refreshClueBalance().then(()=>eventAuth?refresh():refreshAdmin().then(refresh));// Opt-in only: preserve the existing radio refresh schedule until all mutation
  // notifications and playback reconciliation have passed integration tests.
  if(window.OSRS_REALTIME_RADIO_ENABLED===true&&window.OSRS_REALTIME&&window.OSRS_REALTIME_POLLING){
   const polling=window.OSRS_REALTIME_POLLING.create({refresh,fallbackMs:3000,healthyMs:15000,healthySpreadMs:window.OSRS_REALTIME_POLL_SPREAD_ENABLED===true?2000:0});
   const realtime=window.OSRS_PRESENCE_WS_ENABLED===true?window.OSRS_REALTIME:(window.OSRS_REALTIME_SHARED||window.OSRS_REALTIME);
-  const client=realtime.createClient({radioOnly:realtime===window.OSRS_REALTIME&&window.OSRS_REALTIME_RADIO_SCOPE_ENABLED===true,onInvalidate(topic){if(topic==="radio")polling.invalidate();},onAvailability(value){polling.setAvailable(value);if(!value)OSRS_RADIO_TELEMETRY.clearLease();},onTelemetryLease(message){OSRS_RADIO_TELEMETRY.observeLease(message,state.state,Number.isFinite(bestRtt)?Date.now()+clockOffset:NaN);}});
+  const client=realtime.createClient({radioOnly:realtime===window.OSRS_REALTIME&&window.OSRS_REALTIME_RADIO_SCOPE_ENABLED===true,onInvalidate(topic){if(topic==="radio")polling.invalidate();},onAvailability(value){polling.setAvailable(value);if(!value)OSRS_RADIO_TELEMETRY.clearLease();},onAuthAvailability(value){adminEvents?.setAvailable(value);},onAuthInvalidate(){adminEvents?.invalidate();},onTelemetryLease(message){OSRS_RADIO_TELEMETRY.observeLease(message,state.state,Number.isFinite(bestRtt)?Date.now()+clockOffset:NaN);}});
   radioRealtime=client;
   polling.start();client.start();
  }else{setInterval(refresh,3000);}
  // Opt-in: retain frequent checks for privileged sessions and refresh on return.
- if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&window.OSRS_ADMIN_STATUS?.createHiddenPausedPoller){
+ if(eventAuth){/* Event controller already started; no status interval. */}
+ else if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&window.OSRS_ADMIN_STATUS?.createHiddenPausedPoller){
   window.OSRS_ADMIN_STATUS.createHiddenPausedPoller({refresh:refreshAdmin}).start();
  }else if(window.OSRS_ADAPTIVE_ADMIN_ENABLED===true){
  let adminPollTimer,adminPollPending=false;

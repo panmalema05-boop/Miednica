@@ -5,14 +5,15 @@
   function validTelemetryLease(m){
     return !!m&&Object.keys(m).length===5&&m.version===1&&m.type==="telemetry-lease"&&typeof m.videoId==="string"&&/^[A-Za-z0-9_-]{11}$/.test(m.videoId)&&Number.isSafeInteger(m.startedAt)&&m.startedAt>0&&Number.isSafeInteger(m.expiresAt)&&m.expiresAt>m.startedAt;
   }
-  function createClient({onInvalidate=()=>{},onAvailability=()=>{},onTelemetryLease=()=>{},radioOnly=false}={}){
-    let socket=null,timer=null,connectTimer=null,active=false,attempt=0,available=false,presenceReady=false,presencePending=null,presenceSequence=0;
+  function createClient({onInvalidate=()=>{},onAvailability=()=>{},onTelemetryLease=()=>{},onAuthAvailability=()=>{},onAuthInvalidate=()=>{},radioOnly=false}={}){
+    let socket=null,timer=null,connectTimer=null,active=false,attempt=0,available=false,presenceReady=false,presencePending=null,presenceSequence=0,authAvailable=false;
+    function reportAuth(value){if(authAvailable===value)return;authAvailable=value;try{onAuthAvailability(value);}catch{}}
     function settlePresence(value=null){if(!presencePending)return;const p=presencePending;presencePending=null;global.clearTimeout(p.timer);p.resolve(value);}
     function clearPresence(){presenceReady=false;settlePresence();}
     function report(value){
       if(available===value)return;
       available=value;
-      if(!value)clearPresence();
+      if(!value){clearPresence();reportAuth(false);}
       try{onAvailability(value);}catch{}
     }
     function retry(){
@@ -45,6 +46,8 @@
               attempt=0;
               if(radioOnly!==true||m.topic==="radio")onInvalidate(m.topic);
             }else if(validTelemetryLease(m)){onTelemetryLease(m);}
+            else if(available&&radioOnly!==true&&m?.version===1&&m.type==="auth-status-ready"&&Object.keys(m).length===2){reportAuth(true);}
+            else if(authAvailable&&m?.version===1&&m.type==="auth-status-invalidated"&&Object.keys(m).length===2){onAuthInvalidate();}
             else if(m?.version===1&&m.type==="presence-ready"&&Object.keys(m).length===2){presenceReady=true;}
             else if(m?.version===1&&m.type==="presence-ack"&&presencePending?.id===m.requestId){
               settlePresence(m.success===true&&Number.isSafeInteger(m.count)&&m.count>=0?{success:true,count:m.count}:null);

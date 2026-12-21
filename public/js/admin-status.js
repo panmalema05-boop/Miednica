@@ -35,5 +35,43 @@
   function stop(){active=false;resumePending=false;clear();doc.removeEventListener("visibilitychange",visibility);}
   return Object.freeze({start,stop});
  }
- global.OSRS_ADMIN_STATUS=Object.freeze({fetchStatus,invalidate,createHiddenPausedPoller});
+ // A7b: private status stays in this document. Only constant invalidation
+ // hints cross the local channel; a hint never sets a role.
+ function createEventPoller({refresh,doc=global.document,fallbackMs=60000}){
+  let active=false,available=false,running=false,pending=false,timer=null,channel=null;
+  let expiry=null,readOk=false;
+  function clear(){if(timer!==null){global.clearTimeout(timer);timer=null;}}
+  function schedule(){
+   clear();if(!active||doc.hidden||running)return;
+   let delay=available&&readOk&&channel?Infinity:fallbackMs;
+   if(expiry!==null)delay=Math.min(delay,Math.max(250,expiry-Date.now()+250));
+   if(Number.isFinite(delay))timer=global.setTimeout(()=>{timer=null;void run();},delay);
+  }
+  async function run(){
+   clear();if(!active||doc.hidden)return;
+   if(running){pending=true;return;}
+   running=true;
+   try{
+    const result=await refresh(true);
+    readOk=result?.ok===true&&Number.isSafeInteger(result.expiresIn)&&result.expiresIn>=0&&result.expiresIn<=43200000&&(result.privileged||result.expiresIn===0);
+    expiry=readOk&&result.privileged?Date.now()+result.expiresIn:null;
+   }catch{readOk=false;expiry=null;}
+   finally{running=false;const again=pending;pending=false;if(active&&!doc.hidden&&again)void run();else schedule();}
+  }
+  function invalidate(){if(active&&!doc.hidden)void run();}
+  function visibility(){clear();if(active&&!doc.hidden)void run();}
+  function start(){
+   if(active)return;active=true;doc.addEventListener("visibilitychange",visibility);
+   global.addEventListener?.("pageshow",visibility);
+   try{channel=typeof global.BroadcastChannel==="function"?new global.BroadcastChannel("mennica-auth-invalidate-v1"):null;
+    if(channel)channel.onmessage=({data})=>{if(data==="invalidate")invalidate();};
+   }catch{channel=null;}
+   invalidate();
+  }
+  function stop(){active=false;pending=false;clear();channel?.close();channel=null;doc.removeEventListener("visibilitychange",visibility);global.removeEventListener?.("pageshow",visibility);}
+  function setAvailable(value){value=value===true;if(value===available)return;available=value;if(value)invalidate();else schedule();}
+  function sessionChanged(){try{channel?.postMessage("invalidate");}catch{}invalidate();}
+  return Object.freeze({start,stop,setAvailable,invalidate,sessionChanged});
+ }
+ global.OSRS_ADMIN_STATUS=Object.freeze({fetchStatus,invalidate,createHiddenPausedPoller,createEventPoller});
 })(window);

@@ -108,11 +108,13 @@ OSRS_TABS_REGISTRY.news = OSRS_CORE.safeModule('news', (() => {
                         if (response.ok) {
                             isAdminUnlocked = true;
                             updateAdminUi();
+                            if(window.OSRS_AUTH_STATUS_EVENTS_ENABLED===true)window.OSRS_RADIO_AUTH_CHANGED?.();
                             return true;
                         }
                     } catch (e) {}
                 }
 
+                if (window.OSRS_AUTH_STATUS_EVENTS_ENABLED===true && hasHttpBackend()) return false;
                 if (typed === getSavedAdminPass()) {
                     isAdminUnlocked = true;
                     updateAdminUi();
@@ -149,6 +151,7 @@ OSRS_TABS_REGISTRY.news = OSRS_CORE.safeModule('news', (() => {
                 }
                 isAdminUnlocked = false;
                 updateAdminUi();
+                if(window.OSRS_AUTH_STATUS_EVENTS_ENABLED===true)window.OSRS_RADIO_AUTH_CHANGED?.();
                 OSRS_CORE.showToast('Wylogowano z panelu administratora, czatu i DJ radia.');
                 return true;
             }
@@ -422,6 +425,7 @@ OSRS_TABS_REGISTRY.news = OSRS_CORE.safeModule('news', (() => {
             return {
                 init: initStorage,
                 isUnlocked: () => isAdminUnlocked,
+                applyServerAuth(value){if(window.OSRS_AUTH_STATUS_EVENTS_ENABLED===true && isAdminUnlocked!==Boolean(value)){isAdminUnlocked=Boolean(value);updateAdminUi();}},
                 verifyPassword,
                 toggleAdminBar,
                 unlockAdmin,
