@@ -79,3 +79,27 @@ test('paired session rejects malformed token and mismatched nick',async()=>{
   assert.equal((await handleBoss(request,env,url)).status,403);
  }
 });
+
+test('direct KC validates and deduplicates without a session request',async()=>{
+ const {env}=fixture();
+ const body={token,player:'Player',boss:'Scurrius',kc:25,ts:now()};
+ for(const credited of [true,false]){
+  const [request,url]=post('/api/boss-week/kc-direct',body);
+  const response=await handleBoss(request,env,url);
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{credited});
+ }
+});
+test('direct KC rejects invalid identity, boss and stale timestamp',async()=>{
+ const {env}=fixture();
+ const body={token,player:'Player',boss:'Scurrius',kc:25,ts:now()};
+ for(const [patch,status] of [[{token:'invalid'},403],[{player:'Other'},403],[{boss:'Zulrah'},409],[{ts:now()-180000},400]]){
+  const [request,url]=post('/api/boss-week/kc-direct',{...body,...patch});
+  assert.equal((await handleBoss(request,env,url)).status,status);
+ }
+});
+test('legacy KC still requires the correct contest',async()=>{
+ const {env}=fixture();
+ const [request,url]=post('/api/boss-week/kc',{token,player:'Player',boss:'Scurrius',kc:25,ts:now()});
+ assert.equal((await handleBoss(request,env,url)).status,409);
+});
