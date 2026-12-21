@@ -31,3 +31,35 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: npx wrangler deploy --dry-run --config wrangler.realtime-a11.candidate.jsonc --outdir /tmp/mennica-a11
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 @playwright/test@1.58.2
+      - run: node tests/auth-events-browser-a7b.mjs
+      - run: node tests/realtime-a8b-browser.mjs
+      - run: npx playwright test tests/browser/radio-realtime-integration.spec.mjs tests/browser/radio-pairing.spec.mjs tests/browser/radio-presence.spec.mjs tests/browser/firefox-roster.spec.mjs --project=desktop
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Audit unchanged RuneLite paths
+        run: |
+          git diff --name-only 3bd4b8012afdcf04170eb224eb822922291b3840 HEAD | tee /tmp/release-paths
+          if grep -Ei '(^|/)(runelite|plugin|plugins)(/|$)|\\.java$|(^|/)build\\.gradle' /tmp/release-paths; then exit 1; fi
+      - name: Rehearse rollback build in detached worktree
+        run: |
+          git worktree add --detach /tmp/mennica-rollback d64bea9ca0dc9314a25c196886c8357c76701905
+          cd /tmp/mennica-rollback
+          node scripts/build-realtime-release.mjs radio-a8b
+          node tests/static-checks.mjs
+          node --test tests/*.test.mjs
