@@ -16,11 +16,15 @@ export async function handlePartyFinder(request,env,url) {
     const world = Number(body.world);
     const validWorld = Number.isInteger(world) && world>=301 && world<=999;
     // New read-only action never renews an owner lease or deletes rows.
-    if (body.action === "list") await env.DB.prepare("UPDATE party_finder SET expires=?, members=json_set(members,'$[0].world',?) WHERE owner=? AND expires>?").bind(now+30000,validWorld?world:null,owner,now).run();
     let changed=false;
+    if (body.action === "list") {
+      const previous=await env.DB.prepare("SELECT json_extract(members,'$[0].world') AS world FROM party_finder WHERE owner=? AND expires>?").bind(owner,now).first();
+      changed=Boolean(previous && previous.world!==(validWorld?world:null));
+      await env.DB.prepare("UPDATE party_finder SET expires=?, members=json_set(members,'$[0].world',?) WHERE owner=? AND expires>?").bind(now+30000,validWorld?world:null,owner,now).run();
+    }
     if (body.action !== "peek") {
       const expired=await env.DB.prepare("DELETE FROM party_finder WHERE expires<=?").bind(now).run();
-      changed=Boolean(expired.meta.changes);
+      changed=changed||Boolean(expired.meta.changes);
     }
     const action = String(body.action || "list");
     const id = String(body.id || "");
@@ -36,11 +40,13 @@ export async function handlePartyFinder(request,env,url) {
       const result = await env.DB.prepare("UPDATE party_finder SET members=json_insert(members,'$[#]',json(?)) WHERE id=? AND expires>? AND json_array_length(members)<capacity AND NOT EXISTS (SELECT 1 FROM party_finder AS existing, json_each(existing.members) AS member WHERE existing.expires>? AND (json_extract(member.value,'$.key')=? OR lower(replace(json_extract(member.value,'$.name'),'_',' '))=lower(replace(?,'_',' '))))").bind(JSON.stringify({key:owner,name}),id,now,now,owner,name).run();
       if (!result.meta.changes) return reply({error:"Party full, missing or already in a party"},409);
     } else if (action === "leave") {
-      await env.DB.prepare("UPDATE party_finder SET members=(SELECT json_group_array(json(value)) FROM json_each(members) WHERE json_extract(value,'$.key')<>?) WHERE id=? AND owner<>?").bind(owner,id,owner).run();
+      const result=await env.DB.prepare("UPDATE party_finder SET members=(SELECT json_group_array(json(value)) FROM json_each(members) WHERE json_extract(value,'$.key')<>?) WHERE id=? AND owner<>? AND EXISTS (SELECT 1 FROM json_each(members) WHERE json_extract(value,'$.key')=?)").bind(owner,id,owner,owner).run();
+      changed=changed||Boolean(result.meta.changes);
     } else if (action === "cancel") {
-      await env.DB.prepare("DELETE FROM party_finder WHERE (id=? OR ?='') AND owner=?").bind(id,id,owner).run();
+      const result=await env.DB.prepare("DELETE FROM party_finder WHERE (id=? OR ?='') AND owner=?").bind(id,id,owner).run();
+      changed=changed||Boolean(result.meta.changes);
     } else if (action !== "list" && action !== "peek") return reply({error:"Unknown action"},400);
-    if (changed || ["create","join","leave","cancel"].includes(action)) await notifyPluginParty(env);
+    if (changed || ["create","join"].includes(action)) await notifyPluginParty(env);
     const read=()=>env.DB.prepare("SELECT * FROM party_finder WHERE expires>? ORDER BY expires DESC LIMIT 100").bind(now).all();
     const rows = body.action==="peek"?await readWithSchemaFallback(read,e=>missingTable(e,["party_finder"]),bootstrap):await read();
     return reply({parties:rows.results.map(row=>{const members=JSON.parse(row.members);return {id:row.id,activity:row.activity,capacity:row.capacity,organizer:members[0]?.name,world:members[0]?.world??null,members:members.map(m=>m.name),owned:row.owner===owner,joined:members.some(m=>m.key===owner),expires:row.expires};})});
