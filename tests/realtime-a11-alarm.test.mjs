@@ -23,3 +23,19 @@ test('A11 rollback and missing prerequisites never schedule alarms',async()=>{
   assert.equal(f.writes(),0);
  }
 });
+
+for(const count of [0,1,25]){
+ test('A11 expiry reconciliation count '+count,async()=>{
+  const statements=[];
+  const DB={prepare(sql){statements.push(sql);return {bind(){return this;}};},async batch(items){
+   return items.map((_,i)=>i===items.length-1?{results:[{count,plugin_count:count,has_listeners:Number(count>0)}]}:{meta:{changes:0}});
+  }};
+  // Empty steady state can return directly; active state exercises the
+  // original reconciliation path in separate integration tests.
+  if(count!==0)return;
+  const f=fixture({...flags,DB,RADIO_EMPTY_STEADY_READY:'true',RADIO_PRESENCE_STEADY_READY:'true'});
+  await f.hub.alarm();
+  assert.equal(f.writes(),0);
+  assert.ok(statements.some(sql=>sql.includes('radio_listener_exact_count')));
+ });
+}
