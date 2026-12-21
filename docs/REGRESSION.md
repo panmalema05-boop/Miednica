@@ -59,3 +59,12 @@ measurements and flag rollback in tests/radio-a9b.test.mjs. Optional index
 schema applied and rolled back only on in-memory isolated database.
 A8b frontend profile unchanged; no production traffic or migration.
 See docs/REALTIME-A9B.md.
+
+## A10b combined candidate
+Exact A9b rollback: 0099b1f45a509292ea6670c8350ff117eb3bf5f2.
+Local SQLite shared fixture, four sizes (1/5/10/25), nine real route
+calls per user, 33 -> 21 SQL/user, no response changes or persistent
+row changes. Rollback and optional index schema restoration verified.
+Workflow repeats with disposable D1 metadata, static/Node regression,
+A7b/A8b browser fixture checks and candidate dry-run only.
+See docs/REALTIME-A10B.md. No live client/production tests or deployment.

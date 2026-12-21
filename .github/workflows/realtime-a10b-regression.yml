@@ -1,0 +1,52 @@
+name: Realtime A10b combined regression
+on:
+  push:
+    branches: [optimization/realtime-a10b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm scope and rollback base
+        run: |
+          git merge-base --is-ancestor 0099b1f45a509292ea6670c8350ff117eb3bf5f2 HEAD
+          git diff --name-only 0099b1f45a509292ea6670c8350ff117eb3bf5f2 HEAD > /tmp/a10b-paths
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const allowed=new Set([
+            'tests/realtime-a10b.test.mjs','wrangler.realtime-a10b.candidate.jsonc',
+            'docs/REALTIME-A10B.md','docs/REGRESSION.md','.github/workflows/realtime-a10b-regression.yml'
+          ]);
+          const paths=readFileSync('/tmp/a10b-paths','utf8').trim().split('\n');
+          assert.ok(paths.every(path=>allowed.has(path)),paths.join('\n'));
+          console.log('A10B_SCOPE_AUDIT '+JSON.stringify(paths));
+          JS
+      - run: node tests/static-checks.mjs
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Isolated local D1 binding metadata and index rollback
+        run: A10B_D1_LOCAL=1 node --test tests/realtime-a10b.test.mjs
+      - name: Candidate dry-run only (no deployment)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --dry-run --config wrangler.realtime-a10b.candidate.jsonc --outdir /tmp/mennica-a10b
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: node tests/auth-events-browser-a7b.mjs
+      - run: node tests/realtime-a8b-browser.mjs
