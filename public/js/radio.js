@@ -200,6 +200,7 @@
  const browserEnabled=updateBrowserTabPresence(userEnabled);
  // Keep explicit transitions and periodic cleanup while there are (or may be)
  // active listeners. A confirmed idle browser need not repeatedly delete its ID.
+ if(window.OSRS_A11_IDLE_ALARM_ENABLED===true&&periodic===true&&!browserEnabled&&lastDisabledPresenceConfirmed&&lastListenerObservation?.count===0&&Date.now()-lastListenerObservation.at>=0&&Date.now()-lastListenerObservation.at<75000&&Number.isFinite(lastDisabledPresenceAt)&&Date.now()-lastDisabledPresenceAt>=0&&Date.now()-lastDisabledPresenceAt<300000&&radioRealtime?.isPresenceAlarmSupported?.()===true)return true;
  if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true&&OSRS_RADIO_PRESENCE.shouldDeferIdleHeartbeat({periodic,browserEnabled,confirmed:lastDisabledPresenceConfirmed,observation:lastListenerObservation,now:Date.now(),lastConfirmedAt:lastDisabledPresenceAt,available:radioRealtime?.isAvailable()}))return true;
  if(window.OSRS_IDLE_HEARTBEAT_ENABLED===true&&OSRS_RADIO_PRESENCE.shouldSkipIdleHeartbeat({periodic,browserEnabled,confirmed:lastDisabledPresenceConfirmed,observation:lastListenerObservation,now:Date.now()}))return true;
  if(browserEnabled||periodic!==true)lastDisabledPresenceConfirmed=false;
