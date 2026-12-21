@@ -1,0 +1,62 @@
+name: Mennica A11 production release
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [preflight, deploy]
+        default: preflight
+        required: true
+      confirmation:
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/realtime-a11'
+    runs-on: ubuntu-latest
+    environment: mennica-worker-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8d1fd8ce0ff92ecd900d1fc0220ffc3c486f34fd
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - run: npx wrangler deploy --dry-run --config wrangler.realtime-a11.production.jsonc --outdir /tmp/a11
+      - name: Check credentials and current deployment without printing bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          npx wrangler deployments list --name konkurs-choinkowy > "$tmp"
+          node --input-type=module - "$tmp" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const rows=fs.readFileSync(process.argv[2],'utf8').split(/\r?\n/).filter(s=>/^Version\(s\):/.test(s));
+          assert.ok(rows.length && rows.at(-1).includes('(100%) a3f4f3fd-1285-415d-8342-fb003e629ca4'),'Production version changed; stop');
+          JS
+      - name: Deploy only with explicit confirmation and rotated secrets
+        if: inputs.operation == 'deploy'
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = 'DEPLOY A11 SECRETS ROTATED'
+          npx wrangler deploy --config wrangler.realtime-a11.production.jsonc > /tmp/a11-deploy.log 2>&1 || { echo 'Deployment failed; inspect Cloudflare dashboard privately'; exit 1; }
+          echo 'Deployment command succeeded; verify active version in Cloudflare.'
