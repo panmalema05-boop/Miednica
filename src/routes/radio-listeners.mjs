@@ -10,14 +10,16 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
     // Mennica Radio: obecność słuchaczy (heartbeat); wpis wygasa po 45 sekundach.
     if (url.pathname === "/api/radio/listeners" && request.method === "POST") {
       try {
-        const body = await request.json();
+        const expiryOnly = transport?.expiryOnly === true;
+        const body = expiryOnly ? { enabled: false } : await request.json();
         const clientId = String(body.clientId || "");
-        if (!/^[a-zA-Z0-9_-]{12,80}$/.test(clientId)) {
+        if (!expiryOnly && !/^[a-zA-Z0-9_-]{12,80}$/.test(clientId)) {
           return Response.json({ error: "Nieprawidłowy identyfikator słuchacza." }, { status: 400 });
         }
         const now = Date.now();
         const refreshOnly=transport?.refreshOnly===true;
         if(refreshOnly&&(body.enabled!==true||env.RADIO_EXACT_COUNT_SCHEMA_READY!=="true"))return Response.json({success:false},{status:409});
+        if (expiryOnly && (env.RADIO_PRESENCE_ALARM_ENABLED !== "true" || env.RADIO_EXACT_COUNT_SCHEMA_READY !== "true" || env.RADIO_HEARTBEAT_SCHEMA_READY !== "true")) return Response.json({success:false},{status:409});
         let row;
         if (env.RADIO_EXACT_COUNT_SCHEMA_READY === "true") {
           // Opt-in: prove stable, nonempty presence in the same atomic batch
@@ -34,7 +36,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
             ? listenerUpsert(env,clientId,now)
             : env.DB.prepare("DELETE FROM radio_listeners WHERE client_id = ?").bind(clientId);
           const results = await env.DB.batch([
-            mutation,
+            ...(expiryOnly ? [] : [mutation]),
             ...listenerCleanupStatements(env, now - 45000),
             env.DB.prepare(steadyCheck
               ? "SELECT count, (SELECT listener_count FROM radio_plugin_status WHERE id=1) AS plugin_count, (SELECT has_listeners FROM radio_listener_status WHERE id=1) AS has_listeners FROM radio_listener_exact_count WHERE id=1"
