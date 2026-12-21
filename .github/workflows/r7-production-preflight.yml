@@ -1,0 +1,97 @@
+name: R7 release preflight
+on:
+  push:
+    branches: [optimization/r7-production-release]
+permissions:
+  contents: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          git merge-base --is-ancestor 361a99d0aa8ab4c8a28272a12a45f5dc8f03bc59 HEAD
+          node tests/static-checks.mjs
+          node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - run: A11_D1_LOCAL=1 node --test tests/realtime-a11-alarm.test.mjs
+      - name: Dry-run only and audit unchanged website and DB bindings
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const a=JSON.parse(fs.readFileSync('wrangler.realtime-a11.production.jsonc'));
+          const b=JSON.parse(fs.readFileSync('wrangler.r7.production.jsonc'));
+          assert.equal(b.vars.PLUGIN_EVENTS_WS_ENABLED,'true');
+          assert.equal(b.vars.RADIO_PLUGIN_SNAPSHOT_ENABLED,'true');
+          delete b.vars.PLUGIN_EVENTS_WS_ENABLED; delete b.vars.RADIO_PLUGIN_SNAPSHOT_ENABLED;
+          assert.deepEqual(a,b);
+          JS
+          git diff --exit-code 8d1fd8ce0ff92ecd900d1fc0220ffc3c486f34fd HEAD -- public scripts/build-realtime-release.mjs scripts/staging-profile.mjs
+          npx wrangler deploy --dry-run --config wrangler.r7.production.jsonc --outdir /tmp/r7-dryrun
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 @playwright/test@1.58.2
+      - run: node tests/auth-events-browser-a7b.mjs && node tests/realtime-a8b-browser.mjs
+      - env:
+          HOME: /root
+        run: npx playwright test tests/browser/radio-realtime-integration.spec.mjs tests/browser/radio-pairing.spec.mjs tests/browser/radio-presence.spec.mjs tests/browser/firefox-roster.spec.mjs --project=desktop
+  production-readonly:
+    needs: [regression, browser]
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r7-production-release'
+    runs-on: ubuntu-latest
+    environment: mennica-worker-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Read current Worker version and D1 restore point (no deployment)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          npx wrangler deployments list --name konkurs-choinkowy > "$tmp/deployments" 2>"$tmp/errors"
+          node --input-type=module - "$tmp/deployments" <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const s=fs.readFileSync(process.argv[2],'utf8');
+          const rows=s.split(/\r?\n/).filter(x=>/^Version\(s\):/.test(x));
+          assert.ok(rows.length,'No deployment version');
+          const m=rows.at(-1).match(/\(100%\)\s+([a-f0-9-]{36})/i);
+          assert.ok(m,'Not a single active production version');
+          console.log('PRE_R7_WORKER_VERSION='+m[1]);
+          JS
+          npx wrangler d1 time-travel info choinki-db --config wrangler.r7.production.jsonc --json > "$tmp/bookmark" 2>"$tmp/errors" || { echo 'D1 Time Travel access not available with release credentials'; exit 1; }
+          node --input-type=module - "$tmp/bookmark" <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const s=fs.readFileSync(process.argv[2],'utf8');
+          const m=s.match(/[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{32}/i);
+          assert.ok(m,'No D1 bookmark found');
+          console.log('D1_RESTORE_POINT_VERIFIED');
+          console.log('D1_BOOKMARK='+m[0]);
+          JS
