@@ -120,7 +120,18 @@ test('A11 counts SQL statements for stable idle and active alarm paths',async()=
   const url=new URL('https://example.test/api/radio/listeners');
   const call=async expiryOnly=>{sql=0;const res=await handleRadioListeners(new Request(url,{method:'POST',body:JSON.stringify({clientId:'synthetic-client-0001',enabled:count>0})}),env,url,null,{expiryOnly});assert.equal(res.status,200);assert.equal((await res.json()).count,count);return sql;};
   const heartbeat=await call(false),alarm=await call(true);
-  assert.ok(heartbeat>0&&alarm>0);
+  assert.equal(heartbeat,3);assert.equal(alarm,2);
   console.log('A11_SQL_MODEL '+JSON.stringify({count,heartbeat,alarm}));
+ }
+});
+
+test('A11 alarm retains reconciliation on cleanup changes or inconsistent status',async()=>{
+ const {handleRadioListeners}=await import('../src/routes/radio-listeners.mjs');
+ for(const [changes,plugin_count,has_listeners] of [[1,5,1],[0,4,1],[0,5,0]]){
+ let reconciled=false;
+ const DB={prepare(q){return {bind(){return this;},async first(){reconciled=true;return q.includes('listener_count')?{listener_count:plugin_count}:{has_listeners};},async run(){return {meta:{changes:0}};}};},async batch(items){return items.map((_,i)=>i===items.length-1?{results:[{count:5,plugin_count,has_listeners}]}:{meta:{changes}});}};
+ const url=new URL('https://example.test/api/radio/listeners');
+ const res=await handleRadioListeners(new Request(url,{method:'POST'}),{...flags,DB,RADIO_EMPTY_STEADY_READY:'true',RADIO_PRESENCE_STEADY_READY:'true'},url,null,{expiryOnly:true});
+ assert.equal(res.status,200);assert.equal(reconciled,true);
  }
 });
