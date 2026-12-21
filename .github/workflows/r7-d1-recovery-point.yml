@@ -44,18 +44,29 @@ jobs:
           assert.equal(c.d1_databases[0].database_id,'910d00e7-4932-4e1d-88c1-2418fc0296d7');
           JS
           ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          ./node_modules/.bin/wrangler d1 time-travel info DB --config "$cfg" > "$temp/bookmark.txt" 2>"$temp/errors" || { echo "D1 recovery point access failed"; exit 1; }
-          node --input-type=module - "$temp/bookmark.txt" <<'JS'
-          import fs from 'node:fs'; import assert from 'node:assert/strict';
-          assert.match(fs.readFileSync(process.argv[2],'utf8'), /[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{32}/i, 'Missing Time Travel bookmark');
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const url='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID)+'/d1/database/910d00e7-4932-4e1d-88c1-2418fc0296d7';
+          const headers={Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'};
+          async function call(path,init={}) {
+            const res=await fetch(url+path,{...init,headers,signal:AbortSignal.timeout(20000)});
+            const data=await res.json().catch(()=>({}));
+            if(!res.ok||!data.success){
+              const codes=(data.errors||[]).map(e=>Number(e.code)).filter(Number.isSafeInteger);
+              console.log('D1_API_HTTP='+res.status+' ERROR_CODES='+codes.join(','));
+              throw new Error('D1 read-only request failed');
+            }
+            return data.result;
+          }
+          const bookmark=await call('/time_travel/bookmark');
+          assert.match(String(bookmark?.bookmark||''),/[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{32}/i,'Missing Time Travel bookmark');
           console.log('D1_RESTORE_POINT_VERIFIED');
-          JS
-          echo "D1 recovery reference time (UTC): $ts"
-          ./node_modules/.bin/wrangler d1 execute DB --remote --config "$cfg" --json --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('radio_plugin_events','radio_plugin_listener_events','radio_plugin_discord_events','radio_plugin_pairings','radio_state','radio_queue','radio_plugin_track_progress','radio_skip_votes','radio_listeners','radio_listener_exact_count');" > "$temp/tables.json" 2>"$temp/errors"
-          node --input-type=module - "$temp/tables.json" <<'JS'
-          import fs from 'node:fs'; import assert from 'node:assert/strict';
-          const rows=JSON.parse(fs.readFileSync(process.argv[2],'utf8'))[0].results;
-          assert.equal(new Set(rows.map(r=>r.name)).size,10,'Required table missing');
+          const sql="SELECT name FROM sqlite_master WHERE type='table' AND name IN ('radio_plugin_events','radio_plugin_listener_events','radio_plugin_discord_events','radio_plugin_pairings','radio_state','radio_queue','radio_plugin_track_progress','radio_skip_votes','radio_listeners','radio_listener_exact_count');";
+          const tables=await call('/query',{method:'POST',body:JSON.stringify({sql})});
+          const n=new Set(tables[0].results.map(r=>r.name)).size;
+          console.log('R7_D1_REQUIRED_TABLE_COUNT='+n);
+          assert.equal(n,10,'Required table missing');
           console.log('R7_D1_REQUIRED_TABLES_OK');
           JS
+          echo "D1 recovery reference time (UTC): $ts"
           echo 'Read-only verification complete; no database mutations or migrations.'
