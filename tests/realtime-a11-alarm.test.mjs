@@ -92,3 +92,21 @@ test('A11 idle deferral guard preserves explicit transitions and bounded fallbac
  assert.equal(evaluate(),true);
  for(const overrides of [{periodic:false},{browserEnabled:true},{lastDisabledPresenceConfirmed:false},{lastListenerObservation:{count:1,at:990000}},{lastListenerObservation:{count:0,at:925000}},{lastDisabledPresenceAt:700000},{lastDisabledPresenceAt:1000001},{radioRealtime:{isPresenceAlarmSupported:()=>false}},{window:{OSRS_A11_IDLE_ALARM_ENABLED:false}}])assert.equal(evaluate(overrides),false);
 });
+
+test('A11 simulated hour of idle presence with fresh observations',()=>{
+ const guard=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8').split('\n').find(line=>line.includes('if(window.OSRS_A11_IDLE_ALARM_ENABLED'));
+ for(const size of [1,5,10,25]){
+  const simulate=enabled=>{
+   let requests=0,last=0;
+   for(let now=15000;now<=3600000;now+=15000){
+    const defer=runInNewContext('(function(){'+guard+';return false;})()',{
+     window:{OSRS_A11_IDLE_ALARM_ENABLED:enabled},periodic:true,browserEnabled:false,lastDisabledPresenceConfirmed:true,lastListenerObservation:{count:0,at:now},lastDisabledPresenceAt:last,Date:{now:()=>now},radioRealtime:{isPresenceAlarmSupported:()=>true}});
+    if(!defer&&now-last>=60000){requests+=size;last=now;}
+   }
+   return requests;
+  };
+  const before=simulate(false),after=simulate(true);
+  assert.equal(before,60*size);assert.equal(after,12*size);
+  console.log('A11_IDLE_MODEL '+JSON.stringify({size,before,after,saved:before-after}));
+ }
+});
