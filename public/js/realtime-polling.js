@@ -1,13 +1,14 @@
 // Opt-in scheduler; existing panels retain their timers until explicitly migrated.
 (function(global){
   "use strict";
-  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,invalidationBatchMs=0}){
+  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,invalidationBatchMs=0,errorBackoffMaxMs=fallbackMs}){
     if(typeof refresh!=="function" || !Number.isFinite(fallbackMs) ||
       !Number.isFinite(healthyMs) || fallbackMs<1000 || healthyMs<fallbackMs ||
+      !Number.isSafeInteger(errorBackoffMaxMs)||errorBackoffMaxMs<fallbackMs||errorBackoffMaxMs>60000||
       !Number.isSafeInteger(invalidationBatchMs)||invalidationBatchMs<0||invalidationBatchMs>1000||
       !Number.isSafeInteger(healthySpreadMs) || healthySpreadMs<0 || healthySpreadMs>healthyMs-fallbackMs)
       throw new TypeError("Invalid polling configuration");
-    let active=false, available=false, timer=null, running=false, pending=false, spreadNext=false,failed=false,batchTimer=null;
+    let active=false, available=false, timer=null, running=false, pending=false, spreadNext=false,failed=false,batchTimer=null,errorStreak=0;
     function clear(){if(timer!==null){global.clearTimeout(timer);timer=null;}}
     function schedule(){
       clear();
@@ -18,7 +19,7 @@
       const healthy=available&&!(retryOnError&&failed);
       const spread=healthy&&spreadNext&&healthySpreadMs?Math.floor(Math.random()*(healthySpreadMs+1)):0;
       spreadNext=false;
-      timer=global.setTimeout(()=>{timer=null;void run();},healthy?healthyMs-spread:fallbackMs);
+      timer=global.setTimeout(()=>{timer=null;void run();},healthy?healthyMs-spread:Math.min(errorBackoffMaxMs,fallbackMs*2**Math.min(errorStreak,10)));
     }
     async function run(){
       if(!active)return;
@@ -26,13 +27,14 @@
       clear();running=true;
       try{failed=(await refresh())===false;}catch{failed=true;}finally{
         running=false;
+        errorStreak=failed?errorStreak+1:0;
         if(active&&pending){pending=false;void run();}
         else schedule();
       }
     }
     return {
       start(){if(active)return;active=true;spreadNext=available;void run();},
-      stop(){if(batchTimer!==null){global.clearTimeout(batchTimer);batchTimer=null;}active=false;pending=false;spreadNext=false;failed=false;clear();},
+      stop(){if(batchTimer!==null){global.clearTimeout(batchTimer);batchTimer=null;}active=false;pending=false;spreadNext=false;failed=false;errorStreak=0;clear();},
       invalidate(){if(!active)return;spreadNext=available;if(!available||!invalidationBatchMs){void run();return;}if(batchTimer===null)batchTimer=global.setTimeout(()=>{batchTimer=null;void run();},invalidationBatchMs);},
       setAvailable(value){
         value=value===true;
