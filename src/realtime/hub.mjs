@@ -90,6 +90,7 @@ export class RealtimeHub {
       try{
         const a=socket.deserializeAttachment();
         if(!a?.privateSession||!a.sessionHash||!((hash&&a.sessionHash===hash)||(clientId&&a.sessionClientId===clientId)))continue;
+        socket.serializeAttachment({...a,sessionInvalidated:true});
         socket.send(JSON.stringify({version:1,type:"private-session-invalidated"}));n++;
       }catch{}
     }
@@ -185,12 +186,16 @@ export class RealtimeHub {
       if(session&&plugin.privateSession&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true"){
         const now=Date.now();
         if(plugin.sessionLastAt&&now-plugin.sessionLastAt<5000)return;
-        socket.serializeAttachment({...plugin,sessionLastAt:now,sessionHash:null,sessionClientId:null});
+        socket.serializeAttachment({...plugin,sessionLastAt:now,sessionHash:null,sessionClientId:null,sessionInvalidated:false});
         try{
           const hash=await sha256(session.token);
+          const pending=socket.deserializeAttachment();
+          if(pending.sessionLastAt!==now)return;
+          socket.serializeAttachment({...pending,sessionHash:hash});
           const {clientId,...status}=await readPrivateSessionHash(this.env.DB,hash,now);
           const current=socket.deserializeAttachment();
           if(current.sessionLastAt!==now)return;
+          if(current.sessionInvalidated){socket.send(JSON.stringify({version:1,type:"private-session-status",success:false}));return;}
           socket.serializeAttachment({...current,sessionHash:status.paired?hash:null,sessionClientId:clientId||null});
           socket.send(JSON.stringify({version:1,type:"private-session-status",success:true,...status}));
         }catch{try{socket.send(JSON.stringify({version:1,type:"private-session-status",success:false}));}catch{}}
