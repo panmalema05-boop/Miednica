@@ -44,6 +44,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
             ? listenerUpsert(env,clientId,now)
             : env.DB.prepare("DELETE FROM radio_listeners WHERE client_id = ?").bind(clientId);
           const results = await env.DB.batch([
+            ...(env.PLUGIN_PRIVATE_SESSION_ENABLED==="true"&&!expiryOnly&&!refreshOnly ? [env.DB.prepare("SELECT EXISTS(SELECT 1 FROM radio_listeners WHERE client_id=? AND last_seen>=?) AS active").bind(clientId,now-45000)] : []),
             ...(expiryOnly ? [] : [mutation]),
             ...listenerCleanupStatements(env, now - 45000),
             env.DB.prepare(steadyCheck
@@ -65,7 +66,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
           if (steadyCheck && (stableEmpty || ((body.enabled === true || (expiryOnly && results.slice(0,-1).every(result=>result.meta?.changes===0))) && row.count > 0 &&
               row.plugin_count === Math.min(row.count, 50) && row.has_listeners === 1))) {
             await armAfterJoin(row.count);
-            if(!body.enabled||body.resume===true)await notifySession();
+            if(!expiryOnly&&!refreshOnly&&env.PLUGIN_PRIVATE_SESSION_ENABLED==="true"&&Boolean(Number(results[0].results[0].active))!==(body.enabled===true))await notifySession();
             return Response.json({ success: true, count: row.count }, { headers: { "Cache-Control": "no-store" } });
           }
         } else {
