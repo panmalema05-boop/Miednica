@@ -194,8 +194,8 @@
  let lastListenerObservation=null,lastDisabledPresenceConfirmed=false,lastDisabledPresenceAt=null,lastConfirmedEnabledAt=null,lastPresenceRequestAt=null,lastPresenceSucceeded=false,presenceAttempt=0,presenceGeneration=0;
  function paintListenerStatus(count){const n=Math.max(0,Number(count)||0);lastListenerObservation={count:n,at:Date.now()};if(listenerCount)listenerCount.textContent=String(n);paintDancers(n);if(onlineStatus){const online=n>0;onlineStatus.textContent=online?'Radio Online':'Radio Offline';onlineStatus.dataset.state=online?'online':'offline';onlineStatus.setAttribute('aria-label',online?'Radio online — aktywni słuchacze: '+n:'Radio offline — brak aktywnych słuchaczy');}} const sharedHeartbeatKey='mennicaRadioHeartbeat:'+listenerClientId;
  function invalidateSharedHeartbeat(){try{localStorage.setItem(sharedHeartbeatKey+':generation',Date.now()+':'+Math.random());localStorage.removeItem(sharedHeartbeatKey);}catch(_){}}
- async function reportListenerPresence(periodic=false,explicit=false){try{
- const generation=presenceGeneration,attempt=++presenceAttempt;
+ async function reportListenerPresence(periodic=false,explicit=false){
+ const generation=presenceGeneration,attempt=++presenceAttempt;try{
  lastPresenceRequestAt=Date.now();lastPresenceSucceeded=false;
  const browserEnabled=updateBrowserTabPresence(userEnabled);
  // Keep explicit transitions and periodic cleanup while there are (or may be)
@@ -217,9 +217,10 @@
  if(periodic===true&&window.OSRS_SHARED_HEARTBEAT_ENABLED===true&&typeof OSRS_RADIO_PRESENCE.reportSharedHeartbeat==='function'){
  d=await OSRS_RADIO_PRESENCE.reportSharedHeartbeat({storage:localStorage,locks:navigator.locks,key:sharedHeartbeatKey,clock:Date.now,readEnabled:()=>updateBrowserTabPresence(userEnabled),send});
  }else{invalidateSharedHeartbeat();d=await send(browserEnabled);}
- if(generation===presenceGeneration&&d?.success===true&&Number.isSafeInteger(d.count)&&d.count>=0)lastConfirmedEnabledAt=browserEnabled&&d.count>0?Date.now():null;
+ if(generation!==presenceGeneration||attempt!==presenceAttempt)return false;
+ if(d?.success===true&&Number.isSafeInteger(d.count)&&d.count>=0)lastConfirmedEnabledAt=browserEnabled&&d.count>0?Date.now():null;
  if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true){if(generation!==presenceGeneration)return false;if(d?.success!==true||!Number.isSafeInteger(d.count)||d.count<0)throw Error("Invalid presence response");}
- paintListenerStatus(d.count);lastDisabledPresenceConfirmed=!browserEnabled&&d?.success===true;if(lastDisabledPresenceConfirmed)lastDisabledPresenceAt=Date.now();if(generation===presenceGeneration&&attempt===presenceAttempt)lastPresenceSucceeded=d?.success===true&&Number.isSafeInteger(d.count)&&d.count>=0;return true;}catch(_){lastDisabledPresenceConfirmed=false;return false;}}
+ paintListenerStatus(d.count);lastDisabledPresenceConfirmed=!browserEnabled&&d?.success===true;if(lastDisabledPresenceConfirmed)lastDisabledPresenceAt=Date.now();if(generation===presenceGeneration&&attempt===presenceAttempt)lastPresenceSucceeded=d?.success===true&&Number.isSafeInteger(d.count)&&d.count>=0;return true;}catch(_){if(generation===presenceGeneration&&attempt===presenceAttempt)lastDisabledPresenceConfirmed=false;return false;}}
  function releaseRadioTabPresence(){
   presenceGeneration++;
   lastDisabledPresenceConfirmed=false;
