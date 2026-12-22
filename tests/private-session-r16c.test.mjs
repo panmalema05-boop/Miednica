@@ -36,3 +36,17 @@ test("real SQLite isolates tokens, revocation and listener expiry",async()=>{
     assert.equal((await readPrivateSessionHash(db,other,100000)).clientId,"b");
   }finally{sqlite.close();}
 });
+
+test("expiry cleanup returns only expired identities without a separate SELECT",async()=>{
+ const {DatabaseSync}=await import("node:sqlite");
+ const {listenerCleanupStatements}=await import("../src/storage/radio-listener-expiry.mjs");
+ const sqlite=new DatabaseSync(":memory:");
+ try{
+ sqlite.exec("CREATE TABLE radio_listeners(client_id TEXT PRIMARY KEY,last_seen INTEGER); INSERT INTO radio_listeners VALUES ('expired',54999),('boundary',55000),('fresh',90000)");
+ const env={DB:{prepare(sql){return {bind(...args){return {sql,args}}}}}};
+ const [statement]=listenerCleanupStatements(env,55000,true);
+ assert.deepEqual(sqlite.prepare(statement.sql).all(...statement.args).map(x=>x.client_id),["expired"]);
+ assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM radio_listeners").get().n,2);
+ assert.doesNotMatch(listenerCleanupStatements(env,55000)[0].sql,/RETURNING/);
+ }finally{sqlite.close();}
+});
