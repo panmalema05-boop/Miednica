@@ -145,6 +145,18 @@ jobs:
               });
             });
           }
+          await new Promise((resolve,reject)=>{
+            const ws=new WebSocket('ws://127.0.0.1:8787/api/realtime/plugin-events?session=1&track=1',{headers:{'CF-Connecting-IP':'192.0.2.1'}});
+            const timer=setTimeout(()=>{ws.terminate();reject(new Error('SKIP socket timeout'));},10000);
+            const finish=e=>{clearTimeout(timer);ws.terminate();e?reject(e):resolve();};
+            ws.on('error',finish);
+            ws.on('message',raw=>{try{
+              const m=JSON.parse(String(raw));
+              if(m.type==='private-session-ready')ws.send(JSON.stringify({version:1,type:'private-session-auth',token}));
+              if(m.type==='private-session-status'){assert.equal(m.paired,true);ws.send(JSON.stringify({version:1,type:'plugin-skip-read',videoId:'abcdefghijk',startedAt:1000}));}
+              if(m.type==='plugin-skip-state'){assert.equal(m.success,true);assert.deepEqual(m.status,{active:false,votes:0,listeners:0,voted:false});finish();}
+            }catch(e){finish(e);}});
+          });
           const privateA=await privateStatus(token);
           assert.equal(privateA.success,true,'private session lookup must succeed on initialized local radio schema');assert.equal(privateA.paired,true);assert.equal(privateA.clientId,undefined);
           const privateB=await privateStatus(observer);
