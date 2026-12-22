@@ -1,12 +1,13 @@
 // Opt-in scheduler; existing panels retain their timers until explicitly migrated.
 (function(global){
   "use strict";
-  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false}){
+  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,invalidationBatchMs=0}){
     if(typeof refresh!=="function" || !Number.isFinite(fallbackMs) ||
       !Number.isFinite(healthyMs) || fallbackMs<1000 || healthyMs<fallbackMs ||
+      !Number.isSafeInteger(invalidationBatchMs)||invalidationBatchMs<0||invalidationBatchMs>1000||
       !Number.isSafeInteger(healthySpreadMs) || healthySpreadMs<0 || healthySpreadMs>healthyMs-fallbackMs)
       throw new TypeError("Invalid polling configuration");
-    let active=false, available=false, timer=null, running=false, pending=false, spreadNext=false,failed=false;
+    let active=false, available=false, timer=null, running=false, pending=false, spreadNext=false,failed=false,batchTimer=null;
     function clear(){if(timer!==null){global.clearTimeout(timer);timer=null;}}
     function schedule(){
       clear();
@@ -31,15 +32,15 @@
     }
     return {
       start(){if(active)return;active=true;spreadNext=available;void run();},
-      stop(){active=false;pending=false;spreadNext=false;failed=false;clear();},
-      invalidate(){if(active){spreadNext=available;void run();}},
+      stop(){if(batchTimer!==null){global.clearTimeout(batchTimer);batchTimer=null;}active=false;pending=false;spreadNext=false;failed=false;clear();},
+      invalidate(){if(!active)return;spreadNext=available;if(!available||!invalidationBatchMs){void run();return;}if(batchTimer===null)batchTimer=global.setTimeout(()=>{batchTimer=null;void run();},invalidationBatchMs);},
       setAvailable(value){
         value=value===true;
         if(value===available)return;
         available=value;
         if(!active)return;
         spreadNext=available;
-        if(!available)void run();else schedule();
+        if(!available){if(batchTimer!==null){global.clearTimeout(batchTimer);batchTimer=null;}void run();}else schedule();
       }
     };
   }
