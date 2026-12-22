@@ -1,3 +1,4 @@
+import { parsePrivateSessionMessage, readPrivateSession } from "./private-session.mjs";
 import { sha256 } from "../auth.mjs";
 import { renewPartyLease } from "../storage/party-lease.mjs";
 import { createInvalidation, createTelemetryLease, parsePresenceRefresh } from "./protocol.mjs";
@@ -39,9 +40,11 @@ export class RealtimeHub {
       const coffer=url.searchParams.get("coffer")==="1";
       const party=url.searchParams.get("party")==="1";
       const lease=party&&url.searchParams.get("lease")==="1";
+      const privateSession=url.searchParams.get("session")==="1"&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true";
       this.ctx.acceptWebSocket(pair[1],["plugin-events-v1",...(coffer?["plugin-coffer-v1"]:[]),...(party?["plugin-party-v1"]:[]),...(lease?["plugin-party-lease-v1"]:[])]);
-      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0});
+      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0,privateSession});
       pair[1].send(JSON.stringify({version:1,type:"plugin-events-ready"}));
+      if(privateSession)pair[1].send(JSON.stringify({version:1,type:"private-session-ready"}));
       if(coffer)pair[1].send(JSON.stringify({version:1,type:"plugin-coffer-ready"}));
       if(party)pair[1].send(JSON.stringify({version:1,type:"plugin-party-ready"}));
       if(lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true")pair[1].send(JSON.stringify({version:1,type:"plugin-party-lease-ready"}));
@@ -166,6 +169,17 @@ export class RealtimeHub {
   async webSocketMessage(socket,raw) {
     const plugin=socket.deserializeAttachment?.();
     if(plugin?.pluginOnly===true){
+      const session=parsePrivateSessionMessage(raw);
+      if(session&&plugin.privateSession&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true"){
+        const now=Date.now();
+        if(plugin.sessionLastAt&&now-plugin.sessionLastAt<5000)return;
+        socket.serializeAttachment({...plugin,sessionLastAt:now});
+        try{
+          const status=await readPrivateSession(this.env.DB,session.token,now);
+          socket.send(JSON.stringify({version:1,type:"private-session-status",success:true,...status}));
+        }catch{try{socket.send(JSON.stringify({version:1,type:"private-session-status",success:false}));}catch{}}
+        return;
+      }
       if(!plugin.partyLease||this.env?.PLUGIN_PARTY_LEASE_ENABLED!=="true"){socket.close(1008,"Read-only channel");return;}
       return this.handlePartyLeaseMessage(socket,raw,plugin);
     }
@@ -198,7 +212,7 @@ export class RealtimeHub {
     try{
       if(m.type==="party-auth"&&typeof m.token==="string"&&/^[A-Za-z0-9_-]{40,60}$/.test(m.token)&&!a.partyOwner){
         const owner=await sha256(m.token);
-        socket.serializeAttachment({...a,partyLastAt:now,partyOwner:owner});
+        socket.serializeAttachment({...socket.deserializeAttachment(),partyLastAt:now,partyOwner:owner});
         socket.send(JSON.stringify({version:1,type:"party-auth-ack",success:true}));
       }else if(m.type==="party-renew"&&a.partyOwner){
         const lease=await renewPartyLease(this.env.DB,a.partyOwner,m.world,now);
