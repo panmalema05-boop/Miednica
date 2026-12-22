@@ -59,6 +59,7 @@ jobs:
           const state=JSON.stringify({members:['testplayer'],sync:now,rounds:[{id:'local-round',title:'Synthetic round',start:now-60000,end:now+3600000,since:now-60000,goals:{Scurrius:100},hidden:false}]});
           console.log("CREATE TABLE bw_config(id INTEGER PRIMARY KEY,rev INTEGER,data TEXT); CREATE TABLE bw_log(id INTEGER PRIMARY KEY,contest TEXT,ts INTEGER,player TEXT,boss TEXT,delta INTEGER,reason TEXT,event TEXT UNIQUE);");
           console.log("INSERT INTO bw_config VALUES(1,1,'"+state+"');");
+          console.log("INSERT INTO radio_state VALUES(1,'abcdefghijk',1000,1); INSERT INTO radio_queue VALUES(1,'Synthetic track'); INSERT INTO radio_listeners VALUES('local-client-001',"+(now+120000)+"); INSERT INTO radio_skip_votes VALUES('local-client-001','abcdefghijk',1000,"+now+");");
           console.log("INSERT INTO radio_plugin_pairings VALUES('"+h('A'.repeat(43))+"','local-client-001',"+now+");");
           console.log("INSERT INTO radio_plugin_nicks VALUES('"+h('A'.repeat(43))+"','TestPlayer');");
           console.log("INSERT INTO admin_sessions VALUES('"+h('local-test-admin')+"',"+(now+3600000)+");");
@@ -154,7 +155,7 @@ jobs:
               const m=JSON.parse(String(raw));
               if(m.type==='private-session-ready')ws.send(JSON.stringify({version:1,type:'private-session-auth',token}));
               if(m.type==='private-session-status'){assert.equal(m.paired,true);ws.send(JSON.stringify({version:1,type:'plugin-skip-read',videoId:'abcdefghijk',startedAt:1000}));}
-              if(m.type==='plugin-skip-state'){assert.equal(m.success,true);assert.deepEqual(m.status,{active:false,votes:0,listeners:0,voted:false});finish();}
+              if(m.type==='plugin-skip-state'){assert.equal(m.success,true);assert.deepEqual(m.status,{active:true,votes:1,listeners:1,voted:true});finish();}
             }catch(e){finish(e);}});
           });
           const privateA=await privateStatus(token);
@@ -169,7 +170,7 @@ jobs:
             ws.on('message',raw=>{try{
               const m=JSON.parse(String(raw));
               if(m.type==='plugin-track-ready')ws.send('{"version":1,"type":"plugin-track-read"}');
-              if(m.type==='plugin-track-state'){assert.equal(m.success,true);assert.equal(m.track.videoId,null);finish();}
+              if(m.type==='plugin-track-state'){assert.equal(m.success,true);assert.equal(m.track.videoId,'abcdefghijk');assert.equal(m.track.title,'Synthetic track');finish();}
             }catch(e){finish(e);}});
           });
           await renewSocket();
