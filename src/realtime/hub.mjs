@@ -1,3 +1,4 @@
+import { readPluginCurrentTrack } from "../routes/radio-telemetry.mjs";
 import { parsePrivateSessionMessage, readPrivateSessionHash } from "./private-session.mjs";
 import { sha256 } from "../auth.mjs";
 import { renewPartyLease } from "../storage/party-lease.mjs";
@@ -147,6 +148,16 @@ export class RealtimeHub {
   presenceEnabled(){return this.env?.RADIO_PRESENCE_WS_ENABLED==="true"&&this.env?.RADIO_EXACT_COUNT_SCHEMA_READY==="true"&&this.env?.RADIO_HEARTBEAT_SCHEMA_READY==="true";}
   // Coalesce overlapping public reads only. Never persist a snapshot or share
   // private fields. Invalidation detaches any outstanding read for new callers.
+  // Coalesce concurrent reads only; never retain stale playback across requests.
+  readPluginTrack(){
+    if(this.env?.PLUGIN_TRACK_WS_ENABLED!=="true"||this.env?.RADIO_TELEMETRY_SCHEMA_READY!=="true")return null;
+    if(this.pluginTrackRead)return this.pluginTrackRead;
+    const pending=readPluginCurrentTrack(this.env.DB);
+    this.pluginTrackRead=pending;
+    const clear=()=>{if(this.pluginTrackRead===pending)this.pluginTrackRead=null;};
+    pending.then(clear,clear);
+    return pending;
+  }
   readRadioPublic(){
     if(this.env?.RADIO_PUBLIC_COALESCE_ENABLED!=="true"||this.env?.RADIO_SKIP_SCHEMA_READY!=="true")return null;
     if(this.publicRead)return this.publicRead;
