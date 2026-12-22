@@ -57,7 +57,8 @@ const previous=radioTelemetryConfirmed;
 if(adaptive&&radioTelemetryPending)return;
 if(adaptive&&radioTelemetryFailure?.id===id&&radioTelemetryFailure.startedAt===startedAt&&now<radioTelemetryFailure.until)return;
 const deferFailure=()=>{const old=radioTelemetryFailure;const count=old?.id===id&&old.startedAt===startedAt?Math.min(4,old.count+1):1;radioTelemetryFailure={id,startedAt,count,until:Date.now()+5000*2**(count-1)};};
-if(adaptive&&previous&&previous.id===id&&previous.startedAt===startedAt&&previous.playing===playing&&previous.duration===duration&&now>=previous.at&&now-previous.at<(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000)&&Math.abs(currentTime-previous.currentTime-(playing?(now-previous.at)/1000:0))<1.5)return;
+const stableInterval=lease&&ownsTrack?5000:(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000);
+if(adaptive&&previous&&previous.id===id&&previous.startedAt===startedAt&&previous.playing===playing&&previous.duration===duration&&now>=previous.at&&now-previous.at<stableInterval&&Math.abs(currentTime-previous.currentTime-(playing?(now-previous.at)/1000:0))<1.5)return;
 if(adaptive)radioTelemetryPending=true;
 let request;
 try{const transmit=(signal)=>send('/api/radio/plugin/track-progress',{method:'POST',headers:{'Content-Type':'application/json',...(lease?{'X-Radio-Telemetry-Reporter':reporterId}:{})},body:JSON.stringify({videoId:id,startedAt:Number(track.started_at),duration,currentTime,playing}),cache:'no-store',keepalive:true,...(signal?{signal}:{})});const bounded=()=>boundedRadioTelemetry(transmit);request=adaptive&&window.OSRS_SHARED_TELEMETRY_ENABLED===true?reportSharedRadioTelemetry({id,startedAt,playing,duration,currentTime,at:now},bounded):adaptive?bounded():transmit();}catch(error){if(adaptive){radioTelemetryPending=false;deferFailure();}throw error;}
