@@ -48,7 +48,7 @@ jobs:
           fs.writeFileSync('wrangler.r12.local.jsonc',JSON.stringify(c));
           JS
           wrangler=./node_modules/.bin/wrangler
-          "$wrangler" d1 execute r12-disposable --local --config "$cfg" --persist-to "$temp/state" --command "CREATE TABLE radio_plugin_pairings(token_hash TEXT PRIMARY KEY,client_id TEXT NOT NULL,created_at INTEGER NOT NULL); CREATE TABLE radio_plugin_nicks(token_hash TEXT PRIMARY KEY,nick TEXT NOT NULL); CREATE TABLE radio_plugin_revocations(token_hash TEXT PRIMARY KEY,revoked_at INTEGER NOT NULL); CREATE TABLE admin_sessions(token_hash TEXT PRIMARY KEY,expires_at INTEGER NOT NULL); CREATE TABLE radio_plugin_events(id INTEGER PRIMARY KEY,message TEXT); CREATE TABLE radio_plugin_listener_events(id INTEGER PRIMARY KEY,message TEXT); CREATE TABLE radio_plugin_discord_events(id INTEGER PRIMARY KEY);"
+          "$wrangler" d1 execute r12-disposable --local --config "$cfg" --persist-to "$temp/state" --command "CREATE TABLE radio_listeners(client_id TEXT PRIMARY KEY,last_seen INTEGER NOT NULL); CREATE TABLE radio_state(id INTEGER PRIMARY KEY,video_id TEXT,started_at INTEGER); CREATE TABLE radio_plugin_pairings(token_hash TEXT PRIMARY KEY,client_id TEXT NOT NULL,created_at INTEGER NOT NULL); CREATE TABLE radio_plugin_nicks(token_hash TEXT PRIMARY KEY,nick TEXT NOT NULL); CREATE TABLE radio_plugin_revocations(token_hash TEXT PRIMARY KEY,revoked_at INTEGER NOT NULL); CREATE TABLE admin_sessions(token_hash TEXT PRIMARY KEY,expires_at INTEGER NOT NULL); CREATE TABLE radio_plugin_events(id INTEGER PRIMARY KEY,message TEXT); CREATE TABLE radio_plugin_listener_events(id INTEGER PRIMARY KEY,message TEXT); CREATE TABLE radio_plugin_discord_events(id INTEGER PRIMARY KEY);"
           node --input-type=module > "$temp/fixtures.sql" <<'JS'
           import {createHash} from 'node:crypto';
           const h=s=>createHash('sha256').update(s).digest('hex');
@@ -143,7 +143,7 @@ jobs:
             });
           }
           const privateA=await privateStatus(token);
-          assert.equal(privateA.success,true);assert.equal(privateA.paired,true);assert.equal(privateA.clientId,undefined);
+          assert.equal(privateA.success,true,'private session lookup must succeed on initialized local radio schema');assert.equal(privateA.paired,true);assert.equal(privateA.clientId,undefined);
           const privateB=await privateStatus(observer);
           assert.equal(privateB.success,true);assert.equal(privateB.paired,false);
           await renewSocket();
