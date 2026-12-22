@@ -45,7 +45,7 @@ const OSRS_RADIO_TELEMETRY = Object.freeze({
  report({player,track,playingState,send,reporterId,enabled=true}){
 if(!player||!track?.video_id)return;try{const id=player.getVideoData&&player.getVideoData().video_id;if(id!==track.video_id)return;const duration=player.getDuration(),currentTime=player.getCurrentTime(),playing=player.getPlayerState()===playingState();if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(currentTime)||currentTime<0)return;const adaptive=window.OSRS_ADAPTIVE_TELEMETRY_ENABLED===true,now=Date.now(),startedAt=Number(track.started_at);
 const lease=adaptive&&window.OSRS_GLOBAL_TELEMETRY_ENABLED===true&&typeof reporterId==='string';
-if(lease&&!enabled&&!radioTelemetryOwner)return;
+if(lease&&!enabled&&!(radioTelemetryOwner&&radioTelemetryOwnerTrack?.id===id&&radioTelemetryOwnerTrack.startedAt===startedAt))return;
 const matchingPush=lease&&window.OSRS_TELEMETRY_WS_ENABLED===true&&radioTelemetryPush?.id===id&&radioTelemetryPush.startedAt===startedAt;
 const ownsTrack=radioTelemetryOwner&&radioTelemetryOwnerTrack?.id===id&&radioTelemetryOwnerTrack.startedAt===startedAt;
 if(matchingPush&&now<radioTelemetryPush.until&&!ownsTrack)return;
@@ -55,6 +55,7 @@ if(matchingPush&&now>=radioTelemetryPush.until){radioTelemetryPush=null;if(!owns
 if(lease&&radioTelemetryLease&&radioTelemetryLease.id===id&&radioTelemetryLease.startedAt===startedAt&&now<radioTelemetryLease.until)return;
 const previous=radioTelemetryConfirmed;
 if(adaptive&&radioTelemetryPending)return;
+if(lease&&!enabled&&!playing&&previous?.id===id&&previous.startedAt===startedAt&&previous.playing===false)return;
 if(adaptive&&radioTelemetryFailure?.id===id&&radioTelemetryFailure.startedAt===startedAt&&radioTelemetryFailure.playing===playing&&now<radioTelemetryFailure.until)return;
 const deferFailure=()=>{const old=radioTelemetryFailure;const count=old?.id===id&&old.startedAt===startedAt&&old.playing===playing?Math.min(4,old.count+1):1;radioTelemetryFailure={id,startedAt,playing,count,until:Date.now()+5000*2**(count-1)};};
 const stableInterval=playing&&lease&&ownsTrack&&radioTelemetryOwnerTrack.leaseMs>=22000?15000:(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000);
