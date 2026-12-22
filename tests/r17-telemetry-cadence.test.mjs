@@ -16,3 +16,24 @@ async function scenario(slow){
  prior=calls;offset+=20;now+=1000;await tick();assert.equal(calls,prior+1);
 }
 test('R17 stable playback cadence, pause, resume and seek',async()=>{await scenario(false);await scenario(true);});
+
+test('R17 independent browser contexts: measured synthetic HTTPS counts for 1/5/10/25 clients',async()=>{
+ for(const n of [1,5,10,25]){
+  const counts=[];
+  for(const slow of [false,true]){
+   let now=100000,calls=0;
+   const contexts=Array.from({length:n},()=>{
+    const ctx=vm.createContext({window:{OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_FIVE_SECONDS_ENABLED:true,OSRS_TELEMETRY_FIFTEEN_SECONDS_ENABLED:slow},Date:{now:()=>now},AbortController,setTimeout,clearTimeout,Promise});
+    vm.runInContext(source+'\n globalThis.report=OSRS_RADIO_TELEMETRY.report;',ctx);return ctx;
+   });
+   const player={getVideoData:()=>({video_id:'abcdefghijk'}),getDuration:()=>3600,getCurrentTime:()=>(now-100000)/1000,getPlayerState:()=>1};
+   for(let i=0;i<60;i++){
+    now=100000+i*1000;
+    for(const ctx of contexts)ctx.report({player,track:{video_id:'abcdefghijk',started_at:1000},playingState:()=>1,send:async()=>{calls++;return {ok:true};}});
+    await new Promise(r=>setImmediate(r));
+   }
+   assert.equal(calls,n*(slow?4:12));counts.push(calls);
+  }
+  console.log('R17_SYNTHETIC_CLIENTS',n,'before',counts[0],'after',counts[1]);
+ }
+});
