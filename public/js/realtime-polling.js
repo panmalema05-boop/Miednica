@@ -1,7 +1,7 @@
 // Opt-in scheduler; existing panels retain their timers until explicitly migrated.
 (function(global){
   "use strict";
-  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,invalidationBatchMs=0,errorBackoffMaxMs=fallbackMs}){
+  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,invalidationBatchMs=0,errorBackoffMaxMs=fallbackMs,onRead=()=>{}}){
     if(typeof refresh!=="function" || !Number.isFinite(fallbackMs) ||
       !Number.isFinite(healthyMs) || fallbackMs<1000 || healthyMs<fallbackMs ||
       !Number.isSafeInteger(errorBackoffMaxMs)||errorBackoffMaxMs<fallbackMs||errorBackoffMaxMs>60000||
@@ -21,28 +21,29 @@
       spreadNext=false;
       timer=global.setTimeout(()=>{timer=null;void run();},healthy?healthyMs-spread:Math.min(errorBackoffMaxMs,fallbackMs*2**Math.min(errorStreak,10)));
     }
-    async function run(){
+    async function run(reason='periodic'){
       if(!active)return;
       if(running){pending=true;return;}
       clear();running=true;
+      try{onRead(reason);}catch{}
       try{failed=(await refresh())===false;}catch{failed=true;}finally{
         running=false;
         errorStreak=failed?errorStreak+1:0;
-        if(active&&pending){pending=false;void run();}
+        if(active&&pending){pending=false;void run('pending');}
         else schedule();
       }
     }
     return {
-      start(){if(active)return;active=true;spreadNext=available;void run();},
+      start(){if(active)return;active=true;spreadNext=available;void run('start');},
       stop(){if(batchTimer!==null){global.clearTimeout(batchTimer);batchTimer=null;}active=false;pending=false;spreadNext=false;failed=false;errorStreak=0;clear();},
-      invalidate(){if(!active)return;spreadNext=available;if(!available||!invalidationBatchMs){void run();return;}if(batchTimer===null)batchTimer=global.setTimeout(()=>{batchTimer=null;void run();},invalidationBatchMs);},
+      invalidate(){if(!active)return;spreadNext=available;if(!available||!invalidationBatchMs){void run('invalidate');return;}if(batchTimer===null)batchTimer=global.setTimeout(()=>{batchTimer=null;void run('invalidate');},invalidationBatchMs);},
       setAvailable(value){
         value=value===true;
         if(value===available)return;
         available=value;
         if(!active)return;
         spreadNext=available;
-        if(!available){if(batchTimer!==null){global.clearTimeout(batchTimer);batchTimer=null;}void run();}else schedule();
+        if(!available){if(batchTimer!==null){global.clearTimeout(batchTimer);batchTimer=null;}void run('disconnect');}else schedule();
       }
     };
   }
