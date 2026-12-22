@@ -191,12 +191,12 @@
   layoutDancers();
  }
 
- let lastListenerObservation=null,lastDisabledPresenceConfirmed=false,lastDisabledPresenceAt=null,lastConfirmedEnabledAt=null,lastPresenceRequestAt=null,presenceGeneration=0;
+ let lastListenerObservation=null,lastDisabledPresenceConfirmed=false,lastDisabledPresenceAt=null,lastConfirmedEnabledAt=null,lastPresenceRequestAt=null,lastPresenceSucceeded=false,presenceGeneration=0;
  function paintListenerStatus(count){const n=Math.max(0,Number(count)||0);lastListenerObservation={count:n,at:Date.now()};if(listenerCount)listenerCount.textContent=String(n);paintDancers(n);if(onlineStatus){const online=n>0;onlineStatus.textContent=online?'Radio Online':'Radio Offline';onlineStatus.dataset.state=online?'online':'offline';onlineStatus.setAttribute('aria-label',online?'Radio online — aktywni słuchacze: '+n:'Radio offline — brak aktywnych słuchaczy');}} const sharedHeartbeatKey='mennicaRadioHeartbeat:'+listenerClientId;
  function invalidateSharedHeartbeat(){try{localStorage.setItem(sharedHeartbeatKey+':generation',Date.now()+':'+Math.random());localStorage.removeItem(sharedHeartbeatKey);}catch(_){}}
  async function reportListenerPresence(periodic=false,explicit=false){try{
  const generation=presenceGeneration;
- lastPresenceRequestAt=Date.now();
+ lastPresenceRequestAt=Date.now();lastPresenceSucceeded=false;
  const browserEnabled=updateBrowserTabPresence(userEnabled);
  // Keep explicit transitions and periodic cleanup while there are (or may be)
  // active listeners. A confirmed idle browser need not repeatedly delete its ID.
@@ -219,7 +219,7 @@
  }else{invalidateSharedHeartbeat();d=await send(browserEnabled);}
  if(generation===presenceGeneration&&d?.success===true&&Number.isSafeInteger(d.count)&&d.count>=0)lastConfirmedEnabledAt=browserEnabled&&d.count>0?Date.now():null;
  if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true){if(generation!==presenceGeneration)return false;if(d?.success!==true||!Number.isSafeInteger(d.count)||d.count<0)throw Error("Invalid presence response");}
- paintListenerStatus(d.count);lastDisabledPresenceConfirmed=!browserEnabled&&d?.success===true;if(lastDisabledPresenceConfirmed)lastDisabledPresenceAt=Date.now();return true;}catch(_){lastDisabledPresenceConfirmed=false;return false;}}
+ paintListenerStatus(d.count);lastDisabledPresenceConfirmed=!browserEnabled&&d?.success===true;if(lastDisabledPresenceConfirmed)lastDisabledPresenceAt=Date.now();if(generation===presenceGeneration)lastPresenceSucceeded=true;return true;}catch(_){lastDisabledPresenceConfirmed=false;return false;}}
  function releaseRadioTabPresence(){
   presenceGeneration++;
   lastDisabledPresenceConfirmed=false;
@@ -235,7 +235,7 @@
  window.addEventListener('pageshow',()=>{reportListenerPresence();});
  // Background browsers can delay the 15 s interval past the server's 45 s lease.
  // Recover promptly on return, but do not add duplicate heartbeats on focus bursts.
- function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=15000))reportListenerPresence();}
+ function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=(lastPresenceSucceeded?15000:5000)))reportListenerPresence();}
  document.addEventListener('visibilitychange',recoverVisiblePresence);
  window.addEventListener('focus',recoverVisiblePresence);
  function setRadioEnabled(enabled){const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;}userEnabled=!!enabled;paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
