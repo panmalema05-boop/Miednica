@@ -2,7 +2,7 @@ name: R16c private session runtime (no deploy)
 on:
   push:
     branches: [optimization/r16c-private-session]
-    paths: ['.github/workflows/r16c-isolated-runtime.yml']
+    paths: ['.github/workflows/r16c-isolated-runtime.yml', 'src/**', 'tests/**', 'worker.realtime.mjs', 'scripts/build-realtime-release.mjs']
 permissions:
   contents: read
 jobs:
