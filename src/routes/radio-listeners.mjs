@@ -1,5 +1,5 @@
 import { listenerCleanupStatements } from "../storage/radio-listener-expiry.mjs";
-import { notifyRealtime, ensureRadioPresenceAlarm, notifyPluginEvents } from "../realtime/adapter.mjs";
+import { notifyRealtime, ensureRadioPresenceAlarm, notifyPluginEvents, notifyPrivateSession } from "../realtime/adapter.mjs";
 // Only skip an UPDATE that would store precisely the same value.
 export function listenerUpsert(env,clientId,now){
   const guard=env.RADIO_PRESENCE_DEDUP_ENABLED==="true"
@@ -23,6 +23,10 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
         // Confirm alarm coverage after the listener mutation commits.
         const armAfterJoin = async count => {
           if (!expiryOnly && !refreshOnly && body.enabled === true && count > 0 && env.RADIO_PRESENCE_ALARM_ENABLED === "true") await ensureRadioPresenceAlarm(env);
+        };
+        const notifySession=async()=>{
+          if(expiryOnly||refreshOnly||env.PLUGIN_PRIVATE_SESSION_ENABLED!=="true")return;
+          await notifyPrivateSession(env,clientId);
         };
         let row;
         if (env.RADIO_EXACT_COUNT_SCHEMA_READY === "true") {
@@ -61,6 +65,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
           if (steadyCheck && (stableEmpty || ((body.enabled === true || (expiryOnly && results.slice(0,-1).every(result=>result.meta?.changes===0))) && row.count > 0 &&
               row.plugin_count === Math.min(row.count, 50) && row.has_listeners === 1))) {
             await armAfterJoin(row.count);
+            if(!body.enabled||body.resume===true)await notifySession();
             return Response.json({ success: true, count: row.count }, { headers: { "Cache-Control": "no-store" } });
           }
         } else {
@@ -164,6 +169,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
           else if(ctx&&env.REALTIME_ENABLED==="true"&&env.REALTIME_HUB&&typeof ctx.waitUntil==="function"){try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}}
         }
         await armAfterJoin(count);
+        await notifySession();
         return Response.json({ success: true, count }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Nie udało się zaktualizować licznika słuchaczy: " + err.message }, { status: 500 });
