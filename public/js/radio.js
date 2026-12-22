@@ -297,7 +297,7 @@
   }
  }
  let refreshPendingA8=false,refreshFailedAt=0,refreshFailures=0;
- async function refresh(){if(userEnabled&&refreshFailures>0&&Date.now()<refreshFailedAt)return false;if(refreshInFlight){if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)refreshPendingA8=true;return;}refreshInFlight=true;try{const t0=Date.now(),r=await fetch('/api/radio?clientId='+encodeURIComponent(listenerClientId),{cache:'no-store',credentials:'same-origin',...(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?{signal:AbortSignal.timeout(10000)}:{})}),t1=Date.now(),d=await readApi(r);if(Number.isFinite(Number(d.serverNow))){const rtt=t1-t0,off=Number(d.serverNow)-(t0+t1)/2;if(rtt<=bestRtt*1.2||t1-bestRttAt>60000){if(rtt<bestRtt||t1-bestRttAt>60000)bestRtt=rtt;bestRttAt=t1;clockOffset=off;}}applyPairedNick(d.pairedNick);render(d);refreshFailures=0;refreshFailedAt=0;return true;}catch(e){if(userEnabled){refreshFailures=Math.min(4,refreshFailures+1);refreshFailedAt=Date.now()+3000*2**(refreshFailures-1);}feedback(e.message,true);return false;}finally{refreshInFlight=false;if(refreshPendingA8){refreshPendingA8=false;if(!refreshFailures)void refresh();}}}
+ async function refresh(background=false){if(background===true&&userEnabled&&refreshFailures>0&&Date.now()<refreshFailedAt)return false;if(refreshInFlight){if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)refreshPendingA8=true;return;}refreshInFlight=true;try{const t0=Date.now(),r=await fetch('/api/radio?clientId='+encodeURIComponent(listenerClientId),{cache:'no-store',credentials:'same-origin',...(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?{signal:AbortSignal.timeout(10000)}:{})}),t1=Date.now(),d=await readApi(r);if(Number.isFinite(Number(d.serverNow))){const rtt=t1-t0,off=Number(d.serverNow)-(t0+t1)/2;if(rtt<=bestRtt*1.2||t1-bestRttAt>60000){if(rtt<bestRtt||t1-bestRttAt>60000)bestRtt=rtt;bestRttAt=t1;clockOffset=off;}}applyPairedNick(d.pairedNick);render(d);refreshFailures=0;refreshFailedAt=0;return true;}catch(e){if(userEnabled){refreshFailures=Math.min(4,refreshFailures+1);refreshFailedAt=Date.now()+3000*2**(refreshFailures-1);}feedback(e.message,true);return false;}finally{refreshInFlight=false;if(refreshPendingA8){refreshPendingA8=false;if(!refreshFailures)void refresh(true);}}}
  let reorderInFlight=false;
  async function reorderSongs(before,order){
   if(reorderInFlight)return;
@@ -357,13 +357,13 @@
  paintRadioPower();reportListenerPresence();$('radioChestOpen').disabled=true;$('radioChestHardOpen').disabled=true;refreshClueBalance().then(()=>eventAuth?refresh():refreshAdmin().then(refresh));// Opt-in only: preserve the existing radio refresh schedule until all mutation
  // notifications and playback reconciliation have passed integration tests.
  if(window.OSRS_REALTIME_RADIO_ENABLED===true&&window.OSRS_REALTIME&&window.OSRS_REALTIME_POLLING){
-  const polling=window.OSRS_REALTIME_POLLING.create({refresh,fallbackMs:3000,healthyMs:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?60000:15000,retryOnError:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true,healthySpreadMs:window.OSRS_REALTIME_POLL_SPREAD_ENABLED===true?2000:0});
+  const polling=window.OSRS_REALTIME_POLLING.create({refresh:()=>refresh(true),fallbackMs:3000,healthyMs:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?60000:15000,retryOnError:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true,healthySpreadMs:window.OSRS_REALTIME_POLL_SPREAD_ENABLED===true?2000:0});
   const realtime=window.OSRS_PRESENCE_WS_ENABLED===true?window.OSRS_REALTIME:(window.OSRS_REALTIME_SHARED||window.OSRS_REALTIME);
   const client=realtime.createClient({radioOnly:realtime===window.OSRS_REALTIME&&window.OSRS_REALTIME_RADIO_SCOPE_ENABLED===true,onInvalidate(topic){if(topic==="radio")polling.invalidate();},onAvailability(value){polling.setAvailable(value);if(!value)OSRS_RADIO_TELEMETRY.clearLease();},onAuthAvailability(value){adminEvents?.setAvailable(value);},onAuthInvalidate(){adminEvents?.invalidate();},onTelemetryLease(message){OSRS_RADIO_TELEMETRY.observeLease(message,state.state,Number.isFinite(bestRtt)?Date.now()+clockOffset:NaN);}});
   radioRealtime=client;
   polling.start();client.start();
   if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener('visibilitychange',()=>{if(!document.hidden)polling.invalidate();});
- }else{setInterval(refresh,3000);}
+ }else{setInterval(()=>refresh(true),3000);}
  // Opt-in: retain frequent checks for privileged sessions and refresh on return.
  if(eventAuth){/* Event controller already started; no status interval. */}
  else if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&window.OSRS_ADMIN_STATUS?.createHiddenPausedPoller){
