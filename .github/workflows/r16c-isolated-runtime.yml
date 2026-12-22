@@ -1,0 +1,157 @@
+name: R16c private session runtime (no deploy)
+on:
+  push:
+    branches: [optimization/r16c-private-session]
+    paths: ['.github/workflows/r16c-isolated-runtime.yml']
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0 ws@8.18.3
+      - name: Real local D1 and Worker, using synthetic data only
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          cfg=wrangler.r12.local.jsonc
+          cleanup(){ if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -f "$cfg" .r12-local-smoke.mjs; rm -rf "$temp"; }
+          trap cleanup EXIT
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const c=JSON.parse(fs.readFileSync('wrangler.r12.candidate.jsonc'));
+          const r7=JSON.parse(fs.readFileSync('wrangler.r7.production.jsonc'));
+          assert.equal(c.vars.PLUGIN_PARTY_LEASE_ENABLED,'false');
+          const clone=structuredClone(c);
+          delete clone.vars.PLUGIN_PARTY_LEASE_ENABLED;
+          assert.deepEqual(clone,r7);
+          c.vars.PLUGIN_PARTY_LEASE_ENABLED='true';
+          c.vars.PLUGIN_PRIVATE_SESSION_ENABLED='true';
+          c.name='mennica-r16c-isolated';
+          c.d1_databases=[{binding:'DB',database_name:'r12-disposable',database_id:'00000000-0000-4000-8000-000000000012',remote:false}];
+          delete c.secrets;
+          delete c.keep_vars;
+          // No live integrations and no production IDs in the local bindings.
+          delete c.vars.DISCORD_EVENTS_CHANNEL_ID;
+          delete c.vars.DISCORD_GUILD_ID;
+          fs.writeFileSync('wrangler.r12.local.jsonc',JSON.stringify(c));
+          JS
+          wrangler=./node_modules/.bin/wrangler
+          "$wrangler" d1 execute r12-disposable --local --config "$cfg" --persist-to "$temp/state" --command "CREATE TABLE radio_plugin_pairings(token_hash TEXT PRIMARY KEY,client_id TEXT NOT NULL,created_at INTEGER NOT NULL); CREATE TABLE radio_plugin_nicks(token_hash TEXT PRIMARY KEY,nick TEXT NOT NULL); CREATE TABLE radio_plugin_revocations(token_hash TEXT PRIMARY KEY,revoked_at INTEGER NOT NULL); CREATE TABLE admin_sessions(token_hash TEXT PRIMARY KEY,expires_at INTEGER NOT NULL); CREATE TABLE radio_plugin_events(id INTEGER PRIMARY KEY,message TEXT); CREATE TABLE radio_plugin_listener_events(id INTEGER PRIMARY KEY,message TEXT); CREATE TABLE radio_plugin_discord_events(id INTEGER PRIMARY KEY);"
+          node --input-type=module > "$temp/fixtures.sql" <<'JS'
+          import {createHash} from 'node:crypto';
+          const h=s=>createHash('sha256').update(s).digest('hex');
+          const now=Date.now();
+          const state=JSON.stringify({members:['testplayer'],sync:now,rounds:[{id:'local-round',title:'Synthetic round',start:now-60000,end:now+3600000,since:now-60000,goals:{Scurrius:100},hidden:false}]});
+          console.log("CREATE TABLE bw_config(id INTEGER PRIMARY KEY,rev INTEGER,data TEXT); CREATE TABLE bw_log(id INTEGER PRIMARY KEY,contest TEXT,ts INTEGER,player TEXT,boss TEXT,delta INTEGER,reason TEXT,event TEXT UNIQUE);");
+          console.log("INSERT INTO bw_config VALUES(1,1,'"+state+"');");
+          console.log("INSERT INTO radio_plugin_pairings VALUES('"+h('A'.repeat(43))+"','local-client-001',"+now+");");
+          console.log("INSERT INTO radio_plugin_nicks VALUES('"+h('A'.repeat(43))+"','TestPlayer');");
+          console.log("INSERT INTO admin_sessions VALUES('"+h('local-test-admin')+"',"+(now+3600000)+");");
+          JS
+          "$wrangler" d1 execute r12-disposable --local --config "$cfg" --persist-to "$temp/state" --file "$temp/fixtures.sql"
+          "$wrangler" dev --local --ip 127.0.0.1 --port 8787 --config "$cfg" --persist-to "$temp/state" > "$temp/runtime.log" 2>&1 &
+          pid=$!
+          ready=false
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://127.0.0.1:8787/api/clan-coffer >/dev/null 2>&1; then ready=true; break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then cat "$temp/runtime.log"; exit 1; fi
+          cat > .r12-local-smoke.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import WebSocket from 'ws';
+          const base='http://127.0.0.1:8787';
+          const token='A'.repeat(43), observer='B'.repeat(43);
+          async function call(path,body,expected=200,headers={}){
+            const r=await fetch(base+path,{...(body===undefined?{}:{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json',...headers}}),signal:AbortSignal.timeout(10000)});
+            assert.equal(r.status,expected,path); return r.json();
+          }
+          assert.deepEqual(await call('/api/clan-coffer'),{value:null,updated_at:null});
+          await call('/api/clan-coffer',{value:'50 GP'},401);
+          await call('/api/clan-coffer',{value:'50 GP'},200,{Cookie:'__Host-admin_session=local-test-admin'});
+          assert.equal((await call('/api/clan-coffer')).value,'50 GP');
+          const round=await call('/api/boss-week');
+          assert.equal(round.round.id,'local-round');
+          const kc={token,player:'TestPlayer',boss:'Scurrius',kc:25,ts:Date.now()};
+          await call('/api/boss-week/kc-direct',{...kc,token:observer},403);
+          assert.deepEqual(await call('/api/boss-week/kc-direct',kc),{credited:true});
+          assert.deepEqual(await call('/api/boss-week/kc',{...kc,contest:'local-round'}),{credited:false});
+          assert.equal((await call('/api/boss-week')).round.scores[0].kc,1);
+          const created=await call('/api/party-finder',{token,action:'create',name:'TestPlayer',activity:'Synthetic',capacity:3,world:301});
+          const p=created.parties[0];
+          assert.equal(p.owned,true);
+          const seen=(await call('/api/party-finder',{token:observer,action:'peek'})).parties[0];
+          assert.equal(seen.expires,p.expires); assert.equal(seen.world,301);
+          const renewed=(await call('/api/party-finder',{token,action:'list',world:302})).parties[0];
+          assert.equal(renewed.world,302); assert.ok(renewed.expires>=p.expires);
+          await call('/api/party-finder',{token:observer,action:'join',name:'Observer',id:p.id});
+          assert.equal((await call('/api/party-finder',{token,action:'peek'})).parties[0].members.length,2);
+          const batch=await call('/api/radio/plugin/events-batch?radio=-1&listeners=-1&discord=-1');
+          assert.equal(batch.version,1); assert.equal(batch.streams.radio.cursor,0);
+          async function handshake(query,types){
+            await new Promise((resolve,reject)=>{
+              const ws=new WebSocket('ws://127.0.0.1:8787/api/realtime/plugin-events'+query,{headers:{'CF-Connecting-IP':'192.0.2.1'}});
+              const got=[]; let settled=false;
+              const finish=err=>{if(settled)return;settled=true;clearTimeout(timer);ws.terminate();err?reject(err):resolve();};
+              const timer=setTimeout(()=>{try{assert.deepEqual(got,types);finish();}catch(e){finish(e);}},1500);
+              ws.on('message',raw=>{try{const m=JSON.parse(String(raw));assert.equal(m.version,1);assert.notEqual(m.type,'plugin-party-lease-ready');got.push(m.type);}catch(e){finish(e);}});
+              ws.on('error',finish);
+              ws.on('close',()=>{if(!settled)finish(new Error('Unexpected socket close '+query));});
+            });
+          }
+          await handshake('', ['plugin-events-ready']);
+          await handshake('?coffer=1&party=1',['plugin-events-ready','plugin-coffer-ready','plugin-party-ready']);
+          async function renewSocket(){
+            await new Promise((resolve,reject)=>{
+              const ws=new WebSocket('ws://127.0.0.1:8787/api/realtime/plugin-events?coffer=1&party=1&lease=1',{headers:{'CF-Connecting-IP':'192.0.2.1'}});
+              let done=false,renewTimer;
+              const finish=e=>{if(done)return;done=true;clearTimeout(timer);clearTimeout(renewTimer);ws.terminate();e?reject(e):resolve();};
+              const timer=setTimeout(()=>finish(new Error('lease timeout')),16000);
+              ws.on('message',raw=>{try{
+                const m=JSON.parse(String(raw));
+                if(m.type==='plugin-party-lease-ready')ws.send(JSON.stringify({version:1,type:'party-auth',token}));
+                if(m.type==='party-auth-ack'){assert.equal(m.success,true);renewTimer=setTimeout(()=>ws.send(JSON.stringify({version:1,type:'party-renew',world:303})),8500);}
+                if(m.type==='party-renew-ack'){assert.equal(m.success,true);finish();}
+              }catch(e){finish(e);}});
+              ws.on('error',finish);
+              ws.on('close',()=>{if(!done)finish(new Error('unexpected close'));});
+            });
+          }
+          async function privateStatus(t){
+            return new Promise((resolve,reject)=>{
+              const ws=new WebSocket('ws://127.0.0.1:8787/api/realtime/plugin-events?session=1',{headers:{'CF-Connecting-IP':'192.0.2.1'}});
+              const timer=setTimeout(()=>{ws.terminate();reject(new Error('private status timeout'));},10000);
+              ws.on('error',e=>{clearTimeout(timer);reject(e);});
+              ws.on('message',raw=>{
+                const m=JSON.parse(String(raw));
+                if(m.type==='private-session-ready')ws.send(JSON.stringify({version:1,type:'private-session-auth',token:t}));
+                if(m.type==='private-session-status'){clearTimeout(timer);ws.terminate();resolve(m);}
+              });
+            });
+          }
+          const privateA=await privateStatus(token);
+          assert.equal(privateA.success,true);assert.equal(privateA.paired,true);assert.equal(privateA.clientId,undefined);
+          const privateB=await privateStatus(observer);
+          assert.equal(privateB.success,true);assert.equal(privateB.paired,false);
+          await renewSocket();
+          assert.equal((await call('/api/party-finder',{token,action:'peek'})).parties[0].world,303);
+          await renewSocket();
+          assert.equal((await call('/api/party-finder',{token,action:'list',world:304})).parties[0].world,304);
+          await call('/api/party-finder',{token,action:'cancel',id:p.id});
+          assert.deepEqual((await call('/api/party-finder',{token:observer,action:'peek'})).parties,[]);
+          console.log('R12_LOCAL_RUNTIME_OK: synthetic D1, KC, coffer, party, legacy batch, legacy WS, enabled lease, reconnect and HTTP fallback');
+          JS
+          if ! node .r12-local-smoke.mjs; then cat "$temp/runtime.log"; exit 1; fi
