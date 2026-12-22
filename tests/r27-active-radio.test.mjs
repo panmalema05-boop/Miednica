@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../public/js/radio-telemetry.js',import.meta.url),'utf8');
+async function simulate(mode){
+ let now=100000,playing=true,enabled=true;
+ const calls=[];
+ const context=vm.createContext({window:{OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_FIVE_SECONDS_ENABLED:true},Date:{now:()=>now},setTimeout:()=>1,clearTimeout:()=>{},AbortController});
+ const api=vm.runInContext(source+'\nOSRS_RADIO_TELEMETRY',context);
+ const track={video_id:'abcdefghijk',started_at:1};
+ const player={getVideoData:()=>({video_id:track.video_id}),getDuration:()=>200,getCurrentTime:()=>(now-100000)/1000,getPlayerState:()=>playing?1:2};
+ for(let t=0;t<60;t++){
+  now=100000+t*1000;
+  if(mode==='disable'&&t===1){playing=false;enabled=false;}
+  api.report({player,track,playingState:()=>1,reporterId:'test',enabled,send:async()=>{calls.push(t);return {ok:mode!=='failure',clone:()=>({json:async()=>mode==='standby'?{reporter:false,retryAfterMs:22000}:{reporter:true,...(mode==='old'?{}:{leaseMs:22000})}})};}});
+  for(let i=0;i<30;i++)await Promise.resolve();
+ }
+ return calls;
+}
+for(const [mode,expected] of Object.entries({old:[0,5,10,15,20,25,30,35,40,45,50,55],owner:[0,15,30,45],standby:[0,22,44],failure:[0,5,15,35],disable:[0,1]})){
+ test('R27 telemetry '+mode,async()=>assert.deepEqual(await simulate(mode),expected));
+}
