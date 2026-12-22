@@ -1,0 +1,47 @@
+name: R13 protected production activation
+on:
+  push:
+    branches: [optimization/r13-party-lease-safety]
+    paths: ['.github/workflows/r13-production-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.event.head_commit.message == 'Authorize R13 production lease activation'
+    environment: mennica-worker-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify tested runtime and recovery point
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code db648baade2589f2673ced5848d7761b9bbdc012 HEAD -- src worker.js worker.realtime.mjs tests scripts/build-realtime-release.mjs wrangler.r12.candidate.jsonc
+          git diff --exit-code 23fea2baaa5d755567d46f4ff564a88163d98332 HEAD -- . ':(exclude)scripts/r13-activate.sh' ':(exclude).github/workflows/r13-production-release.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51012342111" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'db648baade2589f2673ced5848d7761b9bbdc012\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51022539609" > /tmp/checkpoint.json
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.head_sha,"23fea2baaa5d755567d46f4ff564a88163d98332");assert.equal(r.conclusion,"success");assert.equal(r.path,".github/workflows/r13-d1-recovery-point.yml");const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51022539609/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const a=JSON.parse(fs.readFileSync("wrangler.r13.candidate.jsonc"));assert.equal(a.vars.PLUGIN_PARTY_LEASE_ENABLED,"true");a.vars.PLUGIN_PARTY_LEASE_ENABLED="false";assert.deepEqual(a,JSON.parse(fs.readFileSync("wrangler.r12.candidate.jsonc")));'
+          node --test tests/*.test.mjs
+          bash -n scripts/r13-activate.sh
+          node --check scripts/r13-production-smoke.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Activate verified R13
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: bash scripts/r13-activate.sh 83ff7314-62f2-45be-b2e3-bc6261088ca9
