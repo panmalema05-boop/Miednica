@@ -185,7 +185,7 @@ export class RealtimeHub {
       if(session&&plugin.privateSession&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true"){
         const now=Date.now();
         if(plugin.sessionLastAt&&now-plugin.sessionLastAt<5000)return;
-        socket.serializeAttachment({...plugin,sessionLastAt:now});
+        socket.serializeAttachment({...plugin,sessionLastAt:now,sessionHash:null,sessionClientId:null});
         try{
           const hash=await sha256(session.token);
           const {clientId,...status}=await readPrivateSessionHash(this.env.DB,hash,now);
