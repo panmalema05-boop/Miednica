@@ -120,3 +120,8 @@ export async function notifyPluginParty(env){
   if(env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return;
   try{await pluginHub(env)?.publishPluginParty();}catch{}
 }
+
+export async function notifyPrivateSession(env,clientId=null,hash=null){
+  if(env?.PLUGIN_PRIVATE_SESSION_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return;
+  try{await pluginHub(env)?.publishPrivateSession(clientId,hash);}catch{}
+}
