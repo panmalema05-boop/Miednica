@@ -1,0 +1,55 @@
+name: R17 protected production activation
+on:
+  workflow_dispatch:
+    inputs:
+      checkpoint_run:
+        description: Successful R17 read-only D1 checkpoint run ID
+        required: true
+        type: string
+      approval:
+        description: Type ACTIVATE R17 to authorize production
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r17-radio-cadence' && inputs.approval == 'ACTIVATE R17'
+    environment: mennica-worker-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify tested bundle and fresh recovery checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKPOINT_RUN: ${{ inputs.checkpoint_run }}
+        run: |
+          set -euo pipefail
+          [[ "$CHECKPOINT_RUN" =~ ^[0-9]+$ ]]
+          git diff --exit-code 74f50c3ea808d1abab64a6d64c3cb951da48ada4 HEAD -- . ':(exclude).github/workflows/r17-production-release.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51107209532" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'74f50c3ea808d1abab64a6d64c3cb951da48ada4\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT_RUN" > /tmp/checkpoint.json
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.conclusion,"success");assert.equal(r.path,".github/workflows/r17-d1-recovery-point.yml");assert.equal(r.head_branch,"optimization/r17-radio-cadence");assert.equal(r.head_sha,process.env.GITHUB_SHA);const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT_RUN/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
+          node --test tests/*.test.mjs
+          bash -n scripts/r17-activate.sh
+          node --check scripts/r17-production-smoke.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Activate verified R17
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          R17_RELEASE_APPROVED: 'yes'
+        run: bash scripts/r17-activate.sh 33ee2c1f-f7c1-4e2d-bc73-e42775791caa
