@@ -17,6 +17,10 @@ test("lease renewal is owner scoped and never resurrects expired parties",async(
  assert.deepEqual(await renewPartyLease(db,a,330,now),{id:"one",expires:130000,world:330});
  assert.equal(sql.prepare("SELECT expires FROM party_finder WHERE id='two'").get().expires,now+1);
  assert.equal(sql.prepare("SELECT expires FROM party_finder WHERE id='expired'").get().expires,now);
- assert.equal((await renewPartyLease(db,a,9999,now+1000)).world,null);
+ assert.deepEqual(await renewPartyLease(db,a,9999,now+1000),{id:"one",expires:130000,world:330});
+ assert.equal(sql.prepare("SELECT expires FROM party_finder WHERE id='one'").get().expires,130000);
+ assert.deepEqual(await renewPartyLease(db,a,9999,now+8000),{id:"one",expires:138000,world:null});
+ assert.deepEqual(await renewPartyLease(db,a,301,now+8001),{id:"one",expires:138000,world:null});
+ assert.equal(await renewPartyLease(db,a,301,138000),null);
  } finally {sql.close();}
 });
