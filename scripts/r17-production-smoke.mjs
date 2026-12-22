@@ -38,7 +38,7 @@ async function verifySocket(query,expected){
    if(done)return;done=true;clearTimeout(timer);clearTimeout(quiet);ws.close();
    if(err)reject(err);else resolve();
   };
-  const timer=setTimeout(()=>finish(new Error('Protocol timeout '+query)),12000);
+  const timer=setTimeout(()=>finish(new Error('Protocol timeout '+query+' seen='+[...seen].join(',')+' missing='+expected.filter(t=>!seen.has(t)).join(','))),12000);
   ws.addEventListener('message',e=>{
    try{
     const m=JSON.parse(String(e.data));
@@ -72,7 +72,17 @@ async function run(){
   ['?coffer=1&party=1&lease=1',['plugin-events-ready','plugin-coffer-ready','plugin-party-ready','plugin-party-lease-ready']]
  ])await verifySocket(query,expected);
  await verifySocket('?coffer=1&party=1&lease=1&session=1',['plugin-events-ready','plugin-coffer-ready','plugin-party-ready','plugin-party-lease-ready','private-session-ready']);
- await verifySocket('?coffer=1&party=1&lease=1&session=1&track=1',['plugin-events-ready','plugin-coffer-ready','plugin-party-ready','plugin-party-lease-ready','private-session-ready','plugin-track-ready']);
+ const trackQuery='?coffer=1&party=1&lease=1&session=1&track=1';
+ const trackExpected=['plugin-events-ready','plugin-coffer-ready','plugin-party-ready','plugin-party-lease-ready','private-session-ready','plugin-track-ready'];
+ for(let attempt=1;attempt<=3;attempt++){
+  try{await verifySocket(trackQuery,trackExpected);break;}
+  catch(error){
+   // Retry only the exact old capability set during deployment convergence.
+   if(attempt===3||!error.message.startsWith('Protocol timeout '+trackQuery+' seen=')||!error.message.endsWith(' missing=plugin-track-ready'))throw error;
+   console.log('R17_TRACK_CAPABILITY_NOT_CONVERGED attempt='+attempt);
+   await delay(8000);
+  }
+ }
  const track=await jsonRequest(base+'/api/radio/plugin/current-track');
  assert.equal(track.status,200);
  const payload=await track.json();
