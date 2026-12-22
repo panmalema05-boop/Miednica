@@ -69,7 +69,7 @@ jobs:
           console.log('R7_D1_REQUIRED_TABLE_COUNT='+n);
           assert.equal(n,10,'Required table missing');
           console.log('R7_D1_REQUIRED_TABLES_OK');
-          const extra=await call('/query',{method:'POST',body:JSON.stringify({sql:"SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE 'boss_week%' OR name IN ('clan_coffer','party_finder'))"})});
+          const extra=await call('/query',{method:'POST',body:JSON.stringify({sql:"SELECT name FROM sqlite_master WHERE type='table' AND (name IN ('bw_config','bw_log','clan_coffer','party_finder','radio_plugin_nicks','radio_plugin_revocations'))"})});
           console.log('R12_OPTIONAL_EXISTING_TABLES='+extra[0].results.map(r=>r.name).join(','));
           JS
           echo "D1 recovery reference time (UTC): $ts"
