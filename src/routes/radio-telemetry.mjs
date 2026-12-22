@@ -23,7 +23,8 @@ export async function handleRadioTelemetry(request,env,url,ctx){
         if (env.RADIO_TELEMETRY_REPORTER_READY === "true" && env.RADIO_TELEMETRY_SCHEMA_READY === "true" && /^[a-zA-Z0-9_-]{12,80}$/.test(reporter)) {
           // A single atomic lease/write. A paused or expired reporter can be
           // replaced, but a delayed sample cannot overwrite a newer track.
-          const now = Date.now(), cutoff = now - 9000;
+          const leaseMs = env.RADIO_TELEMETRY_FIFTEEN_SECONDS_ENABLED === "true" ? 30000 : 9000;
+          const now = Date.now(), cutoff = now - leaseMs;
           const result = await env.DB.prepare(
             "INSERT INTO radio_plugin_track_progress (id, video_id, started_at, duration, current_time, playing, updated_at, reporter_id) SELECT 1, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM radio_state WHERE id=1 AND video_id=? AND started_at=?) ON CONFLICT(id) DO UPDATE SET video_id=excluded.video_id, started_at=excluded.started_at, duration=excluded.duration, current_time=excluded.current_time, playing=excluded.playing, updated_at=excluded.updated_at, reporter_id=excluded.reporter_id WHERE radio_plugin_track_progress.video_id IS NOT excluded.video_id OR radio_plugin_track_progress.started_at IS NOT excluded.started_at OR radio_plugin_track_progress.reporter_id IS NULL OR radio_plugin_track_progress.reporter_id=excluded.reporter_id OR radio_plugin_track_progress.playing=0 OR radio_plugin_track_progress.updated_at <= ?"
           ).bind(videoId,startedAt,duration,currentTime,playing?1:0,now,reporter,videoId,startedAt,cutoff).run();
@@ -31,7 +32,7 @@ export async function handleRadioTelemetry(request,env,url,ctx){
             // Best-effort push: D1 remains authoritative; no push on standby
             // or paused samples. Do not delay the legacy HTTP response.
             if(playing&&env.RADIO_TELEMETRY_WS_ENABLED==="true"&&env.REALTIME_ENABLED==="true"&&env.REALTIME_HUB&&typeof ctx?.waitUntil==="function"){
-              try{ctx.waitUntil(notifyTelemetryLease(env,videoId,startedAt,now+9000));}catch{}
+              try{ctx.waitUntil(notifyTelemetryLease(env,videoId,startedAt,now+leaseMs));}catch{}
             }
             return Response.json({success:true,reporter:true},{headers:{"Cache-Control":"no-store"}});
           }
@@ -43,7 +44,7 @@ export async function handleRadioTelemetry(request,env,url,ctx){
           }
           // Do not renew a lease when suppressing a standby; it must expire
           // even if the previous reporter crashed, and a new track bypasses it.
-          return Response.json({success:true,reporter:false,retryAfterMs:9000},{headers:{"Cache-Control":"no-store"}});
+          return Response.json({success:true,reporter:false,retryAfterMs:leaseMs},{headers:{"Cache-Control":"no-store"}});
         }
         // Schema-ready, non-lease path: validate the current track and store the
         // sample in one statement, so an advance between read/write cannot
