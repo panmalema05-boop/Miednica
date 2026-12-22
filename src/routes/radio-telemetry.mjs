@@ -86,18 +86,7 @@ export async function handleRadioTelemetry(request,env,url,ctx){
         if (env.RADIO_TELEMETRY_SCHEMA_READY !== "true") {
           await env.DB.prepare("CREATE TABLE IF NOT EXISTS radio_plugin_track_progress (id INTEGER PRIMARY KEY CHECK(id = 1), video_id TEXT NOT NULL, started_at INTEGER NOT NULL, duration REAL NOT NULL, current_time REAL NOT NULL, playing INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
         }
-        const current = await env.DB.prepare(
-          "SELECT s.video_id AS videoId, s.started_at AS startedAt, q.title AS title, p.duration AS duration, p.current_time AS currentTime, p.playing AS playing, p.updated_at AS progressUpdatedAt FROM radio_state s LEFT JOIN radio_queue q ON q.id = s.current_queue_id LEFT JOIN radio_plugin_track_progress p ON p.id = 1 AND p.video_id = s.video_id AND p.started_at = s.started_at WHERE s.id = 1"
-        ).first();
-        return Response.json({
-          videoId: current?.videoId || null,
-          startedAt: current?.startedAt || null,
-          title: current?.title || null,
-          duration: current?.duration || null,
-          currentTime: current?.currentTime || 0,
-          playing: current?.playing === 1,
-          progressUpdatedAt: current?.progressUpdatedAt || null
-        }, {
+        return Response.json(await readPluginCurrentTrack(env.DB), {
           headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
         });
       } catch (err) {
@@ -137,4 +126,21 @@ export async function handleRadioTelemetry(request,env,url,ctx){
     }
 
   return null;
+}
+
+// Shared read for HTTP and future opt-in realtime transport; no schema writes.
+export async function readPluginCurrentTrack(db) {
+  const current = await db.prepare(
+    "SELECT s.video_id AS videoId, s.started_at AS startedAt, q.title AS title, p.duration AS duration, p.current_time AS currentTime, p.playing AS playing, p.updated_at AS progressUpdatedAt FROM radio_state s LEFT JOIN radio_queue q ON q.id = s.current_queue_id LEFT JOIN radio_plugin_track_progress p ON p.id = 1 AND p.video_id = s.video_id AND p.started_at = s.started_at WHERE s.id = 1"
+        ).first();
+  return {
+    videoId: current?.videoId || null,
+    startedAt: current?.startedAt || null,
+    title: current?.title || null,
+    duration: current?.duration || null,
+    currentTime: current?.currentTime || 0,
+    playing: current?.playing === 1,
+    progressUpdatedAt: current?.progressUpdatedAt || null
+
+  };
 }
