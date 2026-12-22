@@ -235,7 +235,7 @@
  window.addEventListener('pageshow',()=>{reportListenerPresence();});
  // Background browsers can delay the 15 s interval past the server's 45 s lease.
  // Recover promptly on return, but do not add duplicate heartbeats on focus bursts.
- function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=5000))reportListenerPresence();}
+ function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=15000))reportListenerPresence();}
  document.addEventListener('visibilitychange',recoverVisiblePresence);
  window.addEventListener('focus',recoverVisiblePresence);
  function setRadioEnabled(enabled){const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;}userEnabled=!!enabled;paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
