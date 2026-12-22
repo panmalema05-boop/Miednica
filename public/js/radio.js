@@ -310,12 +310,12 @@
  async function removeSong(id){if(!confirm('Usunąć ten utwór z kolejki?'))return;try{const r=await fetch('/api/radio/admin',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}),d=await readApi(r);feedback('Usunięto utwór z kolejki.');await refresh();}catch(e){feedback(e.message,true);}}
  async function banTrack(videoId,title){if(!isAdmin||!videoId)return;const label=String(title||'ten utwór');if(!confirm('Czy na pewno zbanować "'+label+'"? Utwór zostanie usunięty z radia i nie będzie można go ponownie dodać, dopóki go nie odbanujesz.'))return;try{const r=await fetch('/api/radio/admin',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ban-track',videoId})});await readApi(r);feedback('Utwór został zbanowany.');await refresh();}catch(e){feedback(e.message,true);await refresh();}}
  async function removeCurrentSong(){if(!isAdmin||!state.state?.video_id)return;if(!confirm('Usunąć aktualnie odtwarzany utwór i przejść do następnego?'))return;try{const r=await fetch('/api/radio/admin',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'remove-current'})});await readApi(r);feedback('Aktualny utwór usunięty.');await refresh();}catch(e){feedback(e.message,true);await refresh();}}
- let advanceInFlight=false,advanceKey='',advanceRetryAt=0,advanceConfirmed=false;
+ let advanceInFlight=false,advanceKey='',advanceRetryAt=0,advanceConfirmed=false,advanceFailures=0;
  async function autoAdvance(){
   const track=state.state;
   if(!window.YT?.PlayerState||!OSRS_RADIO_PLAYBACK.ended({player,userEnabled,track,currentVideo,currentStarted,endedState:YT.PlayerState.ENDED,playingState:YT.PlayerState.PLAYING}))return;
   const videoId=track.video_id,startedAt=Number(track.started_at),key=videoId+':'+startedAt;
-  if(advanceKey!==key){advanceKey=key;advanceRetryAt=0;advanceConfirmed=false;}
+  if(advanceKey!==key){advanceKey=key;advanceRetryAt=0;advanceConfirmed=false;advanceFailures=0;}
   if(advanceInFlight||advanceConfirmed||Date.now()<advanceRetryAt)return;
   advanceInFlight=true;advanceRetryAt=Date.now()+1000;
   try{
@@ -323,8 +323,8 @@
    const d=await r.json();
    if((r.ok&&d.success)||(r.status===409&&d.stale)){if(advanceKey===key)advanceConfirmed=true;}
    else throw Error(d.error||'Nie udało się przełączyć utworu.');
-  }catch(e){console.warn('Radio advance retry:',e.message);}
-  finally{advanceInFlight=false;await refresh();}
+  }catch(e){if(advanceKey===key){advanceFailures=Math.min(5,advanceFailures+1);advanceRetryAt=Date.now()+1000*2**(advanceFailures-1);}console.warn('Radio advance retry:',e.message);}
+  finally{try{await refresh();}finally{advanceInFlight=false;}}
  }
  window.onYouTubeIframeAPIReady=function(){player=new YT.Player('radioYoutubePlayer',{width:'200',height:'113',videoId:'',playerVars:{playsinline:1,rel:0,controls:0,disablekb:1,fs:0,iv_load_policy:3},events:{onReady:()=>{player.setVolume(Number($('radioVolume').value));if(userEnabled&&state.state?.video_id){const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id)startTrack(state.state);}else{ $('radioYoutubePlayer')?.parentElement?.classList.add('is-empty');try{player.stopVideo();player.clearVideo();}catch(_){}}},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){if(pendingSeek&&player&&player.getVideoData&&player.getVideoData().video_id===pendingSeek.videoId){pendingSeek=null;setTimeout(()=>syncPlayback(true),400);}else if(!pendingSeek)setTimeout(()=>syncPlayback(true),400);}if(e.data===YT.PlayerState.ENDED)autoAdvance();},onError:()=>feedback('Nie można odtworzyć tego filmu. Spróbuj innego linku.',true)}});};
   $('radioVolume').addEventListener('input',e=>{const volume=Number(e.target.value);$('radioVolumeValue').textContent=volume+'%';if(player)player.setVolume(volume);});
