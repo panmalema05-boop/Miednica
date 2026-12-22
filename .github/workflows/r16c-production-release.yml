@@ -28,9 +28,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git diff --exit-code ebc9bed64ec09d3503952dd83931a20b1fc1031a HEAD -- src worker.js worker.realtime.mjs scripts/build-realtime-release.mjs
+          git diff --exit-code 22a17ff1576e01243113b9d6fc635493e61525ab HEAD -- src worker.js worker.realtime.mjs scripts/build-realtime-release.mjs
           git diff --exit-code 70c1e96605bf42332ee0e4ccc017f50635200536 HEAD -- . ':(exclude).github/workflows/r16c-production-release.yml'
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51060861173" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'ebc9bed64ec09d3503952dd83931a20b1fc1031a\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51125040109" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'22a17ff1576e01243113b9d6fc635493e61525ab\tsuccess'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/51068772073" > /tmp/checkpoint.json
           node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.head_sha,"70c1e96605bf42332ee0e4ccc017f50635200536");assert.equal(r.conclusion,"success");assert.equal(r.path,".github/workflows/r16c-d1-recovery-point.yml");const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/51068772073/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
