@@ -1,0 +1,21 @@
+name: R16c private session regression
+on:
+  push:
+    branches: [optimization/r16c-private-session]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/private-session-r16c.test.mjs
+      - run: |
+          node --check src/realtime/hub.mjs
+          node --check src/realtime/adapter.mjs
+          node --check src/routes/radio-listeners.mjs
+          node --check src/routes/radio-pairing.mjs
