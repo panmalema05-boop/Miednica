@@ -363,7 +363,7 @@
   radioRealtime=client;
   polling.start();client.start();
   if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener('visibilitychange',()=>{if(!document.hidden)polling.invalidate();});
- }else{setInterval(()=>refresh(true),3000);}
+ }else{setInterval(()=>refresh(true),5000);}
  // Opt-in: retain frequent checks for privileged sessions and refresh on return.
  if(eventAuth){/* Event controller already started; no status interval. */}
  else if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true&&window.OSRS_ADMIN_STATUS?.createHiddenPausedPoller){
