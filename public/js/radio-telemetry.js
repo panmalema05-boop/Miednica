@@ -55,9 +55,9 @@ if(matchingPush&&now>=radioTelemetryPush.until){radioTelemetryPush=null;if(!owns
 if(lease&&radioTelemetryLease&&radioTelemetryLease.id===id&&radioTelemetryLease.startedAt===startedAt&&now<radioTelemetryLease.until)return;
 const previous=radioTelemetryConfirmed;
 if(adaptive&&radioTelemetryPending)return;
-if(adaptive&&radioTelemetryFailure?.id===id&&radioTelemetryFailure.startedAt===startedAt&&now<radioTelemetryFailure.until)return;
-const deferFailure=()=>{const old=radioTelemetryFailure;const count=old?.id===id&&old.startedAt===startedAt?Math.min(4,old.count+1):1;radioTelemetryFailure={id,startedAt,count,until:Date.now()+5000*2**(count-1)};};
-const stableInterval=lease&&ownsTrack&&radioTelemetryOwnerTrack.leaseMs>=22000?15000:(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000);
+if(adaptive&&radioTelemetryFailure?.id===id&&radioTelemetryFailure.startedAt===startedAt&&radioTelemetryFailure.playing===playing&&now<radioTelemetryFailure.until)return;
+const deferFailure=()=>{const old=radioTelemetryFailure;const count=old?.id===id&&old.startedAt===startedAt&&old.playing===playing?Math.min(4,old.count+1):1;radioTelemetryFailure={id,startedAt,playing,count,until:Date.now()+5000*2**(count-1)};};
+const stableInterval=playing&&lease&&ownsTrack&&radioTelemetryOwnerTrack.leaseMs>=22000?15000:(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000);
 if(adaptive&&previous&&previous.id===id&&previous.startedAt===startedAt&&previous.playing===playing&&previous.duration===duration&&now>=previous.at&&now-previous.at<stableInterval&&Math.abs(currentTime-previous.currentTime-(playing?(now-previous.at)/1000:0))<1.5)return;
 if(adaptive)radioTelemetryPending=true;
 let request;
