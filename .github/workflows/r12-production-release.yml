@@ -49,35 +49,9 @@ jobs:
           git diff --exit-code 47f515a4e71420bef910d75274b04f620ce19293 HEAD -- . ':(exclude).github/workflows/r12-production-release.yml'
           node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.path,".github/workflows/r12-d1-recovery-point.yml");assert.equal(r.conclusion,"success");assert.ok(["1941b1391d8d0e74ff0852ea5f41df7ab2184f61",process.env.GITHUB_SHA].includes(r.head_sha));const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550680" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx 
-          node --test tests/*.test.mjs
-          bash -n scripts/r12-activate.sh
-          bash -n scripts/r12-version-rollback.sh
-          node --check scripts/r12-production-smoke.mjs
-      - run: npm install --no-save --package-lock=false wrangler@4.176.0
-      - name: Activate verified candidate
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIOUS: ${{ github.event_name == 'push' && '0cb3e896-6d4b-4ebd-a879-09c5c0b2ca8c' || inputs.previous_version }}
-          WRANGLER_SEND_METRICS: 'false'
-        run: bash scripts/r12-activate.sh "$PREVIOUS"
-47f515a4e71420bef910d75274b04f620ce19293\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550680" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'47f515a4e71420bef910d75274b04f620ce19293\tsuccess'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550680/jobs" --jq '[.jobs[] | select(.name=="runtime" and .conclusion=="success") | .steps[] | select(.name=="Real local D1 and Worker, using synthetic data only" and .conclusion=="success")] | length' | grep -Fx 1
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550487" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx 
-          node --test tests/*.test.mjs
-          bash -n scripts/r12-activate.sh
-          bash -n scripts/r12-version-rollback.sh
-          node --check scripts/r12-production-smoke.mjs
-      - run: npm install --no-save --package-lock=false wrangler@4.176.0
-      - name: Activate verified candidate
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIOUS: ${{ inputs.previous_version }}
-          WRANGLER_SEND_METRICS: 'false'
-        run: bash scripts/r12-activate.sh "$PREVIOUS"
-47f515a4e71420bef910d75274b04f620ce19293\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550487" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'47f515a4e71420bef910d75274b04f620ce19293\tsuccess'
           node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const c=JSON.parse(fs.readFileSync("wrangler.r12.candidate.jsonc"));assert.equal(c.vars.PLUGIN_PARTY_LEASE_ENABLED,"false");delete c.vars.PLUGIN_PARTY_LEASE_ENABLED;assert.deepEqual(c,JSON.parse(fs.readFileSync("wrangler.r7.production.jsonc")));'
           node --test tests/*.test.mjs
           bash -n scripts/r12-activate.sh
@@ -88,6 +62,6 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIOUS: ${{ inputs.previous_version }}
+          PREVIOUS: ${{ github.event_name == 'push' && '0cb3e896-6d4b-4ebd-a879-09c5c0b2ca8c' || inputs.previous_version }}
           WRANGLER_SEND_METRICS: 'false'
         run: bash scripts/r12-activate.sh "$PREVIOUS"
