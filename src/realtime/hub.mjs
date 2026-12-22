@@ -1,4 +1,4 @@
-import { parsePrivateSessionMessage, readPrivateSession } from "./private-session.mjs";
+import { parsePrivateSessionMessage, readPrivateSessionHash } from "./private-session.mjs";
 import { sha256 } from "../auth.mjs";
 import { renewPartyLease } from "../storage/party-lease.mjs";
 import { createInvalidation, createTelemetryLease, parsePresenceRefresh } from "./protocol.mjs";
@@ -80,6 +80,18 @@ export class RealtimeHub {
     let n=0;
     for(const socket of this.ctx.getWebSockets("plugin-coffer-v1")){
       try{socket.send(JSON.stringify({version:1,type:"plugin-coffer-value",value,updatedAt}));n++;}catch{try{socket.close(1011,"Delivery failed");}catch{}}
+    }
+    return n;
+  }
+  publishPrivateSession(clientId,hash){
+    if(this.env?.PLUGIN_PRIVATE_SESSION_ENABLED!=="true"||(!clientId&&!hash))return 0;
+    let n=0;
+    for(const socket of this.ctx.getWebSockets("plugin-events-v1")){
+      try{
+        const a=socket.deserializeAttachment();
+        if(!a?.privateSession||!a.sessionHash||!((hash&&a.sessionHash===hash)||(clientId&&a.sessionClientId===clientId)))continue;
+        socket.send(JSON.stringify({version:1,type:"private-session-invalidated"}));n++;
+      }catch{}
     }
     return n;
   }
@@ -175,7 +187,11 @@ export class RealtimeHub {
         if(plugin.sessionLastAt&&now-plugin.sessionLastAt<5000)return;
         socket.serializeAttachment({...plugin,sessionLastAt:now});
         try{
-          const status=await readPrivateSession(this.env.DB,session.token,now);
+          const hash=await sha256(session.token);
+          const {clientId,...status}=await readPrivateSessionHash(this.env.DB,hash,now);
+          const current=socket.deserializeAttachment();
+          if(current.sessionLastAt!==now)return;
+          socket.serializeAttachment({...current,sessionHash:status.paired?hash:null,sessionClientId:clientId||null});
           socket.send(JSON.stringify({version:1,type:"private-session-status",success:true,...status}));
         }catch{try{socket.send(JSON.stringify({version:1,type:"private-session-status",success:false}));}catch{}}
         return;
