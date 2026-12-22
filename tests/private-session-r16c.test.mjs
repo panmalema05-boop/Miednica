@@ -17,3 +17,22 @@ test("missing or revoked pairing fails closed",async()=>{
   assert.deepEqual(await readPrivateSessionHash(db,hash),{paired:false,active:false});
   await assert.rejects(readPrivateSessionHash(db,"bad"));
 });
+
+test("real SQLite isolates tokens, revocation and listener expiry",async()=>{
+  const {DatabaseSync}=await import("node:sqlite");
+  const sqlite=new DatabaseSync(":memory:");
+  try{
+    sqlite.exec("CREATE TABLE radio_plugin_pairings(token_hash TEXT PRIMARY KEY,client_id TEXT); CREATE TABLE radio_plugin_revocations(token_hash TEXT PRIMARY KEY); CREATE TABLE radio_listeners(client_id TEXT PRIMARY KEY,last_seen INTEGER); CREATE TABLE radio_state(id INTEGER PRIMARY KEY,video_id TEXT,started_at INTEGER)");
+    const other="c".repeat(64);
+    sqlite.prepare("INSERT INTO radio_plugin_pairings VALUES (?,?)").run(hash,"a");
+    sqlite.prepare("INSERT INTO radio_plugin_pairings VALUES (?,?)").run(other,"b");
+    sqlite.exec("INSERT INTO radio_listeners VALUES ('a',55000),('b',54999); INSERT INTO radio_state VALUES (1,'video',80000)");
+    const db={prepare(sql){return {bind(...args){return {first:async()=>sqlite.prepare(sql).get(...args)}}}}};
+    assert.equal((await readPrivateSessionHash(db,hash,100000)).active,true);
+    assert.equal((await readPrivateSessionHash(db,other,100000)).active,false);
+    assert.equal((await readPrivateSessionHash(db,hash,100001)).active,false);
+    sqlite.prepare("INSERT INTO radio_plugin_revocations VALUES (?)").run(hash);
+    assert.deepEqual(await readPrivateSessionHash(db,hash,100000),{paired:false,active:false});
+    assert.equal((await readPrivateSessionHash(db,other,100000)).clientId,"b");
+  }finally{sqlite.close();}
+});
