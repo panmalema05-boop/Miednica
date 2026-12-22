@@ -14,6 +14,16 @@
  // Opt-in local diagnostics: count radio-module fetch attempts, never payloads or query strings.
  const radioDiagnosticEnabled=new URLSearchParams(location.search).get('radioDiagnostics')==='1';
  const nativeRadioFetch=window.fetch.bind(window);
+ // Resource Timing also observes requests from shared modules without patching global fetch.
+ const radioResourceCounts=new Map();
+ if(radioDiagnosticEnabled&&typeof PerformanceObserver==='function')try{
+  const observer=new PerformanceObserver(list=>{if(!userEnabled)return;for(const entry of list.getEntries())try{
+   const url=new URL(entry.name);if(url.origin!==location.origin||!url.pathname.startsWith('/api/'))continue;
+   const key=/^\/api\/(?:radio(?:\/[a-z-]+){0,4}|admin\/[a-z-]+|clue\/[a-z-]+)$/.test(url.pathname)?url.pathname:'other-api';
+   radioResourceCounts.set(key,(radioResourceCounts.get(key)||0)+1);
+  }catch(_){}});observer.observe({entryTypes:['resource']});
+ }catch(_){}
+
  const radioDiagnosticCounts=new Map();
  let radioDiagnosticStart=Date.now();
  function radioFetch(input,options){
@@ -32,7 +42,8 @@
  if(radioDiagnosticEnabled)setInterval(()=>{
   const now=Date.now();
   if(radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioDiagnosticCounts)});
-  radioDiagnosticCounts.clear();radioDiagnosticStart=now;
+  if(radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioResourceCounts)});
+  radioResourceCounts.clear();radioDiagnosticCounts.clear();radioDiagnosticStart=now;
  },60000);
  const powerButton=$('radioPowerBtn'),powerIndicator=$('radioPowerIndicator');
  const listenerCount=$('radioListenerCount'),onlineStatus=$('mennicaRadioOnlineStatus');
