@@ -50,3 +50,15 @@ test("expiry cleanup returns only expired identities without a separate SELECT",
  assert.doesNotMatch(listenerCleanupStatements(env,55000)[0].sql,/RETURNING/);
  }finally{sqlite.close();}
 });
+
+test("R16c steady-state status workload model for 1, 5, 10 and 25 clients",async()=>{
+ for(const clients of [1,5,10,25]){
+  let reads=0;
+  const db={prepare(){reads++;return {bind(){return {first:async()=>({clientId:"synthetic",active:1,lastSeen:100000})}}}}};
+  for(let tick=0;tick<3600;tick+=46){
+   await Promise.all(Array.from({length:clients},()=>readPrivateSessionHash(db,hash,100000+tick*1000)));
+  }
+  assert.equal(reads,79*clients);
+  console.log(JSON.stringify({clients,model:"steady state, 2s scheduler, 45s refresh threshold",legacyActiveStatusReads:720*clients,legacyInactiveStatusReads:240*clients,privateStatusReads:reads,periodicStatusHttp:0,excluded:"initial HTTP, nick updates, invalidations, reconnects, other snapshot fields and presence reads"}));
+ }
+});
