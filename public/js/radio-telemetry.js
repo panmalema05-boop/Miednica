@@ -37,9 +37,9 @@ const OSRS_RADIO_TELEMETRY = Object.freeze({
  observeLease(message,track,serverNow){
   if(window.OSRS_TELEMETRY_WS_ENABLED!==true||window.OSRS_GLOBAL_TELEMETRY_ENABLED!==true||!track||message?.videoId!==track.video_id||message.startedAt!==Number(track.started_at)||!Number.isFinite(serverNow))return;
   const remaining=message.expiresAt-serverNow;
-  if(!Number.isFinite(remaining)||remaining<=0||remaining>10000)return;
+  if(!Number.isFinite(remaining)||remaining<=0||remaining>23000)return;
   if(radioTelemetryPush?.id===message.videoId&&radioTelemetryPush.startedAt===message.startedAt&&radioTelemetryPush.expiresAt>=message.expiresAt)return;
-  radioTelemetryPush={id:message.videoId,startedAt:message.startedAt,expiresAt:message.expiresAt,until:Date.now()+Math.min(9000,remaining)};
+  radioTelemetryPush={id:message.videoId,startedAt:message.startedAt,expiresAt:message.expiresAt,until:Date.now()+Math.min(22000,remaining)};
  },
  clearLease(){radioTelemetryPush=null;},
  report({player,track,playingState,send,reporterId,enabled=true}){
@@ -57,7 +57,7 @@ const previous=radioTelemetryConfirmed;
 if(adaptive&&radioTelemetryPending)return;
 if(adaptive&&radioTelemetryFailure?.id===id&&radioTelemetryFailure.startedAt===startedAt&&now<radioTelemetryFailure.until)return;
 const deferFailure=()=>{const old=radioTelemetryFailure;const count=old?.id===id&&old.startedAt===startedAt?Math.min(4,old.count+1):1;radioTelemetryFailure={id,startedAt,count,until:Date.now()+5000*2**(count-1)};};
-const stableInterval=lease&&ownsTrack?5000:(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000);
+const stableInterval=lease&&ownsTrack&&radioTelemetryOwnerTrack.leaseMs>=22000?15000:(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000);
 if(adaptive&&previous&&previous.id===id&&previous.startedAt===startedAt&&previous.playing===playing&&previous.duration===duration&&now>=previous.at&&now-previous.at<stableInterval&&Math.abs(currentTime-previous.currentTime-(playing?(now-previous.at)/1000:0))<1.5)return;
 if(adaptive)radioTelemetryPending=true;
 let request;
@@ -67,8 +67,8 @@ if(adaptive){Promise.resolve(request).then(async response=>{if(!response)return;
  radioTelemetryFailure=null;
  if(lease){
   let result;try{result=await response.clone().json();}catch(_){}
-  if(result?.reporter===false){radioTelemetryOwner=false;radioTelemetryOwnerTrack=null;radioTelemetryLease={id,startedAt,until:now+Math.max(0,Math.min(9000,Number(result.retryAfterMs)||0))};return;}
-  if(result?.reporter===true){radioTelemetryOwner=enabled;radioTelemetryOwnerTrack={id,startedAt};radioTelemetryLease=null;}
+  if(result?.reporter===false){radioTelemetryOwner=false;radioTelemetryOwnerTrack=null;radioTelemetryLease={id,startedAt,until:now+Math.max(0,Math.min(22000,Number(result.retryAfterMs)||0))};return;}
+  if(result?.reporter===true){radioTelemetryOwner=enabled;radioTelemetryOwnerTrack={id,startedAt,leaseMs:Number(result.leaseMs)||0};radioTelemetryLease=null;}
  }
  radioTelemetryConfirmed={id,startedAt,playing,duration,currentTime,at:now};
 }).catch(deferFailure).finally(()=>{radioTelemetryPending=false;});}else{request.catch(()=>{});}}catch(_){}
