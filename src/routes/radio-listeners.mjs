@@ -44,16 +44,23 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
             : body.enabled === true
             ? listenerUpsert(env,clientId,now)
             : env.DB.prepare("DELETE FROM radio_listeners WHERE client_id = ?").bind(clientId);
+          const returnExpired=env.PLUGIN_PRIVATE_SESSION_ENABLED==="true";
+          const cleanupIndex=(returnExpired&&!expiryOnly&&!refreshOnly?1:0)+(expiryOnly?0:1);
           const results = await env.DB.batch([
             ...(env.PLUGIN_PRIVATE_SESSION_ENABLED==="true"&&!expiryOnly&&!refreshOnly ? [env.DB.prepare("SELECT EXISTS(SELECT 1 FROM radio_listeners WHERE client_id=? AND last_seen>=?) AS active").bind(clientId,now-45000)] : []),
             ...(expiryOnly ? [] : [mutation]),
-            ...listenerCleanupStatements(env, now - 45000),
+            ...listenerCleanupStatements(env, now - 45000, returnExpired),
             env.DB.prepare(steadyCheck
               ? "SELECT count, (SELECT listener_count FROM radio_plugin_status WHERE id=1) AS plugin_count, (SELECT has_listeners FROM radio_listener_status WHERE id=1) AS has_listeners FROM radio_listener_exact_count WHERE id=1"
               : "SELECT count FROM radio_listener_exact_count WHERE id = 1")
           ]);
           if(refreshOnly&&Number(results[0].meta?.changes||0)!==1)return Response.json({success:false},{status:409});
           if(!expiryOnly&&!refreshOnly&&env.PLUGIN_PRIVATE_SESSION_ENABLED==="true")sessionTransition=Boolean(Number(results[0].results[0].active))!==(body.enabled===true);
+          if(returnExpired){
+            for(const expired of results[cleanupIndex]?.results||[]){
+              if(expired.client_id)await notifyPrivateSession(env,expired.client_id);
+            }
+          }
           row = results.at(-1).results[0];
           if (!Number.isSafeInteger(row?.count) || row.count < 0) throw new Error('Exact listener count schema not initialized');
           // Both statuses were already reconciled at this transaction's
