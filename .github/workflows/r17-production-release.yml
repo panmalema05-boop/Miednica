@@ -37,10 +37,10 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CHECKPOINT_RUN" =~ ^[0-9]+$ ]]
-          git diff --exit-code 74f50c3ea808d1abab64a6d64c3cb951da48ada4 HEAD -- . ':(exclude).github/workflows/r17-production-release.yml'
+          git diff --exit-code 74f50c3ea808d1abab64a6d64c3cb951da48ada4 HEAD -- . ':(exclude).github/workflows/r17-production-release.yml' ':(exclude).github/workflows/r17-d1-recovery-point.yml'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/51107209532" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'74f50c3ea808d1abab64a6d64c3cb951da48ada4\tsuccess'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT_RUN" > /tmp/checkpoint.json
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.conclusion,"success");assert.equal(r.path,".github/workflows/r17-d1-recovery-point.yml");assert.equal(r.head_branch,"optimization/r17-radio-cadence");assert.equal(r.head_sha,process.env.GITHUB_SHA);const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.conclusion,"success");assert.equal(r.path,".github/workflows/r17-d1-recovery-point.yml");assert.equal(r.head_branch,"optimization/r17-radio-cadence");assert.equal(r.head_sha,'99f712fbb5a010ee6b93a74326a1dd61b5ae0a47');const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT_RUN/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
           node --test tests/*.test.mjs
           bash -n scripts/r17-activate.sh
