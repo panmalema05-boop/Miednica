@@ -1,0 +1,18 @@
+name: R18 regression (no deploy)
+on:
+  push:
+    branches: [optimization/r18-radio-refresh]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
+      - run: node --check public/js/radio.js && node --check public/js/realtime-polling.js
