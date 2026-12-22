@@ -1,6 +1,9 @@
 name: R12 D1 recovery point (read only)
 on:
   workflow_dispatch:
+  push:
+    branches: [optimization/r11-party-finder]
+    paths: ['.github/workflows/r12-d1-recovery-point.yml']
 permissions:
   contents: read
 concurrency:
@@ -8,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   checkpoint:
-    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r11-party-finder'
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r11-party-finder' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Authorize R12 read-only D1 checkpoint')
     runs-on: ubuntu-latest
     environment: mennica-d1-migration
     timeout-minutes: 10
@@ -59,7 +62,7 @@ jobs:
           const bookmark=await call('/time_travel/bookmark');
           assert.match(String(bookmark?.bookmark||''),/[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{32}/i,'Missing Time Travel bookmark');
           console.log('D1_RESTORE_POINT_VERIFIED');
-          console.log('D1_BOOKMARK='+bookmark.bookmark);
+          // Recovery reference is the UTC timestamp below; do not expose bookmark in public logs.
           const sql="SELECT name FROM sqlite_master WHERE type='table' AND name IN ('radio_plugin_events','radio_plugin_listener_events','radio_plugin_discord_events','radio_plugin_pairings','radio_state','radio_queue','radio_plugin_track_progress','radio_skip_votes','radio_listeners','radio_listener_exact_count');";
           const tables=await call('/query',{method:'POST',body:JSON.stringify({sql})});
           const n=new Set(tables[0].results.map(r=>r.name)).size;
