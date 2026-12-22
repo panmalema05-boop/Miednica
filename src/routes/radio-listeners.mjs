@@ -24,8 +24,9 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
         const armAfterJoin = async count => {
           if (!expiryOnly && !refreshOnly && body.enabled === true && count > 0 && env.RADIO_PRESENCE_ALARM_ENABLED === "true") await ensureRadioPresenceAlarm(env);
         };
+        let sessionTransition=true;
         const notifySession=async()=>{
-          if(expiryOnly||refreshOnly||env.PLUGIN_PRIVATE_SESSION_ENABLED!=="true")return;
+          if(!sessionTransition||expiryOnly||refreshOnly||env.PLUGIN_PRIVATE_SESSION_ENABLED!=="true")return;
           await notifyPrivateSession(env,clientId);
         };
         let row;
@@ -52,6 +53,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
               : "SELECT count FROM radio_listener_exact_count WHERE id = 1")
           ]);
           if(refreshOnly&&Number(results[0].meta?.changes||0)!==1)return Response.json({success:false},{status:409});
+          if(!expiryOnly&&!refreshOnly&&env.PLUGIN_PRIVATE_SESSION_ENABLED==="true")sessionTransition=Boolean(Number(results[0].results[0].active))!==(body.enabled===true);
           row = results.at(-1).results[0];
           if (!Number.isSafeInteger(row?.count) || row.count < 0) throw new Error('Exact listener count schema not initialized');
           // Both statuses were already reconciled at this transaction's
@@ -66,7 +68,7 @@ export async function handleRadioListeners(request,env,url,ctx,transport=null){
           if (steadyCheck && (stableEmpty || ((body.enabled === true || (expiryOnly && results.slice(0,-1).every(result=>result.meta?.changes===0))) && row.count > 0 &&
               row.plugin_count === Math.min(row.count, 50) && row.has_listeners === 1))) {
             await armAfterJoin(row.count);
-            if(!expiryOnly&&!refreshOnly&&env.PLUGIN_PRIVATE_SESSION_ENABLED==="true"&&Boolean(Number(results[0].results[0].active))!==(body.enabled===true))await notifySession();
+            await notifySession();
             return Response.json({ success: true, count: row.count }, { headers: { "Cache-Control": "no-store" } });
           }
         } else {
