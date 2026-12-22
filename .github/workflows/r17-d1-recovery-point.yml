@@ -80,3 +80,5 @@ jobs:
           JS
           echo "D1 recovery reference time (UTC): $ts"
           echo 'Read-only verification complete; no database mutations or migrations.'
+
+# Refresh recovery checkpoint after R17 smoke diagnostic changes.
