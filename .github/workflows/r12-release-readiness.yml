@@ -1,0 +1,20 @@
+name: R12 release readiness (offline)
+on:
+  push:
+    branches: [optimization/r11-party-finder]
+    paths: ['.github/workflows/r12-release-readiness.yml','scripts/r12*','tests/r12*']
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash -n scripts/r12-version-rollback.sh
+      - run: node --check scripts/r12-production-smoke.mjs
+      - run: node --test tests/r12-rollback.test.mjs
