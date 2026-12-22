@@ -36,9 +36,9 @@ const OSRS_RADIO_TELEMETRY = Object.freeze({
  observeLease(message,track,serverNow){
   if(window.OSRS_TELEMETRY_WS_ENABLED!==true||window.OSRS_GLOBAL_TELEMETRY_ENABLED!==true||!track||message?.videoId!==track.video_id||message.startedAt!==Number(track.started_at)||!Number.isFinite(serverNow))return;
   const remaining=message.expiresAt-serverNow;
-  if(!Number.isFinite(remaining)||remaining<=0||remaining>10000)return;
+  if(!Number.isFinite(remaining)||remaining<=0||remaining>(window.OSRS_TELEMETRY_FIFTEEN_SECONDS_ENABLED===true?31000:10000))return;
   if(radioTelemetryPush?.id===message.videoId&&radioTelemetryPush.startedAt===message.startedAt&&radioTelemetryPush.expiresAt>=message.expiresAt)return;
-  radioTelemetryPush={id:message.videoId,startedAt:message.startedAt,expiresAt:message.expiresAt,until:Date.now()+Math.min(9000,remaining)};
+  radioTelemetryPush={id:message.videoId,startedAt:message.startedAt,expiresAt:message.expiresAt,until:Date.now()+Math.min(window.OSRS_TELEMETRY_FIFTEEN_SECONDS_ENABLED===true?30000:9000,remaining)};
  },
  clearLease(){radioTelemetryPush=null;},
  report({player,track,playingState,send,reporterId,enabled=true}){
@@ -54,14 +54,14 @@ if(matchingPush&&now>=radioTelemetryPush.until){radioTelemetryPush=null;if(!owns
 if(lease&&radioTelemetryLease&&radioTelemetryLease.id===id&&radioTelemetryLease.startedAt===startedAt&&now<radioTelemetryLease.until)return;
 const previous=radioTelemetryConfirmed;
 if(adaptive&&radioTelemetryPending)return;
-if(adaptive&&previous&&previous.id===id&&previous.startedAt===startedAt&&previous.playing===playing&&previous.duration===duration&&now>=previous.at&&now-previous.at<(window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000)&&Math.abs(currentTime-previous.currentTime-(playing?(now-previous.at)/1000:0))<1.5)return;
+if(adaptive&&previous&&previous.id===id&&previous.startedAt===startedAt&&previous.playing===playing&&previous.duration===duration&&now>=previous.at&&now-previous.at<(window.OSRS_TELEMETRY_FIFTEEN_SECONDS_ENABLED===true?15000:window.OSRS_TELEMETRY_FIVE_SECONDS_ENABLED===true?5000:3000)&&Math.abs(currentTime-previous.currentTime-(playing?(now-previous.at)/1000:0))<1.5)return;
 if(adaptive)radioTelemetryPending=true;
 let request;
 try{const transmit=(signal)=>send('/api/radio/plugin/track-progress',{method:'POST',headers:{'Content-Type':'application/json',...(lease?{'X-Radio-Telemetry-Reporter':reporterId}:{})},body:JSON.stringify({videoId:id,startedAt:Number(track.started_at),duration,currentTime,playing}),cache:'no-store',keepalive:true,...(signal?{signal}:{})});const bounded=()=>boundedRadioTelemetry(transmit);request=adaptive&&window.OSRS_SHARED_TELEMETRY_ENABLED===true?reportSharedRadioTelemetry({id,startedAt,playing,duration,currentTime,at:now},bounded):adaptive?bounded():transmit();}catch(error){if(adaptive)radioTelemetryPending=false;throw error;}
 if(adaptive){Promise.resolve(request).then(async response=>{if(!response?.ok)return;
  if(lease){
   let result;try{result=await response.clone().json();}catch(_){}
-  if(result?.reporter===false){radioTelemetryOwner=false;radioTelemetryOwnerTrack=null;radioTelemetryLease={id,startedAt,until:now+Math.max(0,Math.min(9000,Number(result.retryAfterMs)||0))};return;}
+  if(result?.reporter===false){radioTelemetryOwner=false;radioTelemetryOwnerTrack=null;radioTelemetryLease={id,startedAt,until:now+Math.max(0,Math.min(window.OSRS_TELEMETRY_FIFTEEN_SECONDS_ENABLED===true?30000:9000,Number(result.retryAfterMs)||0))};return;}
   if(result?.reporter===true){radioTelemetryOwner=enabled;radioTelemetryOwnerTrack={id,startedAt};radioTelemetryLease=null;}
  }
  radioTelemetryConfirmed={id,startedAt,playing,duration,currentTime,at:now};
