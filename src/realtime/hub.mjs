@@ -1,3 +1,4 @@
+import { readRealtimeSkipStatus } from "./skip-status.mjs";
 import { readPluginCurrentTrack } from "../routes/radio-telemetry.mjs";
 import { parsePrivateSessionMessage, readPrivateSessionHash } from "./private-session.mjs";
 import { sha256 } from "../auth.mjs";
@@ -204,6 +205,23 @@ export class RealtimeHub {
           socket.send(JSON.stringify({version:1,type:"plugin-track-state",success:!!track,track}));
         }catch{try{socket.send(JSON.stringify({version:1,type:"plugin-track-state",success:false}));}catch{}}
         return;
+      }
+      if(plugin.pluginTrack&&plugin.privateSession&&this.env?.PLUGIN_TRACK_WS_ENABLED==="true"&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true"&&this.env?.RADIO_SKIP_SCHEMA_READY==="true"&&typeof raw==="string"&&raw.length<=256){
+        let m=null;
+        try{m=JSON.parse(raw);}catch{}
+        if(m?.version===1&&m.type==="plugin-skip-read"){
+          const now=Date.now();
+          if(plugin.skipLastAt&&now-plugin.skipLastAt<5000)return;
+          socket.serializeAttachment({...plugin,skipLastAt:now});
+          try{
+            if(!plugin.sessionHash||plugin.sessionInvalidated)throw new Error("Session not authenticated");
+            const status=await readRealtimeSkipStatus(this.env.DB,plugin.sessionHash,m.videoId,m.startedAt,now);
+            const current=socket.deserializeAttachment();
+            if(current.sessionHash!==plugin.sessionHash||current.sessionInvalidated)throw new Error("Session changed");
+            socket.send(JSON.stringify({version:1,type:"plugin-skip-state",success:true,videoId:m.videoId,startedAt:m.startedAt,status}));
+          }catch{try{socket.send(JSON.stringify({version:1,type:"plugin-skip-state",success:false}));}catch{}}
+          return;
+        }
       }
       const session=parsePrivateSessionMessage(raw);
       if(session&&plugin.privateSession&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true"){
