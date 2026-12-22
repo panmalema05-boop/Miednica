@@ -1,0 +1,35 @@
+name: R12 candidate preflight (no deploy)
+on:
+  push:
+    branches: [optimization/r11-party-finder]
+    paths: ['.github/workflows/r12-candidate-preflight.yml','wrangler.r12.candidate.jsonc','src/**','worker*.mjs','worker.js','tests/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
+      - name: Verify unchanged R7 bindings and disabled lease
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r7=JSON.parse(fs.readFileSync('wrangler.r7.production.jsonc'));
+          const r12=JSON.parse(fs.readFileSync('wrangler.r12.candidate.jsonc'));
+          assert.equal(r12.vars.PLUGIN_PARTY_LEASE_ENABLED,'false');
+          delete r12.vars.PLUGIN_PARTY_LEASE_ENABLED;
+          assert.deepEqual(r12,r7);
+          JS
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Bundle only
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.r12.candidate.jsonc --outdir /tmp/r12-bundle
