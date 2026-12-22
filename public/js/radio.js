@@ -19,12 +19,14 @@
  if(radioDiagnosticEnabled&&typeof PerformanceObserver==='function')try{
   const observer=new PerformanceObserver(list=>{if(!userEnabled)return;for(const entry of list.getEntries())try{
    const url=new URL(entry.name);if(url.origin!==location.origin||!url.pathname.startsWith('/api/'))continue;
-   const key=/^\/api\/(?:radio(?:\/[a-z-]+){0,4}|admin\/[a-z-]+|clue\/[a-z-]+)$/.test(url.pathname)?url.pathname:'other-api';
+   const key=/^\/api\/(?:radio(?:\/(?:listeners|advance|admin|skip|queue-skip|reorder|plugin\/(?:track-progress|pair\/confirm)))?|admin\/(?:status|dj-password)|clue\/(?:balance|draw|use))$/.test(url.pathname)?url.pathname:'other-api';
    radioResourceCounts.set(key,(radioResourceCounts.get(key)||0)+1);
   }catch(_){}});observer.observe({entryTypes:['resource']});
  }catch(_){}
 
  const radioDiagnosticCounts=new Map();
+ let radioDiagnosticActiveMs=0,radioDiagnosticLastTick=performance.now();
+ function radioDiagnosticTick(){const now=performance.now();if(userEnabled)radioDiagnosticActiveMs+=Math.max(0,now-radioDiagnosticLastTick);radioDiagnosticLastTick=now;}
  let radioDiagnosticStart=Date.now();
  function radioFetch(input,options){
   if(radioDiagnosticEnabled&&userEnabled){
@@ -40,10 +42,10 @@
   return nativeRadioFetch(input,options);
  }
  if(radioDiagnosticEnabled)setInterval(()=>{
-  const now=Date.now();
-  if(radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioDiagnosticCounts)});
-  if(radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioResourceCounts)});
-  radioResourceCounts.clear();radioDiagnosticCounts.clear();radioDiagnosticStart=now;
+  const now=Date.now();radioDiagnosticTick();
+  if(radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioDiagnosticCounts)});
+  if(radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioResourceCounts)});
+  radioResourceCounts.clear();radioDiagnosticCounts.clear();radioDiagnosticStart=now;radioDiagnosticActiveMs=0;
  },60000);
  const powerButton=$('radioPowerBtn'),powerIndicator=$('radioPowerIndicator');
  const listenerCount=$('radioListenerCount'),onlineStatus=$('mennicaRadioOnlineStatus');
@@ -273,7 +275,7 @@
  function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=(lastPresenceSucceeded?15000:5000)))reportListenerPresence(true);}
  document.addEventListener('visibilitychange',recoverVisiblePresence);
  window.addEventListener('focus',recoverVisiblePresence);
- function setRadioEnabled(enabled){const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;}userEnabled=!!enabled;paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
+ function setRadioEnabled(enabled){if(radioDiagnosticEnabled)radioDiagnosticTick();const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;}userEnabled=!!enabled;paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
  paintRadioPower();
  // Obie skrzynie korzystają z tego samego losowania Workera i wspólnego salda skipów.
  const chestBalance=$('radioChestSkipBalance'),chestHardBalance=$('radioChestHardSkipBalance');
