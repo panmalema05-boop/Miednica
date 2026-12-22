@@ -3,7 +3,7 @@ import {rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {stagingHtml} from './staging-profile.mjs';
 const [profile,...rest]=process.argv.slice(2);
-if(!['http','radio-chat','radio-presence','radio-presence-telemetry','radio-presence-reporter','radio-presence-reporter-public','radio-presence-reporter-auth','radio-presence-reporter-auth-events','radio-a8b','radio-a11'].includes(profile)||rest.length)throw Error('Usage: node scripts/build-realtime-release.mjs http|radio-chat|radio-presence|radio-presence-telemetry|radio-presence-reporter|radio-presence-reporter-public|radio-presence-reporter-auth|radio-presence-reporter-auth-events|radio-a8b|radio-a11');
+if(!['http','radio-chat','radio-presence','radio-presence-telemetry','radio-presence-reporter','radio-presence-reporter-public','radio-presence-reporter-auth','radio-presence-reporter-auth-events','radio-a8b','radio-a11','radio-r17'].includes(profile)||rest.length)throw Error('Usage: node scripts/build-realtime-release.mjs http|radio-chat|radio-presence|radio-presence-telemetry|radio-presence-reporter|radio-presence-reporter-public|radio-presence-reporter-auth|radio-presence-reporter-auth-events|radio-a8b|radio-a11|radio-r17');
 const output='dist/public';
 rmSync(output,{recursive:true,force:true});
 const result=spawnSync(process.execPath,['scripts/build-frontend.mjs',output],{stdio:'inherit'});
