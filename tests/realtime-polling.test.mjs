@@ -4,12 +4,12 @@ import vm from "node:vm";
 import {readFileSync} from "node:fs";
 const source=readFileSync(new URL("../public/js/realtime-polling.js",import.meta.url),"utf8");
 const flush=async()=>{await Promise.resolve();await Promise.resolve();};
-function fixture(refresh,healthySpreadMs=0,invalidationBatchMs=0){
+function fixture(refresh,healthySpreadMs=0,invalidationBatchMs=0,errorBackoffMaxMs=3000){
  let id=0,calls=0;
  const timers=new Map();
  const window={setTimeout(fn,delay){timers.set(++id,{fn,delay});return id;},clearTimeout(id){timers.delete(id);}};
  vm.runInNewContext(source,{window,Math:Object.assign(Object.create(Math),{random:()=>0.5})});
- const scheduler=window.OSRS_REALTIME_POLLING.create({refresh:()=>{calls++;return refresh?.();},fallbackMs:3000,healthyMs:60000,healthySpreadMs,invalidationBatchMs});
+ const scheduler=window.OSRS_REALTIME_POLLING.create({refresh:()=>{calls++;return refresh?.();},fallbackMs:3000,healthyMs:60000,healthySpreadMs,invalidationBatchMs,errorBackoffMaxMs});
  return {scheduler,timers,calls:()=>calls,delay:()=>[...timers.values()][0]?.delay};
 }
 test("healthy socket reduces polling and disconnect restores fallback immediately",async()=>{
@@ -76,4 +76,16 @@ test("R18 simulated burst savings for independent clients",async()=>{
  }
  assert.equal(before,4*n);assert.equal(after,n);
  }
+});
+
+test("R18b backs off failed reads only and resets after recovery",async()=>{
+ let fail=true;const f=fixture(()=>!fail,0,250,30000);
+ f.scheduler.start();await flush();
+ for(const expected of [6000,12000,24000,30000,30000]){
+ assert.equal(f.delay(),expected);
+ const [id,t]=[...f.timers][0];f.timers.delete(id);t.fn();await flush();
+ }
+ fail=false;const [id,t]=[...f.timers][0];f.timers.delete(id);t.fn();await flush();
+ assert.equal(f.delay(),3000);
+ f.scheduler.stop();
 });
