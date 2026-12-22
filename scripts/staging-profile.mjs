@@ -13,7 +13,7 @@ const radioA11=[...radioA8,'A11_IDLE_ALARM'];
 const requestReduction=[...radioChat,'REALTIME_BOSS_WEEK','REALTIME_ANNOUNCEMENTS','ADAPTIVE_ADMIN','SHARED_HEARTBEAT','IDLE_HEARTBEAT','PRESENCE_WS','REALTIME_RADIO_SCOPE','ADAPTIVE_TELEMETRY','SHARED_TELEMETRY','GLOBAL_TELEMETRY','TELEMETRY_WS','REALTIME_POLL_SPREAD'];
 export function stagingHtml(html,profile='off'){
  if(profile==='off')return html;
- const flags=profile==='radio-chat'?radioChat:profile==='radio-presence'?radioPresence:profile==='radio-presence-telemetry'?radioTelemetry:profile==='radio-presence-reporter'?radioReporter:profile==='radio-presence-reporter-public'?radioPublic:profile==='radio-presence-reporter-auth'?radioAuth:profile==='radio-presence-reporter-auth-events'?radioAuthEvents:profile==='radio-a8b'?radioA8:profile==='radio-a11'?radioA11:profile==='request-reduction'?requestReduction:null;
+ const flags=profile==='radio-chat'?radioChat:profile==='radio-presence'?radioPresence:profile==='radio-presence-telemetry'?radioTelemetry:profile==='radio-presence-reporter'?radioReporter:profile==='radio-presence-reporter-public'?radioPublic:profile==='radio-presence-reporter-auth'?radioAuth:profile==='radio-presence-reporter-auth-events'?radioAuthEvents:profile==='radio-a8b'?radioA8:profile==='radio-r17'?[...radioA11,'TELEMETRY_FIFTEEN_SECONDS']:profile==='radio-a11'?radioA11:profile==='request-reduction'?requestReduction:null;
  if(!flags)throw new Error('Unknown staging profile: '+profile);
  const marker='<head>';
  if(html.split(marker).length!==2||scripts.some(name=>html.includes('/js/'+name+'.js'))||html.includes('OSRS_REALTIME_RADIO_ENABLED')||html.includes('OSRS_REALTIME_CHAT_ENABLED'))throw new Error('Unexpected base HTML; review staging script order');
