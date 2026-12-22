@@ -42,9 +42,11 @@ export class RealtimeHub {
       const party=url.searchParams.get("party")==="1";
       const lease=party&&url.searchParams.get("lease")==="1";
       const privateSession=url.searchParams.get("session")==="1"&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true";
+      const pluginTrack=url.searchParams.get("track")==="1"&&this.env?.PLUGIN_TRACK_WS_ENABLED==="true"&&this.env?.RADIO_TELEMETRY_SCHEMA_READY==="true";
       this.ctx.acceptWebSocket(pair[1],["plugin-events-v1",...(coffer?["plugin-coffer-v1"]:[]),...(party?["plugin-party-v1"]:[]),...(lease?["plugin-party-lease-v1"]:[])]);
-      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0,privateSession});
+      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0,privateSession,pluginTrack});
       pair[1].send(JSON.stringify({version:1,type:"plugin-events-ready"}));
+      if(pluginTrack)pair[1].send(JSON.stringify({version:1,type:"plugin-track-ready"}));
       if(privateSession)pair[1].send(JSON.stringify({version:1,type:"private-session-ready"}));
       if(coffer)pair[1].send(JSON.stringify({version:1,type:"plugin-coffer-ready"}));
       if(party)pair[1].send(JSON.stringify({version:1,type:"plugin-party-ready"}));
@@ -193,6 +195,16 @@ export class RealtimeHub {
   async webSocketMessage(socket,raw) {
     const plugin=socket.deserializeAttachment?.();
     if(plugin?.pluginOnly===true){
+      if(raw==='{"version":1,"type":"plugin-track-read"}'&&plugin.pluginTrack&&this.env?.PLUGIN_TRACK_WS_ENABLED==="true"){
+        const now=Date.now();
+        if(plugin.trackLastAt&&now-plugin.trackLastAt<5000)return;
+        socket.serializeAttachment({...plugin,trackLastAt:now});
+        try{
+          const track=await this.readPluginTrack();
+          socket.send(JSON.stringify({version:1,type:"plugin-track-state",success:!!track,track}));
+        }catch{try{socket.send(JSON.stringify({version:1,type:"plugin-track-state",success:false}));}catch{}}
+        return;
+      }
       const session=parsePrivateSessionMessage(raw);
       if(session&&plugin.privateSession&&this.env?.PLUGIN_PRIVATE_SESSION_ENABLED==="true"){
         const now=Date.now();
