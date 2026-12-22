@@ -68,7 +68,7 @@ if(adaptive){Promise.resolve(request).then(async response=>{if(!response)return;
  radioTelemetryFailure=null;
  if(lease){
   let result;try{result=await response.clone().json();}catch(_){}
-  if(result?.reporter===false){radioTelemetryOwner=false;radioTelemetryOwnerTrack=null;radioTelemetryLease={id,startedAt,until:now+Math.max(0,Math.min(22000,Number(result.retryAfterMs)||0))};return;}
+  if(result?.reporter===false){radioTelemetryOwner=false;radioTelemetryOwnerTrack=null;radioTelemetryLease={id,startedAt,until:Date.now()+Math.max(1000,Math.min(22000,Number(result.retryAfterMs)||0))};return;}
   if(result?.reporter===true){radioTelemetryOwner=enabled&&playing;radioTelemetryOwnerTrack=radioTelemetryOwner?{id,startedAt,leaseMs:Number(result.leaseMs)||0}:null;radioTelemetryLease=null;}
  }
  radioTelemetryConfirmed={id,startedAt,playing,duration,currentTime,at:now};
