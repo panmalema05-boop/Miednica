@@ -152,6 +152,26 @@ jobs:
           assert.equal((await call('/api/party-finder',{token,action:'list',world:304})).parties[0].world,304);
           await call('/api/party-finder',{token,action:'cancel',id:p.id});
           assert.deepEqual((await call('/api/party-finder',{token:observer,action:'peek'})).parties,[]);
+          // Revocation must invalidate only the authenticated token, not another socket.
+          async function watchedSession(t){
+            const ws=new WebSocket('ws://127.0.0.1:8787/api/realtime/plugin-events?session=1',{headers:{'CF-Connecting-IP':'192.0.2.1'}});
+            const messages=[];
+            ws.on('message',raw=>{const m=JSON.parse(String(raw));messages.push(m);if(m.type==='private-session-ready')ws.send(JSON.stringify({version:1,type:'private-session-auth',token:t}));});
+            ws.on('error',()=>{});
+            const wait=async type=>{for(let i=0;i<100;i++){const m=messages.find(x=>x.type===type);if(m)return m;await new Promise(r=>setTimeout(r,100));}throw new Error('Missing '+type);};
+            return {ws,messages,wait};
+          }
+          const watchA=await watchedSession(token),watchB=await watchedSession(observer);
+          try{
+            assert.equal((await watchA.wait('private-session-status')).paired,true);
+            assert.equal((await watchB.wait('private-session-status')).paired,false);
+            assert.equal((await call('/api/radio/plugin/pair/revoke',{token})).success,true);
+            const invalidated=await watchA.wait('private-session-invalidated');
+            assert.equal(invalidated.clientId,undefined);assert.equal(invalidated.token,undefined);
+            await new Promise(r=>setTimeout(r,500));
+            assert.equal(watchB.messages.some(m=>m.type==='private-session-invalidated'),false);
+            assert.equal((await privateStatus(token)).paired,false);
+          }finally{watchA.ws.terminate();watchB.ws.terminate();}
           console.log('R12_LOCAL_RUNTIME_OK: synthetic D1, KC, coffer, party, legacy batch, legacy WS, enabled lease, reconnect and HTTP fallback');
           JS
           if ! node .r12-local-smoke.mjs; then cat "$temp/runtime.log"; exit 1; fi
