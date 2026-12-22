@@ -1,0 +1,24 @@
+name: R17 release preflight (no deploy)
+on:
+  push:
+    branches: [optimization/r17-radio-cadence]
+    paths: ['.github/workflows/r17-release-preflight.yml','scripts/**','src/**','public/**','tests/**','wrangler.r17.candidate.jsonc']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
+      - run: bash -n scripts/r17-activate.sh && node --check scripts/r17-production-smoke.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.r17.candidate.jsonc --outdir /tmp/r17-bundle
+        env:
+          WRANGLER_SEND_METRICS: 'false'
