@@ -1,0 +1,31 @@
+name: R28 isolated radio validation
+on:
+  push:
+    branches: [optimization/r24-active-radio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.ref == 'refs/heads/optimization/r24-active-radio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check public/js/radio.js
+      - run: node --check public/js/radio-telemetry.js
+      - run: node --test tests/r27-active-radio.test.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node scripts/build-frontend.mjs dist/r27
+      - name: Apply isolated rehearsal profile
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";import {stagingHtml} from "./scripts/staging-profile.mjs";const p="dist/r27/index.html";fs.writeFileSync(p,stagingHtml(fs.readFileSync(p,"utf8"),"radio-r27"));'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r27-isolated-frontend
+          path: dist/r27
