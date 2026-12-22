@@ -43,8 +43,8 @@
  }
  if(radioDiagnosticEnabled)setInterval(()=>{
   const now=Date.now();radioDiagnosticTick();
-  if(radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioDiagnosticCounts)});
-  if(radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioResourceCounts)});
+  if(radioDiagnosticActiveMs>0||radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioDiagnosticCounts)});
+  if(radioDiagnosticActiveMs>0||radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioResourceCounts)});
   radioResourceCounts.clear();radioDiagnosticCounts.clear();radioDiagnosticStart=now;radioDiagnosticActiveMs=0;radioDiagnosticPlayingMs=0;
  },60000);
  const powerButton=$('radioPowerBtn'),powerIndicator=$('radioPowerIndicator');
