@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r11-party-finder' && ((github.event_name == 'workflow_dispatch' && inputs.authorization == 'AUTHORIZE R12 PRODUCTION') || (github.event_name == 'push' && github.event.head_commit.message == 'Authorize R12 production with party lease disabled 2026-12-22'))
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r11-party-finder' && ((github.event_name == 'workflow_dispatch' && inputs.authorization == 'AUTHORIZE R12 PRODUCTION') || (github.event_name == 'push' && github.event.head_commit.message == 'Authorize R12 production retry with party lease disabled 2026-12-22'))
     environment: mennica-worker-release
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -37,21 +37,28 @@ jobs:
       - name: Verify checkpoint and candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          CHECKPOINT: ${{ github.event_name == 'push' && '50997936887' || inputs.checkpoint_run }}
+          CHECKPOINT: ${{ github.event_name == 'push' && '51001191327' || inputs.checkpoint_run }}
         run: |
           set -euo pipefail
           [[ "$CHECKPOINT" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT" > /tmp/checkpoint.json
-          # Only workflow files may differ from the checkpoint and runtime-verified source.
-          git merge-base --is-ancestor 1941b1391d8d0e74ff0852ea5f41df7ab2184f61 HEAD
-          git diff --exit-code 1941b1391d8d0e74ff0852ea5f41df7ab2184f61 HEAD -- . ':(exclude).github/workflows/r12-isolated-runtime.yml' ':(exclude).github/workflows/r12-production-release.yml'
+          # Pin fresh D1 checkpoint to the exact candidate (apart from this workflow).
+          git merge-base --is-ancestor 60320a2182ac00ef4dc1d8f1e4fde47b0c6ec169 HEAD
+          git diff --exit-code 60320a2182ac00ef4dc1d8f1e4fde47b0c6ec169 HEAD -- . ':(exclude).github/workflows/r12-production-release.yml'
+          # Candidate preflight and release tests cover all changed scripts.
+          git merge-base --is-ancestor e7fe3a5b270725bb21feb934dfefe43a9588d96f HEAD
+          git diff --exit-code e7fe3a5b270725bb21feb934dfefe43a9588d96f HEAD -- . ':(exclude).github/workflows/r12-production-release.yml' ':(exclude).github/workflows/r12-d1-recovery-point.yml'
+          # Runtime code and config remain identical to the real isolated Worker/D1 test.
           git merge-base --is-ancestor 47f515a4e71420bef910d75274b04f620ce19293 HEAD
-          git diff --exit-code 47f515a4e71420bef910d75274b04f620ce19293 HEAD -- . ':(exclude).github/workflows/r12-production-release.yml'
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.path,".github/workflows/r12-d1-recovery-point.yml");assert.equal(r.conclusion,"success");assert.ok(["1941b1391d8d0e74ff0852ea5f41df7ab2184f61",process.env.GITHUB_SHA].includes(r.head_sha));const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
+          git diff --exit-code 47f515a4e71420bef910d75274b04f620ce19293 HEAD -- . ':(exclude).github/workflows/r12-production-release.yml' ':(exclude).github/workflows/r12-d1-recovery-point.yml' ':(exclude)scripts/r12-production-smoke.mjs' ':(exclude)tests/r12-production-smoke.test.mjs'
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.path,".github/workflows/r12-d1-recovery-point.yml");assert.equal(r.conclusion,"success");assert.equal(r.head_sha,"60320a2182ac00ef4dc1d8f1e4fde47b0c6ec169");const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550680" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'47f515a4e71420bef910d75274b04f620ce19293\tsuccess'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550680/jobs" --jq '[.jobs[] | select(.name=="runtime" and .conclusion=="success") | .steps[] | select(.name=="Real local D1 and Worker, using synthetic data only" and .conclusion=="success")] | length' | grep -Fx 1
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50999550487" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'47f515a4e71420bef910d75274b04f620ce19293\tsuccess'
+          for run in 51000233915 51000233918 51000233976; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'e7fe3a5b270725bb21feb934dfefe43a9588d96f\tsuccess'
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51001191212" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'60320a2182ac00ef4dc1d8f1e4fde47b0c6ec169\tsuccess'
           node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const c=JSON.parse(fs.readFileSync("wrangler.r12.candidate.jsonc"));assert.equal(c.vars.PLUGIN_PARTY_LEASE_ENABLED,"false");delete c.vars.PLUGIN_PARTY_LEASE_ENABLED;assert.deepEqual(c,JSON.parse(fs.readFileSync("wrangler.r7.production.jsonc")));'
           node --test tests/*.test.mjs
           bash -n scripts/r12-activate.sh
