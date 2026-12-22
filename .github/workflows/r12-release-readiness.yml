@@ -15,6 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: bash -n scripts/r12-version-rollback.sh
+      - run: bash -n scripts/r12-version-rollback.sh && bash -n scripts/r12-activate.sh
       - run: node --check scripts/r12-production-smoke.mjs
       - run: node --test tests/r12-rollback.test.mjs
