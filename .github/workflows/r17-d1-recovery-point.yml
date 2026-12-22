@@ -69,6 +69,11 @@ jobs:
           console.log('R7_D1_REQUIRED_TABLE_COUNT='+n);
           assert.equal(n,10,'Required table missing');
           console.log('R7_D1_REQUIRED_TABLES_OK');
+          for(const [table,columns] of Object.entries({radio_state:['id','video_id','started_at','current_queue_id'],radio_queue:['id','title'],radio_plugin_track_progress:['id','video_id','started_at','duration','current_time','playing','updated_at','reporter_id'],radio_skip_votes:['client_id','video_id','started_at'],radio_listeners:['client_id','last_seen']})){
+            const result=await call('/query',{method:'POST',body:JSON.stringify({sql:'PRAGMA table_info('+table+')'})});
+            for(const column of columns)assert.ok(result[0].results.some(r=>r.name===column),'Missing '+table+'.'+column);
+          }
+          console.log('R17_D1_COLUMNS_OK');
           const extra=await call('/query',{method:'POST',body:JSON.stringify({sql:"SELECT name FROM sqlite_master WHERE type='table' AND (name IN ('bw_config','bw_log','clan_coffer','party_finder','radio_plugin_nicks','radio_plugin_revocations'))"})});
           console.log('R12_OPTIONAL_EXISTING_TABLES='+extra[0].results.map(r=>r.name).join(','));
           for(const name of ['radio_plugin_nicks','radio_plugin_revocations'])assert.ok(extra[0].results.some(r=>r.name===name),'Missing '+name);
