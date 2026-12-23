@@ -35,3 +35,15 @@ test('boss reconnect reconciles only after outage and preserves hidden invalidat
  context.document.hidden=true;callbacks.onAvailability(false);callbacks.onAvailability(true);assert.equal(calls,1);assert.equal(context.realtimeRecoveryPending,true);
  callbacks.onInvalidate('boss-week');assert.equal(context.realtimePending,true);
 });
+
+test('R79 calendar schedules relative to response and pauses hidden tabs',()=>{
+ const source=readFileSync(new URL('../public/js/discord-calendar.js',import.meta.url),'utf8');
+ const start=source.indexOf('  const due=()=>lastSuccessfulAt');
+ const end=source.indexOf('  render();load();',start);
+ assert.ok(start>=0&&end>start);
+ for(const [hidden,loading,failed,stamp,expected] of [[false,false,false,999000,599000],[false,false,false,400000,0],[false,false,true,null,600000],[true,false,false,999000,null],[false,true,false,999000,null]]){
+  let delay=null;
+  vm.runInNewContext(source.slice(start,end)+';scheduleCalendar();',{document:{hidden},loading,failed,lastSuccessfulAt:stamp,Date:{now:()=>1000000},clearTimeout(){},setTimeout(fn,ms){delay=ms;return 1;},load(){}});
+  assert.equal(delay,expected);
+ }
+});
