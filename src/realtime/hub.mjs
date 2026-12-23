@@ -1,3 +1,5 @@
+import { parsePluginRadioMessage } from "./plugin-radio-protocol.mjs";
+import { readPluginRadioSession, readPluginRadioTrack } from "./plugin-radio-read.mjs";
 import { sha256 } from "../auth.mjs";
 import { renewPartyLease } from "../storage/party-lease.mjs";
 import { createInvalidation, createTelemetryLease, parsePresenceRefresh } from "./protocol.mjs";
@@ -39,12 +41,16 @@ export class RealtimeHub {
       const coffer=url.searchParams.get("coffer")==="1";
       const party=url.searchParams.get("party")==="1";
       const lease=party&&url.searchParams.get("lease")==="1";
+      const radioSession=this.env?.PLUGIN_RADIO_WS_ENABLED==="true"&&url.searchParams.get("session")==="1";
+      const radioTrack=radioSession&&url.searchParams.get("track")==="1";
       this.ctx.acceptWebSocket(pair[1],["plugin-events-v1",...(coffer?["plugin-coffer-v1"]:[]),...(party?["plugin-party-v1"]:[]),...(lease?["plugin-party-lease-v1"]:[])]);
-      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0});
+      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0,radioSession,radioTrack,radioSessionAt:0,radioTrackAt:0});
       pair[1].send(JSON.stringify({version:1,type:"plugin-events-ready"}));
       if(coffer)pair[1].send(JSON.stringify({version:1,type:"plugin-coffer-ready"}));
       if(party)pair[1].send(JSON.stringify({version:1,type:"plugin-party-ready"}));
       if(lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true")pair[1].send(JSON.stringify({version:1,type:"plugin-party-lease-ready"}));
+      if(radioSession)pair[1].send(JSON.stringify({version:1,type:"private-session-ready"}));
+      if(radioTrack)pair[1].send(JSON.stringify({version:1,type:"plugin-track-ready"}));
       return new Response(null,{status:101,webSocket:pair[0]});
     }
     const presence=this.presenceEnabled();
@@ -166,6 +172,8 @@ export class RealtimeHub {
   async webSocketMessage(socket,raw) {
     const plugin=socket.deserializeAttachment?.();
     if(plugin?.pluginOnly===true){
+      const radio=parsePluginRadioMessage(raw);
+      if(radio&&this.env?.PLUGIN_RADIO_WS_ENABLED==="true"&&plugin.radioSession)return this.handlePluginRadioMessage(socket,radio,plugin);
       if(!plugin.partyLease||this.env?.PLUGIN_PARTY_LEASE_ENABLED!=="true"){socket.close(1008,"Read-only channel");return;}
       return this.handlePartyLeaseMessage(socket,raw,plugin);
     }
@@ -188,6 +196,19 @@ export class RealtimeHub {
       }
     }catch{}
     try{socket.send(JSON.stringify({version:1,type:"presence-ack",requestId:m.requestId,success:data?.success===true,...(data?.success===true?{count:data.count}:{})}));}catch{}
+  }
+  async handlePluginRadioMessage(socket,m,a){
+    const session=m.type==="private-session-auth";
+    const track=m.type==="plugin-track-read"&&a.radioTrack;
+    if(!session&&!track)return;
+    const key=session?"radioSessionAt":"radioTrackAt",now=Date.now();
+    const type=session?"private-session-status":"plugin-track-state";
+    if(a[key]&&now-a[key]<(session?5000:4000))return;
+    socket.serializeAttachment({...a,[key]:now});
+    try{
+      const data=session?await readPluginRadioSession(this.env,m.token):{track:await readPluginRadioTrack(this.env,this.ctx)};
+      socket.send(JSON.stringify({version:1,type,success:true,...data}));
+    }catch{try{socket.send(JSON.stringify({version:1,type,success:false}));}catch{}}
   }
   async handlePartyLeaseMessage(socket,raw,a){
     let m;
