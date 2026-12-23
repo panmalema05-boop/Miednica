@@ -17,3 +17,16 @@ export async function readPluginRadioTrack(env,ctx,handler=handleRadioTelemetry)
  if(!data||!["videoId","title","startedAt","playing"].every(k=>Object.hasOwn(data,k)))throw Error("Invalid track");
  return data;
 }
+
+ // Public track only; never cache private pairing or skip state.
+export function createSharedPluginTrackRead(read,clock=Date.now){
+ let pending=null,cached=null,expires=0;
+ return async function(){
+   if(cached!==null&&clock()<expires)return cached;
+   if(pending)return pending;
+   pending=Promise.resolve().then(read).then(value=>{
+     cached=value;expires=clock()+1000;return value;
+   }).finally(()=>{pending=null;});
+   return pending;
+ };
+}
