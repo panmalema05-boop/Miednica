@@ -363,14 +363,18 @@
   const videoId=track.video_id,startedAt=Number(track.started_at),key=videoId+':'+startedAt;
   if(advanceKey!==key){advanceKey=key;advanceRetryAt=0;advanceConfirmed=false;advanceFailures=0;}
   if(advanceInFlight||advanceConfirmed||Date.now()<advanceRetryAt)return;
-  advanceInFlight=true;advanceRetryAt=Date.now()+1000;
+  advanceInFlight=true;advanceRetryAt=Date.now()+1000;let deferredByTab=false;
   try{
-   const r=await radioFetch('/api/radio/advance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({videoId,startedAt}),signal:AbortSignal.timeout(10000)});
+   const transmit=()=>radioFetch('/api/radio/advance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({videoId,startedAt}),signal:AbortSignal.timeout(10000)});
+   const locks=window.navigator?.locks;
+   let entered=false;
+   const r=locks?.request?await locks.request('mennicaRadioAdvance:'+key,{ifAvailable:true},lock=>{entered=true;return lock?transmit():null;}).catch(error=>{if(entered)throw error;return transmit();}):await transmit();
+   if(!r){deferredByTab=true;advanceRetryAt=Date.now()+1000;return;}
    const d=await r.json();
    if((r.ok&&d.success)||(r.status===409&&d.stale)){if(advanceKey===key)advanceConfirmed=true;}
    else throw Error(d.error||'Nie udało się przełączyć utworu.');
   }catch(e){if(advanceKey===key){advanceFailures=Math.min(5,advanceFailures+1);advanceRetryAt=Date.now()+1000*2**(advanceFailures-1);}console.warn('Radio advance retry:',e.message);}
-  finally{try{const current=state.state;const alreadyAdvanced=!current||current.video_id!==videoId||Number(current.started_at)!==startedAt;if(!alreadyAdvanced)await refresh(!advanceConfirmed);}finally{advanceInFlight=false;}}
+  finally{try{const current=state.state;const alreadyAdvanced=!current||current.video_id!==videoId||Number(current.started_at)!==startedAt;if(!alreadyAdvanced&&!deferredByTab)await refresh(!advanceConfirmed);}finally{advanceInFlight=false;}}
  }
  window.onYouTubeIframeAPIReady=function(){player=new YT.Player('radioYoutubePlayer',{width:'200',height:'113',videoId:'',playerVars:{playsinline:1,rel:0,controls:0,disablekb:1,fs:0,iv_load_policy:3},events:{onReady:()=>{player.setVolume(Number($('radioVolume').value));if(userEnabled&&state.state?.video_id){const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id)startTrack(state.state);}else{ $('radioYoutubePlayer')?.parentElement?.classList.add('is-empty');try{player.stopVideo();player.clearVideo();}catch(_){}}},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){if(pendingSeek&&player&&player.getVideoData&&player.getVideoData().video_id===pendingSeek.videoId){pendingSeek=null;setTimeout(()=>syncPlayback(true),400);}else if(!pendingSeek)setTimeout(()=>syncPlayback(true),400);}if(e.data===YT.PlayerState.ENDED)autoAdvance();},onError:()=>feedback('Nie można odtworzyć tego filmu. Spróbuj innego linku.',true)}});};
   $('radioVolume').addEventListener('input',e=>{const volume=Number(e.target.value);$('radioVolumeValue').textContent=volume+'%';if(player)player.setVolume(volume);});
