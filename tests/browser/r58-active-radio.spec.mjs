@@ -59,3 +59,30 @@ test('R58 browser track transitions and pause bypass stable cadence',async({page
  expect(requests.some(x=>x.startedAt===456&&x.currentTime===0)).toBe(true);
  expect(requests.length).toBeLessThanOrEqual(8);
 });
+
+test('R58 shared established owner suppresses redundant HTTP in five real tabs',async({context})=>{
+ test.setTimeout(120000);
+ const pages=[],requests=[];
+ await context.route('**/api/radio/plugin/track-progress',async route=>{
+  requests.push(route.request().postDataJSON());
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({reporter:true,leaseMs:22000})});
+ });
+ try{
+  for(let i=0;i<5;i++){
+   const page=await context.newPage();pages.push(page);
+   await page.goto('/radio-banned.html');
+   await page.addScriptTag({url:'/js/radio-telemetry.js'});
+  }
+  await pages[0].evaluate(()=>localStorage.removeItem('mennicaRadioTelemetry:v1'));
+  const sample=(page,second,owner)=>page.evaluate(async({second,owner})=>{
+   const at=100000+second*1000;Date.now=()=>at;
+   await reportSharedRadioTelemetry({id:'abcdefghijk',startedAt:123,playing:true,duration:180,currentTime:second,at,leased:true,ownsTrack:owner},()=>fetch('/api/radio/plugin/track-progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentTime:second})}));
+  },{second,owner});
+  for(let i=0;i<60;i++){
+   if(i%15===0)await sample(pages[0],i,true);
+   await Promise.all(pages.slice(1).map(page=>sample(page,i,false)));
+  }
+  console.log('R58_BROWSER_MULTITAB '+JSON.stringify({tabs:5,count:requests.length}));
+  expect(requests.map(x=>x.currentTime)).toEqual([0,15,30,45]);
+ }finally{await Promise.all(pages.map(page=>page.close()));}
+});
