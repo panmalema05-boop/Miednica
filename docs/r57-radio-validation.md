@@ -33,3 +33,5 @@ Keep baseline and candidate SHAs. Restore prior frontend profile and backend rel
 - Browser tests intercept telemetry; no actual YouTube playback or production traffic measured.
 
 - Full-page simulated playback with WS unavailable: 25 HTTP/min (radio 12, chat 6, presence 2, telemetry 4, admin 1), desktop and mobile identical. CI 51325802931. Other API responses are isolated fixtures; no RuneLite traffic included.
+
+- R58k healthy WS run 51326886134: 12 requests/min, including six chat reads. Audit found the fixture returned HTTP 503 for chat; scheduler deliberately retries failures every 10 seconds. This is not evidence of healthy-chat production polling. R58m supplies valid empty chat snapshots for both scenarios.
