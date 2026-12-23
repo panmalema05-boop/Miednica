@@ -410,3 +410,20 @@ test('R55 newly claiming shared tab retains short suppression until established 
  const sample=()=>({id:'abcdefghijk',startedAt:1,playing:true,duration:180,currentTime:(now-100000)/1000,at:now,leased:true,ownsTrack:false});
  await share(sample(),send);now+=3000;await share(sample(),send);assert.equal(calls,2);
 });
+
+test('R56 shared cache reduces redundant same-browser attempts at six scales',async()=>{
+ for(const size of [1,5,10,25,50,100]){
+  let now=100000,calls=0;const map=new Map();
+  const window={navigator:{locks:{request:async(k,o,fn)=>fn({})}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
+  const shares=Array.from({length:size},()=>vm.runInNewContext(source+';reportSharedRadioTelemetry',{window,Date:{now:()=>now}}));
+  const send=async()=>{calls++;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};};
+  for(let second=0;second<60;second++){
+   now=100000+second*1000;
+   const sample={id:'abcdefghijk',startedAt:1,playing:true,duration:180,currentTime:second,at:now,leased:true};
+   if(second%15===0)await shares[0]({...sample,ownsTrack:true},send);
+   for(let i=1;i<size;i++)await shares[i]({...sample,ownsTrack:false},send);
+  }
+  assert.equal(calls,4);
+  console.log('R56_SHARED_CACHE '+JSON.stringify({size,calls}));
+ }
+});
