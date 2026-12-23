@@ -30,3 +30,25 @@ test("plugin-only tag receives read-only hints; client messages rejected",async(
   assert.equal(hub.publishPluginEvents(),1);assert.deepEqual(sends,[{version:1,type:"plugin-events-invalidated"}]);
   await hub.webSocketMessage(socket,'{"type":"presence-refresh"}');assert.equal(closed[0][0],1008);
 });
+
+test("extended native negotiation is opt-in and does not accept credentials in URL",async()=>{
+ const f=fixture(),query="?coffer=1&party=1&lease=1&session=1&track=1";
+ assert.equal((await f.get({},query)).status,400);
+ f.env.PLUGIN_RADIO_WS_ENABLED="true";
+ assert.equal((await f.get({},query)).status,200);
+ assert.equal((await f.get({},query+"&token=secret")).status,400);
+ assert.equal((await f.get({},"?coffer=1&party=1")).status,200);
+});
+test("targeted revocation isolates 100 sockets including pending authentication",()=>{
+ const owner="a".repeat(64);
+ const sockets=Array.from({length:100},(_,i)=>{
+ let a={pluginOnly:true,radioSession:true,radioOwner:i===0?owner:"b".repeat(64),radioPendingOwner:i===1?owner:null};
+ return {messages:[],deserializeAttachment:()=>a,serializeAttachment:v=>{a=v},send(x){this.messages.push(JSON.parse(x))}};
+ });
+ const hub=new RealtimeHub({getWebSockets:()=>sockets},{PLUGIN_RADIO_WS_ENABLED:"true"});
+ assert.equal(hub.invalidatePluginRadioSessions(owner),2);
+ assert.equal(sockets[0].deserializeAttachment().radioOwner,null);
+ assert.equal(sockets[1].deserializeAttachment().radioPendingOwner,null);
+ assert.equal(sockets.slice(2).reduce((n,s)=>n+s.messages.length,0),0);
+ assert.equal(sockets[0].messages[0].type,"private-session-invalidated");
+});
