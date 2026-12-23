@@ -193,3 +193,13 @@ test('R41 concurrent tabs send one advance POST and no redundant follower GET',a
  const first=tabs[0]();await Promise.all(tabs.slice(1).map(advance=>advance()));
  assert.equal(posts,1);assert.equal(reads,0);release();await first;assert.equal(reads,0);
 });
+
+test('R41c track changed before lock callback prevents stale POST and GET',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('let advanceInFlight=false'),end=source.indexOf('window.onYouTubeIframeAPIReady',start);
+ const state={state:{video_id:'old',started_at:1}},YT={PlayerState:{ENDED:0,PLAYING:1}};
+ let posts=0,reads=0;
+ const locks={async request(key,options,fn){state.state={video_id:'new',started_at:2};return fn({});}};
+ const advance=vm.runInNewContext(source.slice(start,end)+';autoAdvance',{state,window:{YT,navigator:{locks}},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;return {ok:true,json:async()=>({success:true})};}});
+ await advance();assert.equal(posts,0);assert.equal(reads,0);
+});
