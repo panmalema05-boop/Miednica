@@ -165,3 +165,20 @@ test('R38 visibility recovery skips only recent successful active-radio snapshot
   vm.runInNewContext(line,context);handler();assert.equal(calls,expected);
  }
 });
+
+test('R40 disconnect reuses running radio reconciliation without losing push invalidation',async()=>{
+ for(const reuse of [true,false])for(const invalidate of [true,false]){
+  const calls=[],timers=new Map();let id=0;
+  const window={setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout(key){timers.delete(key);}};
+  vm.runInNewContext(pollingSource,{window});
+  const poll=window.OSRS_REALTIME_POLLING.create({refresh:()=>new Promise(resolve=>calls.push(resolve)),fallbackMs:5000,healthyMs:60000,retryOnError:true,reuseInFlightOnDisconnect:reuse});
+  poll.setAvailable(true);poll.start();poll.setAvailable(false);
+  if(invalidate)poll.invalidate();
+  assert.equal(calls.length,1);calls[0](true);
+  for(let i=0;i<10;i++)await Promise.resolve();
+  assert.equal(calls.length,reuse&&!invalidate?1:2);
+  if(calls.length===2){calls[1](true);for(let i=0;i<10;i++)await Promise.resolve();}
+  assert.equal([...timers.values()][0].ms,5000);
+  poll.stop();
+ }
+});
