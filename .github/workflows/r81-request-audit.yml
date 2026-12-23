@@ -1,0 +1,30 @@
+name: R81 request audit validation
+on:
+  push:
+    branches: [optimization/r76-request-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/optimization/r76-request-audit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check worker.js && node --check src/realtime/durable-object.mjs && node --check public/js/boss-week-admin.js && node --check public/js/radio.js && node --check public/js/boss-week.js && node --check public/js/discord-calendar.js
+      - run: node --test tests/diagnostics-*.test.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node scripts/build-realtime-release.mjs radio-r27
+      - run: bash -n scripts/r75-activate.sh && node --check scripts/r75-public-security-smoke.mjs
+      - run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const a=JSON.parse(fs.readFileSync('wrangler.r68.candidate.jsonc'));
+          const b=JSON.parse(fs.readFileSync('wrangler.r75.candidate.jsonc'));
+          assert.equal(b.vars.DIAGNOSTICS_ENABLED,'true');
+          delete b.vars.DIAGNOSTICS_ENABLED;
+          assert.deepEqual(a,b);
+          JS
