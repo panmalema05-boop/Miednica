@@ -1,7 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import { RealtimeHub as HubCore } from "./hub.mjs";
+import { DiagnosticWindow } from "../diagnostics/window.mjs";
 export class RealtimeHub extends DurableObject {
-  constructor(ctx,env){super(ctx,env);this.core=new HubCore(ctx,env);}
+  constructor(ctx,env){super(ctx,env);this.core=new HubCore(ctx,env);this.diagnostics=new DiagnosticWindow();}
+  diagnosticStart(minutes){return this.diagnostics.start(minutes);}
+  diagnosticStop(){return this.diagnostics.stop();}
+  diagnosticSnapshot(){return this.diagnostics.snapshot();}
+  diagnosticRecord(label,status){return this.diagnostics.record(label,status);}
   alarm(){return this.core.alarm();}
   ensurePresenceAlarm(){return this.core.ensurePresenceAlarm();}
   fetch(request){return this.core.fetch(request);}
