@@ -252,6 +252,7 @@
  if(periodic===true&&enabled&&window.OSRS_PRESENCE_WS_ENABLED===true&&radioRealtime?.refreshPresence){
   const ack=await radioRealtime.refreshPresence(listenerClientId);
   if(ack)return ack;
+  if(generation!==presenceGeneration||attempt!==presenceAttempt)return null;
   // HTTP fallback re-reads aggregate tab state; a delayed WS request cannot
   // create a removed session because server only updates existing rows.
   enabled=updateBrowserTabPresence(userEnabled);
