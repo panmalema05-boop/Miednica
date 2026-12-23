@@ -2,18 +2,19 @@ import { DurableObject } from "cloudflare:workers";
 import { RealtimeHub as HubCore } from "./hub.mjs";
 import { DiagnosticWindow } from "../diagnostics/window.mjs";
 export class RealtimeHub extends DurableObject {
-  constructor(ctx,env){super(ctx,env);this.core=new HubCore(ctx,env);this.diagnostics=new DiagnosticWindow();this.diagnosticReady=ctx.blockConcurrencyWhile(async()=>{this.diagnostics.current=(await ctx.storage.get("diagnostic-window-v1"))??null;});this.ctx=ctx;this.diagnosticStorage=ctx.storage;this.diagnosticTimer=null;this.diagnosticDirty=false;}
+  constructor(ctx,env){super(ctx,env);this.core=new HubCore(ctx,env);this.diagnostics=new DiagnosticWindow();this.diagnosticReady=null;this.ctx=ctx;this.diagnosticStorage=ctx.storage;this.diagnosticTimer=null;this.diagnosticDirty=false;}
+  loadDiagnostics(){return this.diagnosticReady??=this.ctx.blockConcurrencyWhile(async()=>{this.diagnostics.current=(await this.diagnosticStorage.get("diagnostic-window-v1"))??null;});}
   async flushDiagnostics(){if(this.diagnosticTimer!==null){clearTimeout(this.diagnosticTimer);this.diagnosticTimer=null;}if(!this.diagnosticDirty)return;this.diagnosticDirty=false;try{await this.diagnosticStorage.put("diagnostic-window-v1",structuredClone(this.diagnostics.current));this.broadcastDiagnostics();}catch(e){this.diagnosticDirty=true;throw e;}}
-  async diagnosticStart(minutes){await this.diagnosticReady;const result=this.diagnostics.start(minutes);this.diagnosticDirty=true;await this.flushDiagnostics();return result;}
-  async diagnosticStop(){await this.diagnosticReady;const result=this.diagnostics.stop();if(result){this.diagnosticDirty=true;await this.flushDiagnostics();}return result;}
-  async diagnosticSnapshot(){await this.diagnosticReady;return this.diagnostics.snapshot();}
-  async diagnosticRecord(label,status){await this.diagnosticReady;if(!this.diagnostics.record(label,status))return false;this.diagnosticDirty=true;if(this.diagnosticTimer===null)this.diagnosticTimer=setTimeout(()=>{this.flushDiagnostics().catch(()=>{});},5000);return true;}
+  async diagnosticStart(minutes){await this.loadDiagnostics();const result=this.diagnostics.start(minutes);this.diagnosticDirty=true;await this.flushDiagnostics();return result;}
+  async diagnosticStop(){await this.loadDiagnostics();const result=this.diagnostics.stop();if(result){this.diagnosticDirty=true;await this.flushDiagnostics();}return result;}
+  async diagnosticSnapshot(){await this.loadDiagnostics();return this.diagnostics.snapshot();}
+  async diagnosticRecord(label,status,metrics){await this.loadDiagnostics();if(!this.diagnostics.record(label,status,Date.now(),metrics))return false;this.diagnosticDirty=true;if(this.diagnosticTimer===null)this.diagnosticTimer=setTimeout(()=>{this.flushDiagnostics().catch(()=>{});},5000);return true;}
   alarm(){return this.core.alarm();}
   ensurePresenceAlarm(){return this.core.ensurePresenceAlarm();}
   async fetch(request){
     if(new URL(request.url).pathname!=="/diagnostic-connect")return this.core.fetch(request);
     if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response("Upgrade required",{status:426});
-    await this.diagnosticReady;
+    await this.loadDiagnostics();
     if(this.ctx.getWebSockets("diagnostic-v1").length>=3)return new Response("Capacity",{status:503});
     const pair=new WebSocketPair();this.ctx.acceptWebSocket(pair[1],["diagnostic-v1"]);
     pair[1].serializeAttachment({diagnostic:true,expiresAt:Date.now()+60000});
