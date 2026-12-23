@@ -21,3 +21,17 @@ async function simulate(mode){
 for(const [mode,expected] of Object.entries({old:[0,5,10,15,20,25,30,35,40,45,50,55],owner:[0,15,30,45],standby:[0,22,44],failure:[0,5,15,35],disable:[0,1]})){
  test('R27 telemetry '+mode,async()=>assert.deepEqual(await simulate(mode),expected));
 }
+
+const pollingSource=readFileSync(new URL('../public/js/realtime-polling.js',import.meta.url),'utf8');
+test('R31 active radio reconciliation: healthy versus disconnected minute',async()=>{
+ for(const healthy of [true,false]){
+  let now=0,id=0;const timers=new Map(),calls=[];
+  const window={setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id;},clearTimeout(key){timers.delete(key);}};
+  vm.runInNewContext(pollingSource,{window});
+  const poll=window.OSRS_REALTIME_POLLING.create({refresh:async()=>{calls.push(now);return true;},fallbackMs:5000,healthyMs:60000,retryOnError:true});
+  poll.setAvailable(healthy);poll.start();
+  for(let t=0;t<60000;t+=1000){now=t;for(const [key,timer] of [...timers])if(timer.at<=now){timers.delete(key);timer.fn();}for(let i=0;i<10;i++)await Promise.resolve();}
+  poll.stop();
+  assert.equal(calls.length,healthy?1:12);
+ }
+});
