@@ -249,6 +249,7 @@
  if(window.OSRS_IDLE_HEARTBEAT_ENABLED===true&&OSRS_RADIO_PRESENCE.shouldSkipIdleHeartbeat({periodic,browserEnabled,confirmed:lastDisabledPresenceConfirmed,observation:lastListenerObservation,now:Date.now()}))return true;
  if(browserEnabled||periodic!==true)lastDisabledPresenceConfirmed=false;
  const send=async enabled=>{
+ if(generation!==presenceGeneration||attempt!==presenceAttempt)return null;
  if(periodic===true&&enabled&&window.OSRS_PRESENCE_WS_ENABLED===true&&radioRealtime?.refreshPresence){
   const ack=await radioRealtime.refreshPresence(listenerClientId);
   if(ack)return ack;
