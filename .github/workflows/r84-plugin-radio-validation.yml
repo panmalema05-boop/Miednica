@@ -1,0 +1,20 @@
+name: R84 plugin radio validation
+on:
+  push:
+    branches: [optimization/r84-plugin-realtime]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/optimization/r84-plugin-realtime'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check src/realtime/hub.mjs && node --check src/routes/radio-skip.mjs && node --check src/routes/radio-pairing.mjs
+      - run: node --test tests/plugin-radio-*.test.mjs tests/plugin-realtime.test.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node scripts/build-realtime-release.mjs radio-r27
