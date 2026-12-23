@@ -114,20 +114,20 @@ test('R32d failed background refresh is bounded and manual refresh bypasses cool
  await refresh(false);assert.equal(calls,6);
 });
 
-test('R33 advance skips reconciliation only when confirmed and track already changed',async()=>{
+test('R36 advance skips reconciliation when track already changed even after failed POST',async()=>{
  const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
  const start=source.indexOf('let advanceInFlight=false');
  const end=source.indexOf('window.onYouTubeIframeAPIReady',start);
  assert.ok(start>=0&&end>start);
- for(const scenario of ['changed','unchanged','failed','stale']){
+ for(const scenario of ['changed','unchanged','failed','stale','failed-changed','failed-empty']){
   let posts=0,reads=0;
   const state={state:{video_id:'old',started_at:1}};
   const YT={PlayerState:{ENDED:0,PLAYING:1}};
-  const context={state,window:{YT},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;if(scenario==='changed'||scenario==='stale')state.state={video_id:'new',started_at:2};if(scenario==='failed')throw Error('offline');return {ok:scenario!=='stale',status:scenario==='stale'?409:200,json:async()=>scenario==='stale'?{stale:true}:{success:true}};}};
+  const context={state,window:{YT},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;if(scenario==='changed'||scenario==='stale')state.state={video_id:'new',started_at:2};if(scenario==='failed-changed')state.state={video_id:'new',started_at:2};if(scenario==='failed-empty')state.state=null;if(scenario.startsWith('failed'))throw Error('offline');return {ok:scenario!=='stale',status:scenario==='stale'?409:200,json:async()=>scenario==='stale'?{stale:true}:{success:true}};}};
   const advance=vm.runInNewContext(source.slice(start,end)+';autoAdvance',context);
   await advance();
   assert.equal(posts,1);
-  assert.equal(reads,scenario==='changed'||scenario==='stale'?0:1);
+  assert.equal(reads,['changed','stale','failed-changed','failed-empty'].includes(scenario)?0:1);
  }
 });
 
