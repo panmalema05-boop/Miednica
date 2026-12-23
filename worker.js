@@ -155,7 +155,8 @@ export default {
   if(env.DIAGNOSTICS_ENABLED!=="true")return route(request,env,ctx);
   if(!classifyDiagnostic(request))return route(request,env,ctx);
   const metrics=newD1Metrics();
-  const measured=env.DB?Object.create(env,{DB:{value:meterD1(env.DB,metrics)}}):env;
+  // Preserve binding identity and existing caches unless experimental SQL metering is explicitly enabled.
+  const measured=env.DIAGNOSTICS_D1_METER==="true"&&env.DB?Object.create(env,{DB:{value:meterD1(env.DB,metrics)}}):env;
   try{const response=await route(request,measured,ctx);recordDiagnostic(request,env,ctx,response.status,metrics);return response;}
   catch(error){recordDiagnostic(request,env,ctx,500,metrics);throw error;}
  }
