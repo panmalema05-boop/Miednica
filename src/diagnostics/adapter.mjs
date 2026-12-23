@@ -9,6 +9,9 @@ export async function diagnosticControl(request,env,url){
  const hub=target(env);if(!hub)return reply({error:'Niedostępne'},503);
  if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
   if(request.headers.get('Origin')!==url.origin)return reply({error:'Niedozwolone źródło'},403);
+  const ip=request.headers.get('CF-Connecting-IP');
+  if(!ip||!env.REALTIME_CONNECT_LIMITER)return reply({error:'Niedostępne'},503);
+  if(!(await env.REALTIME_CONNECT_LIMITER.limit({key:'diagnostics:'+ip})).success)return reply({error:'Zbyt wiele połączeń'},429);
   return hub.fetch(new Request('https://diagnostics.internal/diagnostic-connect',{headers:{Upgrade:'websocket'}}));
  }
  if(request.method==='GET')return reply(await hub.diagnosticSnapshot());
