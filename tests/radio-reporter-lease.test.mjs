@@ -12,14 +12,14 @@ function fixture(on,push=false){
  const db=new DatabaseSync(':memory:');
  db.exec("CREATE TABLE radio_state(id INTEGER PRIMARY KEY, video_id TEXT, started_at INTEGER, current_queue_id INTEGER); INSERT INTO radio_state VALUES(1,'abcdefghijk',123,1); CREATE TABLE radio_queue(id INTEGER PRIMARY KEY,title TEXT); INSERT INTO radio_queue VALUES(1,'Test'); CREATE TABLE radio_plugin_track_progress(id INTEGER PRIMARY KEY,video_id TEXT,started_at INTEGER,duration REAL,current_time REAL,playing INTEGER,updated_at INTEGER)");
  db.exec(telemetryReporterSchema);
- let writes=0,requests=0,publishes=0;
+ let writes=0,requests=0,publishes=0,sqlReads=0,sqlRuns=0;
  const listeners=[],pending=[];
  const hub=new RealtimeHub({getWebSockets:()=>listeners.map(receive=>({send(message){receive(JSON.parse(message));},close(){}}))},{});
  const env={RADIO_TELEMETRY_WS_ENABLED:String(push),REALTIME_ENABLED:String(push),REALTIME_HUB:{idFromName:()=>1,get:()=>({publishTelemetryLease(...args){publishes++;return hub.publishTelemetryLease(...args);}})},RADIO_TELEMETRY_SCHEMA_READY:'true',RADIO_TELEMETRY_REPORTER_READY:String(on),DB:{prepare(sql){
   const stmt=db.prepare(sql);let params=[];
-  return {bind(...args){params=args;return this;},first:async()=>stmt.get(...params),run:async()=>{const result=stmt.run(...params);writes+=Number(result.changes);return {meta:{changes:Number(result.changes)}};}};
+  return {bind(...args){params=args;return this;},first:async()=>{sqlReads++;return stmt.get(...params);},run:async()=>{sqlRuns++;const result=stmt.run(...params);writes+=Number(result.changes);return {meta:{changes:Number(result.changes)}};}};
  }}};
- return {db,env,listeners,metrics:()=>({writes,requests}),publishes:()=>publishes,async send(path,options){
+ return {db,env,listeners,metrics:()=>({writes,requests}),publishes:()=>publishes,sqlMetrics:()=>({sqlReads,sqlRuns}),async send(path,options){
   requests++;
   return handleRadioTelemetry(new Request(new URL(path,url),{...options,headers:{...options.headers,Origin:url.origin}}),env,new URL(path,url),{waitUntil(p){pending.push(p);}});
  }};
@@ -201,7 +201,7 @@ test('R59c telemetry recovery after simultaneous socket outage at six scales',as
     assert.equal(f.metrics().writes,20);
     assert.ok(windows[1]<=4+3*(size-1));
     assert.ok(windows.slice(3).every(n=>n<=4),JSON.stringify(windows));
-    console.log('R59_RECOVERY_LOAD '+JSON.stringify({size,windows,...f.metrics()}));
+    console.log('R59_RECOVERY_LOAD '+JSON.stringify({size,windows,...f.metrics(),...f.sqlMetrics()}));
    }finally{f.db.close();}
   }
  }finally{Date.now=realNow;}
