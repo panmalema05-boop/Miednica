@@ -138,3 +138,28 @@ test('R29b five-minute active playback: real browser telemetry, SQL and push at 
   }
  }finally{Date.now=realNow;}
 });
+
+test('R54 telemetry load during websocket loss at six scales',async()=>{
+ const realNow=Date.now;let now=1000000;Date.now=()=>now;
+ try{
+  for(const size of [1,5,10,25,50,100]){
+   now=1000000;
+   const f=fixture(true,true),clients=Array.from({length:size},(_,i)=>browser(f,i,true,()=>now,true));
+   const windows=[];let previous=0;
+   try{
+    for(let second=0;second<180;second++){
+     now=1000000+second*1000;
+     if(second===60)for(const c of clients)c.disconnect();
+     for(const c of clients)c.report();
+     for(let i=0;i<4;i++)await settle();
+     if(second%60===59){const current=f.metrics().requests;windows.push(current-previous);previous=current;}
+    }
+    const metric=f.metrics();
+    assert.equal(metric.writes,12);
+    assert.ok(windows[0]<=size+3);
+    assert.ok(windows.slice(1).every(n=>n<=4+3*(size-1)),JSON.stringify(windows));
+    console.log('R54_WS_LOSS '+JSON.stringify({size,windows,...metric}));
+   }finally{f.db.close();}
+  }
+ }finally{Date.now=realNow;}
+});
