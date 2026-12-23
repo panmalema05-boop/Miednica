@@ -1,7 +1,7 @@
 // Opt-in scheduler; existing panels retain their timers until explicitly migrated.
 (function(global){
   "use strict";
-  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false}){
+  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,reuseInFlightOnDisconnect=false}){
     if(typeof refresh!=="function" || !Number.isFinite(fallbackMs) ||
       !Number.isFinite(healthyMs) || fallbackMs<1000 || healthyMs<fallbackMs ||
       !Number.isSafeInteger(healthySpreadMs) || healthySpreadMs<0 || healthySpreadMs>healthyMs-fallbackMs)
@@ -39,7 +39,7 @@
         available=value;
         if(!active)return;
         spreadNext=available;
-        if(!available)void run();else schedule();
+        if(!available){if(!running||!reuseInFlightOnDisconnect)void run();}else schedule();
       }
     };
   }
