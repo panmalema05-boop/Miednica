@@ -230,7 +230,15 @@
  let lastListenerObservation=null,lastDisabledPresenceConfirmed=false,lastDisabledPresenceAt=null,lastConfirmedEnabledAt=null,lastPresenceRequestAt=null,lastPresenceSucceeded=false,presenceAttempt=0,presenceGeneration=0;
  function paintListenerStatus(count){const n=Math.max(0,Number(count)||0);lastListenerObservation={count:n,at:Date.now()};if(listenerCount)listenerCount.textContent=String(n);paintDancers(n);if(onlineStatus){const online=n>0;onlineStatus.textContent=online?'Radio Online':'Radio Offline';onlineStatus.dataset.state=online?'online':'offline';onlineStatus.setAttribute('aria-label',online?'Radio online — aktywni słuchacze: '+n:'Radio offline — brak aktywnych słuchaczy');}} const sharedHeartbeatKey='mennicaRadioHeartbeat:'+listenerClientId;
  function invalidateSharedHeartbeat(){try{localStorage.setItem(sharedHeartbeatKey+':generation',Date.now()+':'+Math.random());localStorage.removeItem(sharedHeartbeatKey);}catch(_){}}
+ let activePresenceFlight=null;
  async function reportListenerPresence(periodic=false,explicit=false){
+ const generation=presenceGeneration;
+ if(periodic===true&&userEnabled&&activePresenceFlight?.generation===generation)return activePresenceFlight.promise;
+ const promise=performListenerPresence(periodic,explicit);
+ if(userEnabled){const flight={generation,promise};activePresenceFlight=flight;try{return await promise;}finally{if(activePresenceFlight===flight)activePresenceFlight=null;}}
+ return promise;
+ }
+ async function performListenerPresence(periodic=false,explicit=false){
  const generation=presenceGeneration,attempt=++presenceAttempt;try{
  lastPresenceRequestAt=Date.now();lastPresenceSucceeded=false;
  const browserEnabled=updateBrowserTabPresence(userEnabled);
