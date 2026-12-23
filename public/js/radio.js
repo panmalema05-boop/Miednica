@@ -368,7 +368,7 @@
    const transmit=()=>radioFetch('/api/radio/advance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({videoId,startedAt}),signal:AbortSignal.timeout(10000)});
    const locks=window.navigator?.locks;
    let entered=false;
-   const r=locks?.request?await locks.request('mennicaRadioAdvance:'+key,{ifAvailable:true},lock=>{entered=true;return lock?transmit():null;}).catch(error=>{if(entered)throw error;return transmit();}):await transmit();
+   const r=locks?.request?await locks.request('mennicaRadioAdvance:'+key,{ifAvailable:true},lock=>{entered=true;const current=state.state;return lock&&current?.video_id===videoId&&Number(current.started_at)===startedAt?transmit():null;}).catch(error=>{if(entered)throw error;return transmit();}):await transmit();
    if(!r){deferredByTab=true;advanceRetryAt=Date.now()+1000;return;}
    const d=await r.json();
    if((r.ok&&d.success)||(r.status===409&&d.stale)){if(advanceKey===key)advanceConfirmed=true;}
