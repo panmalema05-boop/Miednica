@@ -154,3 +154,14 @@ test('R35 diagnostics expose only static endpoint names, never arbitrary path id
  for(const path of ['/api/boss-week','/api/clan/achievements','/api/discord/calendar','/api/discord/events','/api/chat','/api/ge-prices','/api/radio/plugin/track-progress'])assert.equal(classify(path),path);
  for(const path of ['/api/clan/private-user','/api/chat/123','/api/unknown','/api/discord/events/secret'])assert.equal(classify(path),'other-api');
 });
+
+test('R38 visibility recovery skips only recent successful active-radio snapshots',()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const line=source.split('\n').find(line=>line.includes('Date.now()-lastRadioSnapshotAt<')||line.includes('Date.now()-lastRadioSnapshotAt>=5000'));
+ assert.ok(line);
+ for(const [userEnabled,refreshFailures,age,hidden,expected] of [[true,0,4999,false,0],[true,0,5000,false,1],[true,1,100,false,1],[false,0,100,false,1],[true,0,6000,true,0]]){
+  let calls=0,handler;
+  const context={window:{OSRS_A8_REQUEST_REDUCTION_ENABLED:true},document:{hidden,addEventListener:(name,fn)=>{handler=fn;}},userEnabled,refreshFailures,lastRadioSnapshotAt:10000-age,Date:{now:()=>10000},polling:{invalidate:()=>calls++}};
+  vm.runInNewContext(line,context);handler();assert.equal(calls,expected);
+ }
+});
