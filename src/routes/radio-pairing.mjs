@@ -21,7 +21,7 @@ export async function handleRadioPairing(request,env,url){
           env.DB.prepare("DELETE FROM radio_plugin_pairings WHERE token_hash=?").bind(hash),
           env.DB.prepare("DELETE FROM radio_plugin_nicks WHERE token_hash=?").bind(hash)
         ]);
-        await notifyPluginRadioSessions(env);
+        await notifyPluginRadioSessions(env,hash);
         return Response.json({success:true},{headers:{"Cache-Control":"no-store"}});
       } catch (_) {
         return Response.json({error:"Could not revoke pairing."},{status:500,headers:{"Cache-Control":"no-store"}});
