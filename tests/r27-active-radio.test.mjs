@@ -55,3 +55,19 @@ test('R31b coalesces periodic presence but preserves explicit and new generation
  for(const call of api.calls)call.resolve(true);
  await Promise.all([explicit,next,joined,disabled]);
 });
+
+test('R32 combined steady playback budget for telemetry and reconciliation',async()=>{
+ const telemetry=await simulate('owner');
+ for(const healthy of [true,false]){
+  let now=0,id=0;const timers=new Map(),calls=[];
+  const window={setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id;},clearTimeout(key){timers.delete(key);}};
+  vm.runInNewContext(pollingSource,{window});
+  const poll=window.OSRS_REALTIME_POLLING.create({refresh:async()=>{calls.push(now);return true;},fallbackMs:5000,healthyMs:60000,retryOnError:true});
+  poll.setAvailable(healthy);poll.start();
+  for(let t=0;t<60000;t+=1000){now=t;for(const [key,timer] of [...timers])if(timer.at<=now){timers.delete(key);timer.fn();}for(let i=0;i<10;i++)await Promise.resolve();}
+  poll.stop();
+  const total=telemetry.length+calls.length;
+  assert.equal(total,healthy?5:16);
+  console.log('R32 partial HTTP budget',JSON.stringify({healthy,telemetry:telemetry.length,reconciliation:calls.length,total}));
+ }
+});
