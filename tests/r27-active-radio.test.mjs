@@ -260,3 +260,12 @@ test('R46 obsolete queued presence operation skips both transports',async()=>{
   assert.equal(await send(true),null);assert.equal(calls,0);
  }
 });
+
+test('R47 shared heartbeat reuses delayed successful response across tabs',async()=>{
+ const source=readFileSync(new URL('../public/js/radio-presence.js',import.meta.url),'utf8');
+ const api=vm.runInNewContext(source+';OSRS_RADIO_PRESENCE',{AbortController,setTimeout,clearTimeout});
+ let now=0,calls=0;const map=new Map();
+ const args={storage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)},locks:{request:async(k,o,fn)=>fn({})},key:'heartbeat',clock:()=>now,readEnabled:()=>true,send:async()=>{calls++;now+=4000;return {success:true,count:1};}};
+ await api.reportSharedHeartbeat(args);now=15000;await api.reportSharedHeartbeat(args);assert.equal(calls,1);
+ now=19000;await api.reportSharedHeartbeat(args);assert.equal(calls,2);
+});
