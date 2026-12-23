@@ -17,6 +17,7 @@ for(const healthy of [false,true])test('R58 full page active playback endpoint i
   if(u.pathname==='/api/radio')body={state:track,queue:[],listenerCount:1,serverNow:Date.now()};
   else if(u.pathname==='/api/radio/plugin/track-progress')body={reporter:true,leaseMs:22000};
   else if(u.pathname==='/api/radio/listeners')body={success:true,count:1};
+  else if(u.pathname==='/api/chat')body=[];
   else if(u.pathname==='/api/admin/status')body={isAdmin:false,isDJ:false};
   else if(u.pathname==='/api/clue/balance')body={balance:0,hardBalance:0};
   else{status=503;body={error:'isolated fixture'};}
