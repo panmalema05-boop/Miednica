@@ -120,3 +120,9 @@ export async function notifyPluginParty(env){
   if(env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return;
   try{await pluginHub(env)?.publishPluginParty();}catch{}
 }
+
+// Generic invalidation carries no identity or token across sockets.
+export async function notifyPluginRadioSessions(env){
+  if(env?.PLUGIN_RADIO_WS_ENABLED!=="true"||env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return false;
+  try{const target=pluginHub(env);if(!target)return false;await target.invalidatePluginRadioSessions();return true;}catch{return false;}
+}
