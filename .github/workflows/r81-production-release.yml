@@ -1,0 +1,48 @@
+name: R81 protected production release
+on:
+  push:
+    branches: [optimization/r76-request-audit]
+    paths: ['.github/workflows/r81-production-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r76-request-audit' && github.event.head_commit.message == 'Authorize R81 protected production release'
+    environment: mennica-worker-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify tested candidate and fresh recovery point
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code 93f3f913faf06ec1bda9fdb55af5c7c1ebea03d1 HEAD -- . ':(exclude).github/workflows/r81-production-release.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51418670656" > /tmp/checkpoint.json
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.path,".github/workflows/r81-d1-recovery-point.yml");assert.equal(r.conclusion,"success");assert.equal(r.head_sha,"93f3f913faf06ec1bda9fdb55af5c7c1ebea03d1");const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51418670656/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
+          for run in 51418670511 51418670431; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion | grep -Fx success
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .head_sha | grep -Fx 93f3f913faf06ec1bda9fdb55af5c7c1ebea03d1
+          done
+          node --test tests/*.test.mjs
+          bash -n scripts/r81-activate.sh
+          bash -n scripts/r12-version-rollback.sh
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Activate verified candidate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: bash scripts/r81-activate.sh ad9ff8a1-4fea-4c1f-9f8d-b3a7f5cbd5b5
