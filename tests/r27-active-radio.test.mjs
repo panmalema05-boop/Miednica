@@ -100,3 +100,16 @@ test('R32c active presence uses websocket acknowledgement before HTTP fallback',
   assert.equal(ws,4);assert.equal(http,healthy?0:4);
  }
 });
+
+test('R32d failed background refresh is bounded and manual refresh bypasses cooldown',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('async function refresh(background=false)');
+ const end=source.indexOf('let reorderInFlight',start);
+ assert.ok(start>=0&&end>start);
+ let now=0,calls=0;
+ const context={window:{OSRS_A8_REQUEST_REDUCTION_ENABLED:true},Date:{now:()=>now},AbortSignal,userEnabled:true,refreshFailures:0,refreshFailedAt:0,refreshInFlight:false,refreshPendingA8:false,refreshPendingManual:false,listenerClientId:'test',radioFetch:async()=>{calls++;throw Error('offline');},feedback(){}};
+ const refresh=vm.runInNewContext(source.slice(start,end)+';refresh',context);
+ for(let t=0;t<60;t++){now=t*1000;await refresh(true);}
+ assert.equal(calls,6);
+ await refresh(false);assert.equal(calls,7);
+});
