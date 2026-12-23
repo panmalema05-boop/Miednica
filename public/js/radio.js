@@ -25,8 +25,8 @@
  }catch(_){}
 
  const radioDiagnosticCounts=new Map(),radioDiagnosticBuckets=new Map();
- let radioDiagnosticActiveMs=0,radioDiagnosticPlayingMs=0,radioDiagnosticWasPlaying=false,radioDiagnosticLastTick=performance.now();
- function radioDiagnosticTick(){const now=performance.now(),elapsed=Math.max(0,now-radioDiagnosticLastTick);if(userEnabled)radioDiagnosticActiveMs+=elapsed;if(radioDiagnosticWasPlaying)radioDiagnosticPlayingMs+=elapsed;radioDiagnosticLastTick=now;try{radioDiagnosticWasPlaying=!!(userEnabled&&player&&player.getPlayerState()===window.YT?.PlayerState?.PLAYING);}catch(_){radioDiagnosticWasPlaying=false;}}
+ let radioDiagnosticActiveMs=0,radioDiagnosticPlayingMs=0,radioDiagnosticWasPlaying=false,radioDiagnosticWasEnabled=false,radioDiagnosticLastTick=performance.now();
+ function radioDiagnosticTick(){const now=performance.now(),elapsed=Math.max(0,now-radioDiagnosticLastTick);if(radioDiagnosticWasEnabled)radioDiagnosticActiveMs+=elapsed;radioDiagnosticWasEnabled=userEnabled;if(radioDiagnosticWasPlaying)radioDiagnosticPlayingMs+=elapsed;radioDiagnosticLastTick=now;try{radioDiagnosticWasPlaying=!!(userEnabled&&player&&player.getPlayerState()===window.YT?.PlayerState?.PLAYING);}catch(_){radioDiagnosticWasPlaying=false;}}
  let radioDiagnosticStart=Date.now(),radioResourceWindowStart=performance.now();
  function radioFetch(input,options){
   if(radioDiagnosticEnabled&&userEnabled){
@@ -283,7 +283,7 @@
  function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=(lastPresenceSucceeded?15000:5000)))reportListenerPresence(true);}
  document.addEventListener('visibilitychange',recoverVisiblePresence);
  window.addEventListener('focus',recoverVisiblePresence);
- function setRadioEnabled(enabled){if(radioDiagnosticEnabled)radioDiagnosticTick();const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;lastPresenceSucceeded=false;}userEnabled=!!enabled;paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
+ function setRadioEnabled(enabled){if(radioDiagnosticEnabled)radioDiagnosticTick();const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;lastPresenceSucceeded=false;}userEnabled=!!enabled;if(radioDiagnosticEnabled)radioDiagnosticTick();paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
  paintRadioPower();
  // Obie skrzynie korzystają z tego samego losowania Workera i wspólnego salda skipów.
  const chestBalance=$('radioChestSkipBalance'),chestHardBalance=$('radioChestHardSkipBalance');
