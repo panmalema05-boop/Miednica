@@ -21,3 +21,17 @@ test('calendar freshness skips recent snapshots and recovers clock changes',()=>
  assert.equal(vm.runInNewContext(line+';due()',{lastSuccessfulAt:stamp,Date:{now:()=>1000000}}),expected);
  }
 });
+
+test('boss reconnect reconciles only after outage and preserves hidden invalidations',()=>{
+ const source=readFileSync(new URL('../public/js/boss-week.js',import.meta.url),'utf8');
+ const line=source.split('\n').find(l=>l.includes('onAvailability(value){const changed=realtimeAvailable'));
+ assert.ok(line);
+ let callbacks,calls=0;
+ const context={realtimeEnabled:true,realtimeAvailable:false,realtimePending:false,document:{hidden:false},refresh(){calls++;},window:{OSRS_REALTIME_SHARED:{createClient(c){callbacks=c;return {start(){}};}}}};
+ vm.runInNewContext(line,context);
+ callbacks.onAvailability(true);assert.equal(calls,0);
+ callbacks.onAvailability(false);assert.equal(context.realtimePending,true);
+ callbacks.onAvailability(true);assert.equal(calls,1);assert.equal(context.realtimePending,false);
+ context.document.hidden=true;callbacks.onAvailability(false);callbacks.onAvailability(true);assert.equal(calls,1);assert.equal(context.realtimePending,true);
+ callbacks.onInvalidate('boss-week');assert.equal(context.realtimePending,true);
+});
