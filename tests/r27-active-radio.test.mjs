@@ -203,3 +203,17 @@ test('R41c track changed before lock callback prevents stale POST and GET',async
  const advance=vm.runInNewContext(source.slice(start,end)+';autoAdvance',{state,window:{YT,navigator:{locks}},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;return {ok:true,json:async()=>({success:true})};}});
  await advance();assert.equal(posts,0);assert.equal(reads,0);
 });
+
+test('R42 contention retries are spread but initial advance remains immediate',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('let advanceInFlight=false'),end=source.indexOf('window.onYouTubeIframeAPIReady',start);
+ for(const random of [0,0.999]){
+  let now=10000,posts=0,reads=0,attempts=0;
+  const state={state:{video_id:'old',started_at:1}},YT={PlayerState:{ENDED:0,PLAYING:1}};
+  const locks={async request(key,options,fn){attempts++;return fn(attempts===1?null:{});}};
+  const advance=vm.runInNewContext(source.slice(start,end)+';autoAdvance',{state,window:{YT,navigator:{locks}},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,Date:{now:()=>now},Math:{random:()=>random,floor:Math.floor,min:Math.min},console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;state.state={video_id:'new',started_at:2};return {ok:true,json:async()=>({success:true})};}});
+  await advance();assert.equal(attempts,1);assert.equal(posts,0);assert.equal(reads,0);
+  now+=999+Math.floor(random*250);await advance();assert.equal(attempts,1);
+  now++;await advance();assert.equal(attempts,2);assert.equal(posts,1);assert.equal(reads,0);
+ }
+});
