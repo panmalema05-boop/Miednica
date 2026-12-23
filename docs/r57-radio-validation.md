@@ -41,3 +41,5 @@ Keep baseline and candidate SHAs. Restore prior frontend profile and backend rel
 - R59c CI 51331470884 passed: independent telemetry clients 1/5/10/25/50/100, minute 2 disconnected, minute 3 restored. Requests in minute 2: 4/16/31/76/151/301; minutes 3–5: 4 each at every size. All groups 20 successful SQL writes over five minutes. This is telemetry only, not whole-site or RuneLite load.
 
 - R59e CI 51332580958: at 100 clients, 416 HTTP, 416 SQL run attempts, 396 SQL reads, 20 changed rows. Preserve atomic current-track validation and stale 409; do not introduce a worker-local authoritative lease cache. SQL statement counts are not Cloudflare billed row counts.
+
+- R60f CI 51336641382 passed. Optional read-first total SQL statements baseline/candidate: 1=20/40, 5=52/64, 10=92/94, 25=212/184, 50=412/334, 100=812/634. HTTP unchanged; 20 successful writes at every size. Keep RADIO_TELEMETRY_STANDBY_READ_FIRST unset/off in release because small-population overhead conflicts with the active-playback goal. No production config changes.
