@@ -1,9 +1,13 @@
 import {test,expect} from '@playwright/test';
-test('R58 full page active playback endpoint inventory with HTTP fallback',async({page})=>{
+for(const healthy of [false,true])test('R58 full page active playback endpoint inventory '+(healthy?'healthy WS':'HTTP fallback'),async({page})=>{
  test.setTimeout(120000);
  const origin='http://127.0.0.1:4173',counts={},track={video_id:'abcdefghijk',started_at:Date.now(),title:'Fixture',duration:600};
  let measuring=false;
- await page.routeWebSocket('**/*',ws=>ws.close({code:1013}));
+ await page.routeWebSocket('**/*',ws=>{
+  if(!healthy||new URL(ws.url()).pathname!=='/api/realtime'){ws.close({code:1013});return;}
+  setTimeout(()=>{ws.send(JSON.stringify({version:1,type:'presence-ready',alarmSupported:true}));ws.send(JSON.stringify({version:1,type:'auth-status-ready'}));},100);
+  ws.onMessage(raw=>{try{const m=JSON.parse(raw);if(m.type==='presence-refresh')ws.send(JSON.stringify({version:1,type:'presence-ack',requestId:m.requestId,success:true,count:1}));}catch{}});
+ });
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(u.origin!==origin)return route.abort();
@@ -34,8 +38,8 @@ test('R58 full page active playback endpoint inventory with HTTP fallback',async
  await expect.poll(()=>page.evaluate(()=>window.r58Playing===true)).toBe(true);
  await page.waitForTimeout(5000);
  measuring=true;await page.waitForTimeout(60000);measuring=false;
- console.log('R58_FULL_PAGE_FALLBACK '+JSON.stringify(counts));
+ console.log((healthy?'R58_FULL_PAGE_HEALTHY ':'R58_FULL_PAGE_FALLBACK ')+JSON.stringify(counts));
  expect(counts['POST /api/radio/plugin/track-progress']).toBeGreaterThanOrEqual(3);
  expect(counts['POST /api/radio/plugin/track-progress']).toBeLessThanOrEqual(5);
- expect(counts['GET /api/radio']).toBeGreaterThan(0);
+ if(healthy){expect(counts['GET /api/radio']||0).toBeLessThanOrEqual(2);expect(counts['GET /api/chat']||0).toBeLessThanOrEqual(1);}else expect(counts['GET /api/radio']).toBeGreaterThan(0);
 });
