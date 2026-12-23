@@ -113,3 +113,20 @@ test('R32d failed background refresh is bounded and manual refresh bypasses cool
  assert.equal(calls,5); // t=0,3,9,21,45; next at 69 seconds
  await refresh(false);assert.equal(calls,6);
 });
+
+test('R33 advance skips reconciliation only when confirmed and track already changed',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('let advanceInFlight=false');
+ const end=source.indexOf('window.onYouTubeIframeAPIReady',start);
+ assert.ok(start>=0&&end>start);
+ for(const scenario of ['changed','unchanged','failed','stale']){
+  let posts=0,reads=0;
+  const state={state:{video_id:'old',started_at:1}};
+  const YT={PlayerState:{ENDED:0,PLAYING:1}};
+  const context={state,window:{YT},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;if(scenario==='changed'||scenario==='stale')state.state={video_id:'new',started_at:2};if(scenario==='failed')throw Error('offline');return {ok:scenario!=='stale',status:scenario==='stale'?409:200,json:async()=>scenario==='stale'?{stale:true}:{success:true}};}};
+  const advance=vm.runInNewContext(source.slice(start,end)+';autoAdvance',context);
+  await advance();
+  assert.equal(posts,1);
+  assert.equal(reads,scenario==='changed'||scenario==='stale'?0:1);
+ }
+});
