@@ -494,3 +494,26 @@ test('R80 slow acknowledgement retains conservative cadence',async()=>{
  }
  assert.deepEqual(calls,[0,15,33]);
 });
+
+test('R80 independent browser model at six scales with lease push and owner departure',async()=>{
+ for(const size of [1,5,10,25,50,100])for(const extended of [false,true]){
+  let now=100000,owner=-1,expires=0,writes=0,attempts=0;
+  const track={video_id:'abcdefghijk',started_at:100000};
+  const clients=Array.from({length:size},()=>vm.runInNewContext(source+';OSRS_RADIO_TELEMETRY',{window:{OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_WS_ENABLED:true,OSRS_R80_TELEMETRY_ENABLED:extended},Date:{now:()=>now},setTimeout:()=>1,clearTimeout(){},AbortController}));
+  const player={getVideoData:()=>({video_id:track.video_id}),getDuration:()=>600,getCurrentTime:()=>(now-100000)/1000,getPlayerState:()=>1};
+  for(let t=0;t<300;t++){
+   now=100000+t*1000;
+   for(let i=0;i<size;i++){
+    if(size>1&&i===0&&t>=150)continue;
+    clients[i].report({player,track,playingState:()=>1,reporterId:'client-'+i,enabled:true,send:async()=>{
+     attempts++;const granted=owner===i||now>=expires;
+     if(granted){owner=i;expires=now+22000;writes++;for(const client of clients)client.observeLease({videoId:track.video_id,startedAt:track.started_at,expiresAt:expires},track,now);}
+     return {ok:true,clone:()=>({json:async()=>granted?{reporter:true,leaseMs:22000}:{reporter:false,retryAfterMs:expires-now}})};
+    }});
+   }
+   for(let i=0;i<30;i++)await Promise.resolve();
+  }
+  assert.ok(writes<=20&&writes>=16);assert.equal(attempts,writes);if(size>1)assert.notEqual(owner,0);
+  console.log('R80_INDEPENDENT_MODEL',JSON.stringify({size,extended,writes,attempts,owner}));
+ }
+});
