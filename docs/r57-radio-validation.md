@@ -39,3 +39,5 @@ Keep baseline and candidate SHAs. Restore prior frontend profile and backend rel
 - R58 final CI 51328353045: 10/10 Chromium tests pass. Healthy WS: 6 HTTP/min (telemetry 4, radio 1, admin 1); fallback: 25/min (radio 12, chat 6, presence 2, telemetry 4, admin 1). Five-second peaks 2 and 3 respectively. Desktop/mobile identical. Mock player/API/WS; excludes plugin, production and actual YouTube. Do not extrapolate whole-page results to many independent users without further testing.
 
 - R59c CI 51331470884 passed: independent telemetry clients 1/5/10/25/50/100, minute 2 disconnected, minute 3 restored. Requests in minute 2: 4/16/31/76/151/301; minutes 3–5: 4 each at every size. All groups 20 successful SQL writes over five minutes. This is telemetry only, not whole-site or RuneLite load.
+
+- R59e CI 51332580958: at 100 clients, 416 HTTP, 416 SQL run attempts, 396 SQL reads, 20 changed rows. Preserve atomic current-track validation and stale 409; do not introduce a worker-local authoritative lease cache. SQL statement counts are not Cloudflare billed row counts.
