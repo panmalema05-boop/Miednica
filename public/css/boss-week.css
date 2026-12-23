@@ -230,3 +230,8 @@ html[data-mennica-layout-profile="1440p"] #mennicaBoss img{height:68px;width:95p
 .bw-admin #bw-roster .scroll{max-height:380px;overflow:auto;margin-top:8px;border:1px solid var(--seam);scrollbar-color:#6e604f #17120d}
 .bw-admin #bw-roster-status{color:var(--muted);font-size:13px}
 .bw-admin .bw-roster-icon{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;margin-right:.3em}
+
+.bw-diagnostic-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.bw-diagnostic-tabs [aria-pressed=true]{border-color:var(--gold);background:#60492f}
+#bw-diagnostics .scroll{max-height:440px;overflow:auto;margin-top:12px;border:1px solid var(--seam)}
+.bw-diag-summary{padding:12px;background:var(--plate);color:var(--gold);margin-block:12px}
