@@ -369,7 +369,7 @@
    const locks=window.navigator?.locks;
    let entered=false;
    const r=locks?.request?await locks.request('mennicaRadioAdvance:'+key,{ifAvailable:true},lock=>{entered=true;const current=state.state;return lock&&current?.video_id===videoId&&Number(current.started_at)===startedAt?transmit():null;}).catch(error=>{if(entered)throw error;return transmit();}):await transmit();
-   if(!r){deferredByTab=true;advanceRetryAt=Date.now()+1000;return;}
+   if(!r){deferredByTab=true;advanceRetryAt=Date.now()+1000+Math.floor(Math.random()*250);return;}
    const d=await r.json();
    if((r.ok&&d.success)||(r.status===409&&d.stale)){if(advanceKey===key)advanceConfirmed=true;}
    else throw Error(d.error||'Nie udało się przełączyć utworu.');
