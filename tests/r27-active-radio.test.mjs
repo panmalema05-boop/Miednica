@@ -439,3 +439,14 @@ test('R56 shared cache recovers after owner stops and storage becomes unavailabl
  now+=1000;await share(sample(),send);assert.equal(calls,2);
  broken=true;now+=1000;await share(sample(),send);assert.equal(calls,3);
 });
+
+test('R56 delayed owner confirmation cannot extend shared cache beyond original lease age',async()=>{
+ let now=100000,calls=0;const map=new Map();
+ const window={navigator:{locks:{request:async(k,o,fn)=>fn({})}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
+ const share=vm.runInNewContext(source+';reportSharedRadioTelemetry',{window,Date:{now:()=>now}});
+ const send=async()=>{calls++;if(calls===1)now+=8000;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};};
+ const sample=(ownsTrack=false)=>({id:'abcdefghijk',startedAt:1,playing:true,duration:180,currentTime:(now-100000)/1000,at:now,leased:true,ownsTrack});
+ await share(sample(true),send);
+ now=121000;assert.equal(await share(sample(),send),null);
+ now=122000;await share(sample(),send);assert.equal(calls,2);
+});
