@@ -1,12 +1,12 @@
 // Opt-in scheduler; existing panels retain their timers until explicitly migrated.
 (function(global){
   "use strict";
-  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,reuseInFlightOnDisconnect=false}){
+  function create({refresh, fallbackMs, healthyMs, healthySpreadMs=0,retryOnError=false,reuseInFlightOnDisconnect=false,failureBackoffMaxMs=0}){
     if(typeof refresh!=="function" || !Number.isFinite(fallbackMs) ||
       !Number.isFinite(healthyMs) || fallbackMs<1000 || healthyMs<fallbackMs ||
       !Number.isSafeInteger(healthySpreadMs) || healthySpreadMs<0 || healthySpreadMs>healthyMs-fallbackMs)
       throw new TypeError("Invalid polling configuration");
-    let active=false, available=false, timer=null, running=false, pending=false, spreadNext=false,failed=false;
+    let active=false, available=false, timer=null, running=false, pending=false, spreadNext=false,failed=false,failures=0;
     function clear(){if(timer!==null){global.clearTimeout(timer);timer=null;}}
     function schedule(){
       clear();
@@ -17,13 +17,14 @@
       const healthy=available&&!(retryOnError&&failed);
       const spread=healthy&&spreadNext&&healthySpreadMs?Math.floor(Math.random()*(healthySpreadMs+1)):0;
       spreadNext=false;
-      timer=global.setTimeout(()=>{timer=null;void run();},healthy?healthyMs-spread:fallbackMs);
+      timer=global.setTimeout(()=>{timer=null;void run();},healthy?healthyMs-spread:(failed&&failureBackoffMaxMs>=fallbackMs?Math.min(failureBackoffMaxMs,fallbackMs*2**Math.min(6,Math.max(0,failures-1))):fallbackMs));
     }
     async function run(){
       if(!active)return;
       if(running){pending=true;return;}
       clear();running=true;
       try{failed=(await refresh())===false;}catch{failed=true;}finally{
+        failures=failed?Math.min(7,failures+1):0;
         running=false;
         if(active&&pending){pending=false;void run();}
         else schedule();
@@ -31,7 +32,7 @@
     }
     return {
       start(){if(active)return;active=true;spreadNext=available;void run();},
-      stop(){active=false;pending=false;spreadNext=false;failed=false;clear();},
+      stop(){active=false;pending=false;spreadNext=false;failed=false;failures=0;clear();},
       invalidate(){if(active){spreadNext=available;void run();}},
       setAvailable(value){
         value=value===true;
