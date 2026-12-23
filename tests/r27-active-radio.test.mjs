@@ -71,3 +71,18 @@ test('R32 combined steady playback budget for telemetry and reconciliation',asyn
   console.log('R32 partial HTTP budget',JSON.stringify({healthy,telemetry:telemetry.length,reconciliation:calls.length,total}));
  }
 });
+
+test('R32b authorization event scheduler steady minute budget',async()=>{
+ const source=readFileSync(new URL('../public/js/admin-status.js',import.meta.url),'utf8');
+ for(const healthy of [true,false]){
+  let now=0,id=0;const timers=new Map(),calls=[];
+  const doc={hidden:false,addEventListener(){},removeEventListener(){}};
+  const window={document:doc,BroadcastChannel:class{close(){}},setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id;},clearTimeout(key){timers.delete(key);}};
+  vm.runInNewContext(source,{window,Date:{now:()=>now}});
+  const poll=window.OSRS_ADMIN_STATUS.createEventPoller({refresh:async()=>{calls.push(now);return {ok:true,privileged:false,expiresIn:0};}});
+  poll.setAvailable(healthy);poll.start();
+  for(let t=0;t<120000;t+=1000){now=t;for(const [key,timer] of [...timers])if(timer.at<=now){timers.delete(key);timer.fn();}for(let i=0;i<10;i++)await Promise.resolve();}
+  poll.stop();
+  assert.equal(calls.filter(t=>t>=60000).length,healthy?0:1);
+ }
+});
