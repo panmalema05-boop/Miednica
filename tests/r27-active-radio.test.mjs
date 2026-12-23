@@ -465,3 +465,18 @@ test('R61 scheduler bounds consecutive failures and resets on explicit recovery'
  assert.equal([...timers.values()][0].at,65000);
  poll.stop();
 });
+
+test('R80 opt-in stable owner cadence preserves legacy and immediate pause',async()=>{
+ for(const enabled of [false,true]){
+  let now=100000,position=0,playing=1;const calls=[];
+  const window={OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_FIVE_SECONDS_ENABLED:true,OSRS_R80_TELEMETRY_ENABLED:enabled};
+  const api=vm.runInNewContext(source+';OSRS_RADIO_TELEMETRY',{window,Date:{now:()=>now},setTimeout:()=>1,clearTimeout(){},AbortController});
+  const track={video_id:'abcdefghijk',started_at:100000};
+  const player={getVideoData:()=>({video_id:track.video_id}),getDuration:()=>600,getCurrentTime:()=>position,getPlayerState:()=>playing};
+  for(let t=0;t<=60;t++){now=100000+t*1000;position=t;if(t===60)playing=2;
+   api.report({player,track,playingState:()=>1,reporterId:'test',enabled:true,send:async()=>{calls.push(t);return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};}});
+   for(let i=0;i<30;i++)await Promise.resolve();
+  }
+  assert.deepEqual(calls,enabled?[0,18,36,54,60]:[0,15,30,45,60]);
+ }
+});
