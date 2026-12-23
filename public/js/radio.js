@@ -20,7 +20,7 @@
   const observer=new PerformanceObserver(list=>{if(!userEnabled)return;for(const entry of list.getEntries())try{
    const url=new URL(entry.name);if(url.origin!==location.origin||!url.pathname.startsWith('/api/'))continue;
    const key=/^\/api\/(?:radio(?:\/(?:listeners|advance|admin|skip|queue-skip|reorder|plugin\/(?:track-progress|pair\/confirm)))?|admin\/(?:status|dj-password)|clue\/(?:balance|draw|use))$/.test(url.pathname)?url.pathname:'other-api';
-   radioResourceCounts.set(key,(radioResourceCounts.get(key)||0)+1);const bucket=Math.floor(Math.max(0,performance.now()-radioResourceWindowStart)/5000);radioResourceBuckets.set(bucket,(radioResourceBuckets.get(bucket)||0)+1);
+   radioResourceCounts.set(key,(radioResourceCounts.get(key)||0)+1);const bucket=Math.floor(Math.max(0,(Number.isFinite(entry.responseEnd)&&entry.responseEnd>0?entry.responseEnd:performance.now())-radioResourceWindowStart)/5000);radioResourceBuckets.set(bucket,(radioResourceBuckets.get(bucket)||0)+1);
   }catch(_){}});observer.observe({entryTypes:['resource']});
  }catch(_){}
 
