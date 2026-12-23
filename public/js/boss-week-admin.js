@@ -148,9 +148,19 @@
  const panel=document.createElement('section');panel.id='bw-diagnostics';panel.hidden=true;
  panel.innerHTML='<h2>Diagnostyka HTTPS</h2><p>Pomiar ruchu API całej Mennicy. Źródła rozpoznawane orientacyjnie.</p><div class="bw-flex"><label>Czas pomiaru <select id="diag-minutes"><option>5</option><option selected>15</option><option>30</option><option>60</option></select> min</label><button id="diag-start">Rozpocznij</button><button id="diag-stop">Zatrzymaj</button><button id="diag-refresh">Odśwież</button><button id="diag-export">Eksport JSON</button></div><p id="diag-status" role="status"></p><div class="bw-diag-summary" id="diag-summary"></div><div class="scroll"><table><thead><tr><th>Źródło / metoda / endpoint / status</th><th>Liczba</th></tr></thead><tbody id="diag-rows"></tbody></table></div>';
  layout.before(tabs,panel);
- let diagnosticData=null,diagnosticBusy=false;
+ let diagnosticData=null,diagnosticBusy=false,diagnosticSocket=null,diagnosticRetry=null,diagnosticFailures=0;
+ function disconnectDiagnostic(){clearTimeout(diagnosticRetry);diagnosticRetry=null;const old=diagnosticSocket;diagnosticSocket=null;if(old)old.close();}
+ function connectDiagnostic(){
+   if(panel.hidden||document.hidden||diagnosticSocket)return;
+   const url=new URL("/api/boss-week/diagnostics",location.href);url.protocol=location.protocol==="https:"?"wss:":"ws:";
+   const socket=new WebSocket(url);diagnosticSocket=socket;
+   socket.onmessage=e=>{if(socket!==diagnosticSocket)return;try{const m=JSON.parse(e.data);if(m.type==="diagnostic"){diagnosticFailures=0;renderDiagnostic(m.data);}}catch{}};
+   socket.onclose=e=>{if(socket!==diagnosticSocket)return;diagnosticSocket=null;if(panel.hidden||document.hidden)return;if(e.code===1008&&e.reason!=="Authorization expired")return;diagnosticFailures=Math.min(5,diagnosticFailures+1);diagnosticRetry=setTimeout(connectDiagnostic,Math.min(60000,2000*2**(diagnosticFailures-1)));};
+ }
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)disconnectDiagnostic();else if(!panel.hidden)connectDiagnostic();});
+ window.addEventListener("pagehide",disconnectDiagnostic);
  const [bossTab,diagTab]=tabs.querySelectorAll('button');
- function showDiagnostic(show){layout.hidden=show;panel.hidden=!show;bossTab.setAttribute('aria-pressed',String(!show));diagTab.setAttribute('aria-pressed',String(show));if(show)readDiagnostic();}
+ function showDiagnostic(show){layout.hidden=show;panel.hidden=!show;bossTab.setAttribute('aria-pressed',String(!show));diagTab.setAttribute('aria-pressed',String(show));if(show){diagnosticFailures=0;connectDiagnostic();}else disconnectDiagnostic();}
  bossTab.onclick=()=>showDiagnostic(false);diagTab.onclick=()=>showDiagnostic(true);
  function renderDiagnostic(d){
    diagnosticData=d;
