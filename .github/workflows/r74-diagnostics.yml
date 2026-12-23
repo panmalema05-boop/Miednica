@@ -1,0 +1,20 @@
+name: R74 diagnostics validation
+on:
+  push:
+    branches: [optimization/r69-diagnostics]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/optimization/r69-diagnostics'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check worker.js && node --check src/realtime/durable-object.mjs && node --check public/js/boss-week-admin.js
+      - run: node --test tests/diagnostics-*.test.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node scripts/build-realtime-release.mjs radio-r27
