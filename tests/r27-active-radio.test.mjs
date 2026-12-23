@@ -249,3 +249,14 @@ test('R45 stale websocket presence fallback never sends obsolete HTTP',async()=>
   await send(true);assert.equal(http,changed==='none'?1:0);
  }
 });
+
+test('R46 obsolete queued presence operation skips both transports',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('const send=async enabled=>{',source.indexOf('async function performListenerPresence')),end=source.indexOf('let d;',start);
+ for(const periodic of [true,false]){
+  let calls=0;
+  const context={generation:0,presenceGeneration:1,attempt:1,presenceAttempt:2,periodic,window:{OSRS_PRESENCE_WS_ENABLED:true},radioRealtime:{refreshPresence:async()=>{calls++;}},radioFetch:async()=>{calls++;}};
+  const send=vm.runInNewContext(source.slice(start,end)+';send',context);
+  assert.equal(await send(true),null);assert.equal(calls,0);
+ }
+});
