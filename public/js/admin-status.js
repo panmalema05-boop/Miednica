@@ -39,7 +39,7 @@
  // hints cross the local channel; a hint never sets a role.
  function createEventPoller({refresh,doc=global.document,fallbackMs=60000}){
   let active=false,available=false,running=false,pending=false,timer=null,channel=null;
-  let expiry=null,readOk=false;
+  let expiry=null,readOk=false,lastReadAt=null,dirty=true;
   function clear(){if(timer!==null){global.clearTimeout(timer);timer=null;}}
   function schedule(){
    clear();if(!active||doc.hidden||running)return;
@@ -50,16 +50,22 @@
   async function run(){
    clear();if(!active||doc.hidden)return;
    if(running){pending=true;return;}
-   running=true;
+   running=true;dirty=false;
    try{
     const result=await refresh(true);
     readOk=result?.ok===true&&Number.isSafeInteger(result.expiresIn)&&result.expiresIn>=0&&result.expiresIn<=43200000&&(result.privileged||result.expiresIn===0);
     expiry=readOk&&result.privileged?Date.now()+result.expiresIn:null;
-   }catch{readOk=false;expiry=null;}
+    lastReadAt=readOk?Date.now():null;
+   }catch{readOk=false;expiry=null;lastReadAt=null;}
    finally{running=false;const again=pending;pending=false;if(active&&!doc.hidden&&again)void run();else schedule();}
   }
-  function invalidate(){if(active&&!doc.hidden)void run();}
-  function visibility(){clear();if(active&&!doc.hidden)void run();}
+  function invalidate(){dirty=true;if(active&&!doc.hidden)void run();}
+  function visibility(){
+   clear();if(!active||doc.hidden)return;
+   if(!dirty&&readOk&&lastReadAt!==null&&Date.now()-lastReadAt>=0&&Date.now()-lastReadAt<Math.min(15000,fallbackMs)&&(expiry===null||expiry>Date.now())){schedule();return;}
+   if(running&&!dirty)return;
+   void run();
+  }
   function start(){
    if(active)return;active=true;doc.addEventListener("visibilitychange",visibility);
    global.addEventListener?.("pageshow",visibility);
@@ -68,7 +74,7 @@
    }catch{channel=null;}
    invalidate();
   }
-  function stop(){active=false;pending=false;clear();channel?.close();channel=null;doc.removeEventListener("visibilitychange",visibility);global.removeEventListener?.("pageshow",visibility);}
+  function stop(){active=false;pending=false;dirty=true;clear();channel?.close();channel=null;doc.removeEventListener("visibilitychange",visibility);global.removeEventListener?.("pageshow",visibility);}
   function setAvailable(value){value=value===true;if(value===available)return;available=value;if(value)invalidate();else schedule();}
   function sessionChanged(){try{channel?.postMessage("invalidate");}catch{}invalidate();}
   return Object.freeze({start,stop,setAvailable,invalidate,sessionChanged});
