@@ -3,7 +3,7 @@ const paths=new Set(['/api/radio','/api/radio/plugin/track-progress','/api/radio
 export function classifyDiagnostic(request){
  const path=new URL(request.url).pathname;
  if(!path.startsWith('/api/')||path.startsWith('/api/boss-week/diagnostics'))return null;
- const endpoint=paths.has(path)?path:path.startsWith('/api/radio/plugin/')?'/api/radio/plugin/*':path.startsWith('/api/radio/')?'/api/radio/*':'/api/other';
+ const endpoint=paths.has(path)?path:path.startsWith('/api/radio/plugin/')?'/api/radio/plugin/*':path.startsWith('/api/radio/')?'/api/radio/*':['/api/clan/','/api/boss-week/','/api/party/','/api/party-finder/','/api/coffer/','/api/chat/','/api/realtime/'].find(prefix=>path.startsWith(prefix))?.concat('*')??'/api/other';
  const agent=request.headers.get('User-Agent')||'';
  const source=/runelite|okhttp/i.test(agent)?'plugin-indicated':request.headers.get('Sec-Fetch-Site')?'browser-indicated':'unknown';
  const method=['GET','POST','PUT','DELETE','PATCH','OPTIONS','HEAD'].includes(request.method)?request.method:'OTHER';
