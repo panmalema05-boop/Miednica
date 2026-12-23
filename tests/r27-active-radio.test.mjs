@@ -130,3 +130,16 @@ test('R33 advance skips reconciliation only when confirmed and track already cha
   assert.equal(reads,scenario==='changed'||scenario==='stale'?0:1);
  }
 });
+
+test('R34 startup preserves legacy refresh and authorization without duplicate realtime snapshot',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('const initialRealtimePolling=');
+ const end=source.indexOf('// Opt-in only:',start);
+ assert.ok(start>=0&&end>start);
+ for(const realtime of [true,false])for(const eventAuth of [true,false]){
+  let balances=0,auth=0,reads=0;
+  const context={window:{OSRS_REALTIME_RADIO_ENABLED:realtime,OSRS_REALTIME:{},OSRS_REALTIME_POLLING:{}},eventAuth,refreshClueBalance:async()=>{balances++;},refreshAdmin:async()=>{auth++;},refresh:async()=>{reads++;}};
+  await vm.runInNewContext(source.slice(start,end),context);
+  assert.equal(balances,1);assert.equal(auth,eventAuth?0:1);assert.equal(reads,realtime?0:1);
+ }
+});
