@@ -72,14 +72,15 @@ export class RealtimeHub {
     if(topic==="radio")this.publicRead=null;
     return this.broadcast(createInvalidation(topic),topic);
   }
-  invalidatePluginRadioSessions(){
+  invalidatePluginRadioSessions(owner=null){
     if(this.env?.PLUGIN_RADIO_WS_ENABLED!=="true")return 0;
     let count=0;
     for(const socket of this.ctx.getWebSockets("plugin-events-v1")){
       try{
         const a=socket.deserializeAttachment();
         if(!a?.radioSession)continue;
-        socket.serializeAttachment({...a,radioOwner:null,radioRevision:(a.radioRevision||0)+1});
+        if(owner&&a.radioOwner!==owner&&a.radioPendingOwner!==owner)continue;
+        socket.serializeAttachment({...a,radioOwner:null,radioPendingOwner:null,radioRevision:(a.radioRevision||0)+1});
         socket.send(JSON.stringify({version:1,type:"private-session-invalidated"}));count++;
       }catch{}
     }
@@ -227,11 +228,15 @@ export class RealtimeHub {
     try{
       let data;
       if(session){
+        const hash=await sha256(m.token);
+        const before=socket.deserializeAttachment();
+        if((before.radioRevision||0)!==(a.radioRevision||0))throw Error("Session invalidated");
+        socket.serializeAttachment({...before,radioPendingOwner:hash});
         data=await readPluginRadioSession(this.env,m.token);
-        const owner=data.paired?await sha256(m.token):null;
+        const owner=data.paired?hash:null;
         const latest=socket.deserializeAttachment();
         if((latest.radioRevision||0)!==(a.radioRevision||0))throw Error("Session invalidated");
-        socket.serializeAttachment({...latest,radioOwner:owner});
+        socket.serializeAttachment({...latest,radioOwner:owner,radioPendingOwner:null});
       }else if(track)data={track:await readPluginRadioTrack(this.env,this.ctx)};
       else{
         if(!a.radioOwner)throw Error("Session required");
