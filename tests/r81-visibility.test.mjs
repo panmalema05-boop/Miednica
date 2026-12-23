@@ -8,7 +8,7 @@ test('boss visibility retains freshness and pending invalidations',()=>{
  assert.ok(line);
  for(const [hidden,age,pending,loading,expected] of [[true,100,false,false,0],[false,100,false,false,0],[false,300000,false,false,1],[false,100,true,false,1],[false,-100,false,false,1],[false,100,false,true,0]]){
  let handler,calls=0,delay=null;
- const context={document:{hidden,addEventListener:(n,fn)=>handler=fn},timer:null,clearTimeout(){},setTimeout(fn,ms){delay=ms;return 1;},refresh(){calls++;},Date:{now:()=>1000000},lastSuccess:1000000-age,realtimePending:pending,loading};
+ const context={document:{hidden,addEventListener:(n,fn)=>handler=fn},timer:null,clearTimeout(){},setTimeout(fn,ms){delay=ms;return 1;},refresh(){calls++;},Date:{now:()=>1000000},lastSuccess:1000000-age,realtimePending:pending,realtimeAvailable:false,realtimeRecoveryPending:false,loading};
  vm.runInNewContext(line,context);calls=0;handler();assert.equal(calls,expected);
  if(!hidden&&!pending&&!loading&&age===100)assert.equal(delay,299900);
  }
@@ -27,11 +27,11 @@ test('boss reconnect reconciles only after outage and preserves hidden invalidat
  const line=source.split('\n').find(l=>l.includes('onAvailability(value){const changed=realtimeAvailable'));
  assert.ok(line);
  let callbacks,calls=0;
- const context={realtimeEnabled:true,realtimeAvailable:false,realtimePending:false,document:{hidden:false},refresh(){calls++;},window:{OSRS_REALTIME_SHARED:{createClient(c){callbacks=c;return {start(){}};}}}};
+ const context={realtimeEnabled:true,realtimeAvailable:false,realtimePending:false,realtimeRecoveryPending:false,document:{hidden:false},refresh(){calls++;},window:{OSRS_REALTIME_SHARED:{createClient(c){callbacks=c;return {start(){}};}}}};
  vm.runInNewContext(line,context);
  callbacks.onAvailability(true);assert.equal(calls,0);
- callbacks.onAvailability(false);assert.equal(context.realtimePending,true);
- callbacks.onAvailability(true);assert.equal(calls,1);assert.equal(context.realtimePending,false);
- context.document.hidden=true;callbacks.onAvailability(false);callbacks.onAvailability(true);assert.equal(calls,1);assert.equal(context.realtimePending,true);
+ callbacks.onAvailability(false);assert.equal(context.realtimeRecoveryPending,true);context.realtimePending=false;
+ callbacks.onAvailability(true);assert.equal(calls,1);assert.equal(context.realtimeRecoveryPending,false);
+ context.document.hidden=true;callbacks.onAvailability(false);callbacks.onAvailability(true);assert.equal(calls,1);assert.equal(context.realtimeRecoveryPending,true);
  callbacks.onInvalidate('boss-week');assert.equal(context.realtimePending,true);
 });
