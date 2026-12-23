@@ -220,3 +220,18 @@ test('R60 stale track cannot overwrite active reporter during outage',async()=>{
   assert.equal(f.metrics().writes,1);
  }finally{Date.now=realNow;f.db.close();}
 });
+
+test('R60c optional read-first standby preserves lease and stale rejection',async()=>{
+ const realNow=Date.now;let now=1000000;Date.now=()=>now;
+ const f=fixture(true,false);f.env.RADIO_TELEMETRY_STANDBY_READ_FIRST='true';
+ try{
+  const owner=browser(f,0,true,()=>now),standby=browser(f,1,true,()=>now);
+  owner.report();for(let i=0;i<4;i++)await settle();
+  standby.report();for(let i=0;i<4;i++)await settle();
+  assert.deepEqual(f.sqlMetrics(),{sqlReads:2,sqlRuns:1});
+  assert.equal(f.metrics().writes,1);
+  now+=23000;standby.report();for(let i=0;i<4;i++)await settle();
+  assert.equal(f.metrics().writes,2);
+  assert.equal(f.db.prepare('SELECT reporter_id FROM radio_plugin_track_progress').get().reporter_id,'test-reporter-0001');
+ }finally{Date.now=realNow;f.db.close();}
+});
