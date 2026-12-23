@@ -1,6 +1,6 @@
 import { readPluginSkipByHash } from "../routes/radio-skip.mjs";
 import { parsePluginRadioMessage } from "./plugin-radio-protocol.mjs";
-import { readPluginRadioSession, readPluginRadioTrack } from "./plugin-radio-read.mjs";
+import { createSharedPluginTrackRead, readPluginRadioSession, readPluginRadioTrack } from "./plugin-radio-read.mjs";
 import { sha256 } from "../auth.mjs";
 import { renewPartyLease } from "../storage/party-lease.mjs";
 import { createInvalidation, createTelemetryLease, parsePresenceRefresh } from "./protocol.mjs";
@@ -19,6 +19,7 @@ export class RealtimeHub {
     this.env = env;
     this.publicRead = null;
     this.pluginRadioPending = new WeakMap();
+    this.sharedPluginTrackRead=createSharedPluginTrackRead(()=>readPluginRadioTrack(this.env,this.ctx));
     const configured = Number(env?.REALTIME_MAX_CONNECTIONS ?? 500);
     this.maxConnections = Number.isSafeInteger(configured) && configured > 0 && configured <= 5000 ? configured : 500;
   }
@@ -237,7 +238,7 @@ export class RealtimeHub {
         const latest=socket.deserializeAttachment();
         if((latest.radioRevision||0)!==(a.radioRevision||0))throw Error("Session invalidated");
         socket.serializeAttachment({...latest,radioOwner:owner,radioPendingOwner:null});
-      }else if(track)data={track:await readPluginRadioTrack(this.env,this.ctx)};
+      }else if(track)data={track:await this.sharedPluginTrackRead()};
       else{
         if(!a.radioOwner)throw Error("Session required");
         const response=await readPluginSkipByHash(this.env,a.radioOwner,m.videoId,m.startedAt);
