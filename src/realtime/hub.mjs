@@ -246,7 +246,15 @@ export class RealtimeHub {
       }
       if(!track&&(socket.deserializeAttachment().radioRevision||0)!==(a.radioRevision||0))throw Error("Session invalidated");
       socket.send(JSON.stringify({version:1,type,success:true,...data}));
-    }catch{try{socket.send(JSON.stringify({version:1,type,success:false}));}catch{}}
+    }catch{
+      try{
+        if(session){
+          const latest=socket.deserializeAttachment();
+          if((latest.radioRevision||0)===(a.radioRevision||0))socket.serializeAttachment({...latest,radioOwner:null,radioPendingOwner:null});
+        }
+        socket.send(JSON.stringify({version:1,type,success:false}));
+      }catch{}
+    }
     finally{pending.delete(key);}
   }
   async handlePartyLeaseMessage(socket,raw,a){
