@@ -24,3 +24,11 @@ test('unknown paths remain bounded labels',()=>{
  assert.ok(!JSON.stringify(result).includes('private-id'));
  }
 });
+
+test('R76 remaining static routes retain fixed labels and omit sensitive query data',()=>{
+ for(const path of ['/api/boss-week/admin','/api/discord/events','/api/discord/events/webhook','/api/clan/drops/share','/api/clan/drops/image','/api/admin/clan/achievements','/api/header-announcements','/api/clue/balance','/api/clue/draw','/api/clue/use','/api/trees','/api/vote','/api/admin/trees','/api/admin/clan/weekly-reset']){
+  const result=classifyDiagnostic(new Request('https://miednica.site'+path+'?secret=private'));
+  assert.equal(result.endpoint,path);assert.ok(!JSON.stringify(result).includes('private'));
+ }
+ assert.equal(classifyDiagnostic(new Request('https://miednica.site/api/users/private-id')).endpoint,'/api/other');
+});
