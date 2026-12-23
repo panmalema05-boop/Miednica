@@ -47,7 +47,7 @@ const OSRS_RADIO_PRESENCE = Object.freeze({
     const result=await send(enabled);
     // Do not suppress a retry after HTTP/network failures or malformed responses.
     if(result?.success===true&&Number.isSafeInteger(result.count)&&result.count>=0){
-     try{if(storage.getItem(key+':generation')===generation&&readEnabled()===enabled)storage.setItem(key,JSON.stringify({enabled,at:now,count:result.count}));}catch(_){}
+     try{if(storage.getItem(key+':generation')===generation&&readEnabled()===enabled)storage.setItem(key,JSON.stringify({enabled,at:clock(),count:result.count}));}catch(_){}
     }
     return result;
    });
