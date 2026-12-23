@@ -269,7 +269,7 @@
   }catch(_){}
  }
  window.addEventListener('pagehide',releaseRadioTabPresence);
- window.addEventListener('pageshow',()=>{reportListenerPresence();});
+ window.addEventListener('pageshow',event=>{if(event.persisted&&userEnabled){reportListenerPresence(true);return;}reportListenerPresence();});
  // Background browsers can delay the 15 s interval past the server's 45 s lease.
  // Recover promptly on return, but do not add duplicate heartbeats on focus bursts.
  function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=(lastPresenceSucceeded?15000:5000)))reportListenerPresence(true);}
