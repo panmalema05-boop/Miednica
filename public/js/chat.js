@@ -527,7 +527,7 @@
                         if (window.OSRS_REALTIME_CHAT_ENABLED === true &&
                             window.OSRS_REALTIME && window.OSRS_REALTIME_POLLING) {
                             const polling = window.OSRS_REALTIME_POLLING.create({
-                                refresh: loadChatMessages, fallbackMs: 10000, healthyMs: window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?300000:60000, retryOnError:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true,
+                                refresh: loadChatMessages, fallbackMs: 10000, reuseInFlightOnDisconnect:true, healthyMs: window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?300000:60000, retryOnError:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true,
                                 healthySpreadMs: window.OSRS_REALTIME_POLL_SPREAD_ENABLED === true ? 6000 : 0
                             });
                             const realtime = window.OSRS_REALTIME_SHARED || window.OSRS_REALTIME;
