@@ -269,3 +269,15 @@ test('R47 shared heartbeat reuses delayed successful response across tabs',async
  await api.reportSharedHeartbeat(args);now=15000;await api.reportSharedHeartbeat(args);assert.equal(calls,1);
  now=19000;await api.reportSharedHeartbeat(args);assert.equal(calls,2);
 });
+
+test('R48 delayed telemetry acknowledgement extends cross-tab reuse without shifting playback sample',async()=>{
+ const source=readFileSync(new URL('../public/js/radio-telemetry.js',import.meta.url),'utf8');
+ let now=0,calls=0;const map=new Map();
+ const window={navigator:{locks:{request:async(k,o,fn)=>fn({})}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
+ const report=vm.runInNewContext(source+';reportSharedRadioTelemetry',{window,Date:{now:()=>now}});
+ const sample={id:'track',startedAt:1,playing:true,duration:100,currentTime:10,at:0,leased:false,ownsTrack:false};
+ const send=async()=>{calls++;now+=4000;return {ok:true};};
+ await report(sample,send);
+ now=5000;await report({...sample,at:now,currentTime:15},send);assert.equal(calls,1);
+ now=7000;await report({...sample,at:now,currentTime:17},send);assert.equal(calls,2);
+});
