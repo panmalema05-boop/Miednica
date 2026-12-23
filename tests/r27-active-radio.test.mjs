@@ -13,12 +13,14 @@ async function simulate(mode){
  for(let t=0;t<60;t++){
   now=100000+t*1000;
   if(mode==='disable'&&t===1){playing=false;enabled=false;}
+  if(mode==='disable-lag'&&t===1)enabled=false;
+  if(mode==='disable-lag'&&t===3)playing=false;
   api.report({player,track,playingState:()=>1,reporterId:'test',enabled,send:async()=>{calls.push(t);return {ok:mode!=='failure',clone:()=>({json:async()=>mode==='standby'?{reporter:false,retryAfterMs:22000}:{reporter:true,...(mode==='old'?{}:{leaseMs:22000})}})};}});
   for(let i=0;i<30;i++)await Promise.resolve();
  }
  return calls;
 }
-for(const [mode,expected] of Object.entries({old:[0,5,10,15,20,25,30,35,40,45,50,55],owner:[0,15,30,45],standby:[0,22,44],failure:[0,5,15,35],disable:[0,1]})){
+for(const [mode,expected] of Object.entries({old:[0,5,10,15,20,25,30,35,40,45,50,55],owner:[0,15,30,45],standby:[0,22,44],failure:[0,5,15,35],disable:[0,1],'disable-lag':[0,3]})){
  test('R27 telemetry '+mode,async()=>assert.deepEqual(await simulate(mode),expected));
 }
 
