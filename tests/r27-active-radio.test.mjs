@@ -480,3 +480,17 @@ test('R80 opt-in stable owner cadence preserves legacy and immediate pause',asyn
   assert.deepEqual(calls,enabled?[0,18,36,54,60]:[0,15,30,45,60]);
  }
 });
+
+test('R80 slow acknowledgement retains conservative cadence',async()=>{
+ let now=100000,position=0;const calls=[];let resolveFirst;
+ const window={OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_FIVE_SECONDS_ENABLED:true,OSRS_R80_TELEMETRY_ENABLED:true};
+ const api=vm.runInNewContext(source+';OSRS_RADIO_TELEMETRY',{window,Date:{now:()=>now},setTimeout:()=>1,clearTimeout(){},AbortController});
+ const track={video_id:'abcdefghijk',started_at:100000};
+ const player={getVideoData:()=>({video_id:track.video_id}),getDuration:()=>600,getCurrentTime:()=>position,getPlayerState:()=>1};
+ const response={ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};
+ for(let t=0;t<=35;t++){now=100000+t*1000;position=t;if(t===2)resolveFirst(response);
+  api.report({player,track,playingState:()=>1,reporterId:'test',enabled:true,send:()=>{calls.push(t);return t===0?new Promise(resolve=>{resolveFirst=resolve;}):Promise.resolve(response);}});
+  for(let i=0;i<30;i++)await Promise.resolve();
+ }
+ assert.deepEqual(calls,[0,15,33]);
+});
