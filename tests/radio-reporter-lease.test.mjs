@@ -206,3 +206,17 @@ test('R59c telemetry recovery after simultaneous socket outage at six scales',as
   }
  }finally{Date.now=realNow;}
 });
+
+test('R60 stale track cannot overwrite active reporter during outage',async()=>{
+ const f=fixture(true,false);
+ const realNow=Date.now;Date.now=()=>1000000;
+ try{
+  const owner=browser(f,0,true,()=>1000000);owner.report();
+  for(let i=0;i<4;i++)await settle();
+  const before=f.db.prepare('SELECT * FROM radio_plugin_track_progress').get();
+  const res=await f.send(url.pathname,{method:'POST',headers:{'Content-Type':'application/json','X-Radio-Telemetry-Reporter':'test-reporter-0001'},body:JSON.stringify({videoId,startedAt:startedAt-1,duration:300,currentTime:1,playing:true})});
+  assert.equal(res.status,409);
+  assert.deepEqual(f.db.prepare('SELECT * FROM radio_plugin_track_progress').get(),before);
+  assert.equal(f.metrics().writes,1);
+ }finally{Date.now=realNow;f.db.close();}
+});
