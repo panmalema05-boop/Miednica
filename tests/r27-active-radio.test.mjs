@@ -35,3 +35,23 @@ test('R31 active radio reconciliation: healthy versus disconnected minute',async
   assert.equal(calls.length,healthy?1:12);
  }
 });
+
+test('R31b coalesces periodic presence but preserves explicit and new generation requests',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('let activePresenceFlight=null;');
+ const end=source.indexOf('async function performListenerPresence',start);
+ assert.ok(start>=0&&end>start);
+ const context=vm.createContext({});
+ const api=vm.runInContext(`let presenceGeneration=0,userEnabled=true;const calls=[];function performListenerPresence(periodic,explicit){return new Promise(resolve=>calls.push({periodic,explicit,resolve}));}`+source.slice(start,end)+`;({reportListenerPresence,calls,next:()=>presenceGeneration++,disable:()=>{userEnabled=false;presenceGeneration++;}})`,context);
+ const first=api.reportListenerPresence(true),second=api.reportListenerPresence(true);
+ assert.equal(api.calls.length,1);
+ const explicit=api.reportListenerPresence(false,true);
+ assert.equal(api.calls.length,2);
+ api.next();const next=api.reportListenerPresence(true);
+ assert.equal(api.calls.length,3);
+ api.calls[0].resolve(true);await first;await second;
+ const joined=api.reportListenerPresence(true);assert.equal(api.calls.length,3);
+ api.disable();const disabled=api.reportListenerPresence(false,true);assert.equal(api.calls.length,4);
+ for(const call of api.calls)call.resolve(true);
+ await Promise.all([explicit,next,joined,disabled]);
+});
