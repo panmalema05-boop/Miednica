@@ -156,7 +156,7 @@
      if(opened===boss)detail(boss,card);
    }
  }
- let realtimeAvailable=false,realtimePending=false,lastSuccess=0;
+ let realtimeAvailable=false,realtimePending=false,realtimeRecoveryPending=false,lastSuccess=0;
  const realtimeEnabled=window.OSRS_REALTIME_BOSS_WEEK_ENABLED===true;
  const shared=window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true&&window.OSRS_PUBLIC_DISCORD?.createReader("boss");
  async function refresh(){
@@ -164,6 +164,8 @@
    if(document.hidden)return;
    if(loading){if(realtimeEnabled)realtimePending=true;return;}
    loading=true;
+   realtimePending=false;
+   if(realtimeAvailable)realtimeRecoveryPending=false;
    try{
      const payload=shared?await shared.read():await (async()=>{
        const r=await fetch('/api/boss-week',{cache:'no-store',signal:AbortSignal.timeout(10000)});
@@ -174,6 +176,6 @@
    }catch{label.textContent='Boss tygodnia · brak połączenia';if(!round)root.textContent='Nie udało się pobrać wyników.'}
    finally{loading=false;if(!document.hidden){const delay=realtimePending?0:300000;realtimePending=false;timer=setTimeout(refresh,delay)}}
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);return;}const age=Date.now()-lastSuccess;if(realtimePending||!lastSuccess||age<0||age>=300000){refresh();}else if(!loading){clearTimeout(timer);timer=setTimeout(refresh,300000-age);}});refresh();
- if(realtimeEnabled){const factory=window.OSRS_REALTIME_SHARED||window.OSRS_REALTIME;if(factory){const client=factory.createClient({onInvalidate(topic){if(topic==='boss-week'){if(document.hidden){realtimePending=true;return;}refresh();}},onAvailability(value){const changed=realtimeAvailable!==value;realtimeAvailable=value;if(!changed)return;if(!value){realtimePending=true;return;}if(realtimePending){if(!document.hidden){realtimePending=false;refresh();}}}});client.start();}}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);return;}const age=Date.now()-lastSuccess;if(realtimePending||(realtimeAvailable&&realtimeRecoveryPending)||!lastSuccess||age<0||age>=300000){refresh();}else if(!loading){clearTimeout(timer);timer=setTimeout(refresh,300000-age);}});refresh();
+ if(realtimeEnabled){const factory=window.OSRS_REALTIME_SHARED||window.OSRS_REALTIME;if(factory){const client=factory.createClient({onInvalidate(topic){if(topic==='boss-week'){if(document.hidden){realtimePending=true;return;}refresh();}},onAvailability(value){const changed=realtimeAvailable!==value;realtimeAvailable=value;if(!changed)return;if(!value){realtimeRecoveryPending=true;return;}if(realtimeRecoveryPending&&!document.hidden){realtimeRecoveryPending=false;refresh();}}});client.start();}}
 })();
