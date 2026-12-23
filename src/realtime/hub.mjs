@@ -17,6 +17,7 @@ export class RealtimeHub {
     this.ctx = ctx;
     this.env = env;
     this.publicRead = null;
+    this.pluginRadioPending = new WeakMap();
     const configured = Number(env?.REALTIME_MAX_CONNECTIONS ?? 500);
     this.maxConnections = Number.isSafeInteger(configured) && configured > 0 && configured <= 5000 ? configured : 500;
   }
@@ -204,11 +205,15 @@ export class RealtimeHub {
     const key=session?"radioSessionAt":"radioTrackAt",now=Date.now();
     const type=session?"private-session-status":"plugin-track-state";
     if(a[key]&&now-a[key]<(session?5000:4000))return;
+    const pending=this.pluginRadioPending.get(socket)||new Set();
+    if(pending.has(key))return;
+    pending.add(key);this.pluginRadioPending.set(socket,pending);
     socket.serializeAttachment({...a,[key]:now});
     try{
       const data=session?await readPluginRadioSession(this.env,m.token):{track:await readPluginRadioTrack(this.env,this.ctx)};
       socket.send(JSON.stringify({version:1,type,success:true,...data}));
     }catch{try{socket.send(JSON.stringify({version:1,type,success:false}));}catch{}}
+    finally{pending.delete(key);}
   }
   async handlePartyLeaseMessage(socket,raw,a){
     let m;
