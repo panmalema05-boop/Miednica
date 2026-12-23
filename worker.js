@@ -1,3 +1,4 @@
+import { diagnosticControl, recordDiagnostic } from "./src/diagnostics/adapter.mjs";
 import { handleClanRoster } from "./src/routes/clan-roster.mjs";
 import { handleBoss } from "./src/routes/boss-week.mjs";
 import { ensureRadioBanTables as ensureRadioModerationStorage } from "./src/storage/radio-moderation.mjs";
@@ -37,9 +38,10 @@ import { isDJ } from "./src/auth.mjs";
 // Zmiana endpointu/payloadu wymaga sprawdzenia wszystkich klientów frontendu.
 
 // --- Bezpieczne logowanie administratora: haslo w D1, sesja w ciasteczku HttpOnly ---
-export default {
-  async fetch(request, env, ctx) {
+async function route(request, env, ctx) {
     const url = new URL(request.url);
+    const diagnosticResponse=await diagnosticControl(request,env,url);
+    if(diagnosticResponse)return diagnosticResponse;
     if(url.pathname==="/api/realtime/plugin-events")return connectPluginEvents(request,env);
     // Disabled by default. Explicit activation requires connection policy review.
     if (url.pathname === "/api/realtime" && env.REALTIME_ENABLED === "true") {
@@ -145,5 +147,11 @@ export default {
 
     // 9. Pliki statyczne
     return env.ASSETS.fetch(request);
-  }
+}
+export default {
+ async fetch(request,env,ctx){
+  if(env.DIAGNOSTICS_ENABLED!=="true")return route(request,env,ctx);
+  try{const response=await route(request,env,ctx);recordDiagnostic(request,env,ctx,response.status);return response;}
+  catch(error){recordDiagnostic(request,env,ctx,500);throw error;}
+ }
 };
