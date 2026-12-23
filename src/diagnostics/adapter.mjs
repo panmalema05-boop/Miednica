@@ -27,7 +27,7 @@ export async function diagnosticControl(request,env,url){
 }
 // Short per-isolate negative cache: avoid RPC for every request outside a measurement.
 let inactiveUntil=0;
-export function recordDiagnostic(request,env,ctx,status){
+export function recordDiagnostic(request,env,ctx,status,metrics){
  if(env.DIAGNOSTICS_ENABLED!=='true'||typeof ctx?.waitUntil!=='function'||Date.now()<inactiveUntil)return;
- try{const label=classifyDiagnostic(request);if(!label)return;const hub=target(env);if(hub)ctx.waitUntil(Promise.resolve(hub.diagnosticRecord(label,status)).then(active=>{if(active===false)inactiveUntil=Date.now()+5000;}).catch(()=>{}));}catch{}
+ try{const label=classifyDiagnostic(request);if(!label)return;const hub=target(env);if(hub)ctx.waitUntil(Promise.resolve(hub.diagnosticRecord(label,status,metrics)).then(active=>{if(active===false)inactiveUntil=Date.now()+5000;}).catch(()=>{}));}catch{}
 }
