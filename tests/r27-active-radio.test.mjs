@@ -114,6 +114,7 @@ test('R32d failed background refresh is bounded and manual refresh bypasses cool
  for(let t=0;t<60;t++){now=t*1000;await refresh(true);}
  assert.equal(calls,5); // t=0,3,9,21,45; next at 69 seconds
  await refresh(false);assert.equal(calls,6);
+ now=0;await refresh(true);assert.equal(calls,7); // clock rollback must not freeze reconciliation
 });
 
 test('R36 advance skips reconciliation when track already changed even after failed POST',async()=>{
