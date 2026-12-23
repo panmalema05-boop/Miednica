@@ -5,7 +5,8 @@ const target=env=>env.REALTIME_HUB?.get(env.REALTIME_HUB.idFromName('diagnostics
 export async function diagnosticControl(request,env,url){
  if(url.pathname!=='/api/boss-week/diagnostics')return null;
  if(env.DIAGNOSTICS_ENABLED!=='true')return reply({error:'Diagnostyka wyłączona'},404);
- if(!await isAdmin(request,env))return reply({error:'Brak uprawnień'},403);
+ let authorized=false;try{authorized=await isAdmin(request,env);}catch{return reply({error:'Brak uprawnień'},403);}
+ if(!authorized)return reply({error:'Brak uprawnień'},403);
  const hub=target(env);if(!hub)return reply({error:'Niedostępne'},503);
  if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
   if(request.headers.get('Origin')!==url.origin)return reply({error:'Niedozwolone źródło'},403);
