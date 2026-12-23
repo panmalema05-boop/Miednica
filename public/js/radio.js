@@ -15,19 +15,19 @@
  const radioDiagnosticEnabled=new URLSearchParams(location.search).get('radioDiagnostics')==='1';
  const nativeRadioFetch=window.fetch.bind(window);
  // Resource Timing also observes requests from shared modules without patching global fetch.
- const radioResourceCounts=new Map();
+ const radioResourceCounts=new Map(),radioResourceBuckets=new Map();
  if(radioDiagnosticEnabled&&typeof PerformanceObserver==='function')try{
   const observer=new PerformanceObserver(list=>{if(!userEnabled)return;for(const entry of list.getEntries())try{
    const url=new URL(entry.name);if(url.origin!==location.origin||!url.pathname.startsWith('/api/'))continue;
    const key=/^\/api\/(?:radio(?:\/(?:listeners|advance|admin|skip|queue-skip|reorder|plugin\/(?:track-progress|pair\/confirm)))?|admin\/(?:status|dj-password)|clue\/(?:balance|draw|use))$/.test(url.pathname)?url.pathname:'other-api';
-   radioResourceCounts.set(key,(radioResourceCounts.get(key)||0)+1);
+   radioResourceCounts.set(key,(radioResourceCounts.get(key)||0)+1);const bucket=Math.floor(Math.max(0,performance.now()-radioResourceWindowStart)/5000);radioResourceBuckets.set(bucket,(radioResourceBuckets.get(bucket)||0)+1);
   }catch(_){}});observer.observe({entryTypes:['resource']});
  }catch(_){}
 
  const radioDiagnosticCounts=new Map(),radioDiagnosticBuckets=new Map();
  let radioDiagnosticActiveMs=0,radioDiagnosticPlayingMs=0,radioDiagnosticWasPlaying=false,radioDiagnosticLastTick=performance.now();
  function radioDiagnosticTick(){const now=performance.now(),elapsed=Math.max(0,now-radioDiagnosticLastTick);if(userEnabled)radioDiagnosticActiveMs+=elapsed;if(radioDiagnosticWasPlaying)radioDiagnosticPlayingMs+=elapsed;radioDiagnosticLastTick=now;try{radioDiagnosticWasPlaying=!!(userEnabled&&player&&player.getPlayerState()===window.YT?.PlayerState?.PLAYING);}catch(_){radioDiagnosticWasPlaying=false;}}
- let radioDiagnosticStart=Date.now();
+ let radioDiagnosticStart=Date.now(),radioResourceWindowStart=performance.now();
  function radioFetch(input,options){
   if(radioDiagnosticEnabled&&userEnabled){
    try{
@@ -44,8 +44,8 @@
  if(radioDiagnosticEnabled)setInterval(()=>{
   const now=Date.now();radioDiagnosticTick();
   if(radioDiagnosticActiveMs>0||radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),peak5Seconds:Math.max(0,...radioDiagnosticBuckets.values()),fiveSecondBuckets:Object.fromEntries(radioDiagnosticBuckets),endpoints:Object.fromEntries(radioDiagnosticCounts)});
-  if(radioDiagnosticActiveMs>0||radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioResourceCounts)});
-  radioResourceCounts.clear();radioDiagnosticCounts.clear();radioDiagnosticBuckets.clear();radioDiagnosticStart=now;radioDiagnosticActiveMs=0;radioDiagnosticPlayingMs=0;
+  if(radioDiagnosticActiveMs>0||radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),peak5Seconds:Math.max(0,...radioResourceBuckets.values()),fiveSecondBuckets:Object.fromEntries(radioResourceBuckets),endpoints:Object.fromEntries(radioResourceCounts)});
+  radioResourceCounts.clear();radioResourceBuckets.clear();radioResourceWindowStart=performance.now();radioDiagnosticCounts.clear();radioDiagnosticBuckets.clear();radioDiagnosticStart=now;radioDiagnosticActiveMs=0;radioDiagnosticPlayingMs=0;
  },60000);
  const powerButton=$('radioPowerBtn'),powerIndicator=$('radioPowerIndicator');
  const listenerCount=$('radioListenerCount'),onlineStatus=$('mennicaRadioOnlineStatus');
