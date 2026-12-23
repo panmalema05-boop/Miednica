@@ -72,6 +72,19 @@ export class RealtimeHub {
     if(topic==="radio")this.publicRead=null;
     return this.broadcast(createInvalidation(topic),topic);
   }
+  invalidatePluginRadioSessions(){
+    if(this.env?.PLUGIN_RADIO_WS_ENABLED!=="true")return 0;
+    let count=0;
+    for(const socket of this.ctx.getWebSockets("plugin-events-v1")){
+      try{
+        const a=socket.deserializeAttachment();
+        if(!a?.radioSession)continue;
+        socket.serializeAttachment({...a,radioOwner:null,radioRevision:(a.radioRevision||0)+1});
+        socket.send(JSON.stringify({version:1,type:"private-session-invalidated"}));count++;
+      }catch{}
+    }
+    return count;
+  }
   publishPluginEvents(){
     if(this.env?.PLUGIN_EVENTS_WS_ENABLED!=="true")return 0;
     let n=0;
@@ -217,6 +230,7 @@ export class RealtimeHub {
         data=await readPluginRadioSession(this.env,m.token);
         const owner=data.paired?await sha256(m.token):null;
         const latest=socket.deserializeAttachment();
+        if((latest.radioRevision||0)!==(a.radioRevision||0))throw Error("Session invalidated");
         socket.serializeAttachment({...latest,radioOwner:owner});
       }else if(track)data={track:await readPluginRadioTrack(this.env,this.ctx)};
       else{
@@ -225,6 +239,7 @@ export class RealtimeHub {
         if(!response.ok)throw Error("Skip unavailable");
         data={videoId:m.videoId,startedAt:m.startedAt,status:await response.json()};
       }
+      if(!track&&(socket.deserializeAttachment().radioRevision||0)!==(a.radioRevision||0))throw Error("Session invalidated");
       socket.send(JSON.stringify({version:1,type,success:true,...data}));
     }catch{try{socket.send(JSON.stringify({version:1,type,success:false}));}catch{}}
     finally{pending.delete(key);}
