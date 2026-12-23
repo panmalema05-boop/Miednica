@@ -141,6 +141,34 @@
  }
  $('bw-roster-search').oninput=renderRoster;
  $('bw-roster-refresh').onclick=loadRoster;
+
+ const layout=document.querySelector('.bw-admin-layout');
+ const tabs=document.createElement('nav');tabs.className='bw-diagnostic-tabs';tabs.setAttribute('aria-label','Panel Bossa Tygodnia');
+ tabs.innerHTML='<button type="button" aria-pressed="true">Boss tygodnia</button><button type="button" aria-pressed="false">Diagnostyka HTTPS</button>';
+ const panel=document.createElement('section');panel.id='bw-diagnostics';panel.hidden=true;
+ panel.innerHTML='<h2>Diagnostyka HTTPS</h2><p>Pomiar ruchu API całej Mennicy. Źródła rozpoznawane orientacyjnie.</p><div class="bw-flex"><label>Czas pomiaru <select id="diag-minutes"><option>5</option><option selected>15</option><option>30</option><option>60</option></select> min</label><button id="diag-start">Rozpocznij</button><button id="diag-stop">Zatrzymaj</button><button id="diag-refresh">Odśwież</button><button id="diag-export">Eksport JSON</button></div><p id="diag-status" role="status"></p><div class="bw-diag-summary" id="diag-summary"></div><div class="scroll"><table><thead><tr><th>Źródło / metoda / endpoint / status</th><th>Liczba</th></tr></thead><tbody id="diag-rows"></tbody></table></div>';
+ layout.before(tabs,panel);
+ let diagnosticData=null,diagnosticBusy=false;
+ const [bossTab,diagTab]=tabs.querySelectorAll('button');
+ function showDiagnostic(show){layout.hidden=show;panel.hidden=!show;bossTab.setAttribute('aria-pressed',String(!show));diagTab.setAttribute('aria-pressed',String(show));if(show)readDiagnostic();}
+ bossTab.onclick=()=>showDiagnostic(false);diagTab.onclick=()=>showDiagnostic(true);
+ function renderDiagnostic(d){
+   diagnosticData=d;
+   $('diag-status').textContent=d?(d.active?'Pomiar trwa':'Pomiar zakończony'):'Brak pomiaru';
+   $('diag-summary').textContent=d?'Żądania: '+d.total+' · Średnia/min: '+(d.total*60000/Math.max(1000,d.elapsedMs)).toFixed(1)+' · Szczyt/5 s: '+Math.max(0,...Object.values(d.buckets)):'';
+   $('diag-rows').replaceChildren();
+   for(const [key,count] of Object.entries(d?.rows||{}).sort((a,b)=>b[1]-a[1]))row('diag-rows',[key,count],-1);
+   $('diag-start').disabled=!!d?.active;$('diag-stop').disabled=!d?.active;$('diag-export').disabled=!d;
+ }
+ async function readDiagnostic(action){
+   if(diagnosticBusy)return;diagnosticBusy=true;
+   try{renderDiagnostic(await request('/api/boss-week/diagnostics',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)}:{cache:'no-store'}));}
+   catch(e){$('diag-status').textContent=e.message;}finally{diagnosticBusy=false;}
+ }
+ $('diag-start').onclick=()=>readDiagnostic({action:'start',minutes:Number($('diag-minutes').value)});
+ $('diag-stop').onclick=()=>readDiagnostic({action:'stop'});
+ $('diag-refresh').onclick=()=>readDiagnostic();
+ $('diag-export').onclick=()=>{if(!diagnosticData)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(diagnosticData,null,2)],{type:'application/json'}));a.download='mennica-diagnostyka.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
  loadRoster();
  load().catch(e=>message(e.message));
 })();
