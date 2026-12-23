@@ -16,9 +16,11 @@ export async function diagnosticControl(request,env,url){
  let body;try{body=JSON.parse(await new Blob(chunks).text());}catch{return reply({error:'Błędny JSON'},400);}
  if(body?.action==='stop')return reply(await hub.diagnosticStop());
  if(body?.action!=='start'||![5,15,30,60].includes(body.minutes))return reply({error:'Nieprawidłowa operacja'},400);
- try{return reply(await hub.diagnosticStart(body.minutes));}catch{return reply({error:'Pomiar już trwa lub jest niedostępny'},409);}
+ try{const result=await hub.diagnosticStart(body.minutes);inactiveUntil=0;return reply(result);}catch{return reply({error:'Pomiar już trwa lub jest niedostępny'},409);}
 }
+// Short per-isolate negative cache: avoid RPC for every request outside a measurement.
+let inactiveUntil=0;
 export function recordDiagnostic(request,env,ctx,status){
- if(env.DIAGNOSTICS_ENABLED!=='true'||typeof ctx?.waitUntil!=='function')return;
- try{const label=classifyDiagnostic(request);if(!label)return;const hub=target(env);if(hub)ctx.waitUntil(Promise.resolve(hub.diagnosticRecord(label,status)).catch(()=>{}));}catch{}
+ if(env.DIAGNOSTICS_ENABLED!=='true'||typeof ctx?.waitUntil!=='function'||Date.now()<inactiveUntil)return;
+ try{const label=classifyDiagnostic(request);if(!label)return;const hub=target(env);if(hub)ctx.waitUntil(Promise.resolve(hub.diagnosticRecord(label,status)).then(active=>{if(active===false)inactiveUntil=Date.now()+5000;}).catch(()=>{}));}catch{}
 }
