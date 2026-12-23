@@ -266,6 +266,7 @@
                 if (clearBtn) clearBtn.hidden = !isChatUnlocked;
             }
 
+            let lastChatSnapshotAt=0;
             async function loadChatMessages() {
                 if (chatLoading) { if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)chatLoadPending=true; return; }
                 chatLoading = true;
@@ -282,6 +283,7 @@
                     updatePairedNick(response.headers.get('X-Mennica-Chat-Nick'));
                     chatMessagesData.splice(0, chatMessagesData.length, ...messages);
                     renderChatMessages();
+                    lastChatSnapshotAt=Date.now();
                     return true;
                 } catch (error) {
                     const box = chatElement('chatMessages');
@@ -538,7 +540,7 @@
                             chatRefreshTimer = { polling, client };
                             polling.start();
                             client.start();
-                            if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener("visibilitychange",()=>{if(!document.hidden)polling.invalidate();});
+                            if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!chatLoading&&(Date.now()<lastChatSnapshotAt||Date.now()-lastChatSnapshotAt>=10000))polling.invalidate();});
                         } else {
                             loadChatMessages();
                             chatRefreshTimer = window.setInterval(loadChatMessages, 10000);
