@@ -31,7 +31,7 @@ function browser(f,index,on,clock,push=false){
  vm.runInContext(browserCode+';globalThis.telemetry=OSRS_RADIO_TELEMETRY',ctx);
  const track={video_id:videoId,started_at:startedAt};
  const receive=m=>ctx.telemetry.observeLease(m,track,clock());if(push)f.listeners.push(receive);
- return {receive,disconnect(){const i=f.listeners.indexOf(receive);if(i>=0)f.listeners.splice(i,1);ctx.telemetry.clearLease();},report(playing=true,enabled=true){ctx.telemetry.report({player:{getVideoData:()=>({video_id:videoId}),getDuration:()=>300,getCurrentTime:()=>clock()/1000-1000,getPlayerState:()=>playing?1:2},track,playingState:()=>1,send:f.send,reporterId,enabled});}};
+ return {receive,reconnect(){if(push&&!f.listeners.includes(receive))f.listeners.push(receive);},disconnect(){const i=f.listeners.indexOf(receive);if(i>=0)f.listeners.splice(i,1);ctx.telemetry.clearLease();},report(playing=true,enabled=true){ctx.telemetry.report({player:{getVideoData:()=>({video_id:videoId}),getDuration:()=>300,getCurrentTime:()=>clock()/1000-1000,getPlayerState:()=>playing?1:2},track,playingState:()=>1,send:f.send,reporterId,enabled});}};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
 test('actual telemetry SQL and actual browser code, six sizes, stable 30 seconds; lease expiry and legacy rollback',async()=>{
@@ -180,4 +180,29 @@ test('R54b standby takes over after owner disappears without websocket',async()=
   assert.ok(takeover!==null&&takeover>=37&&takeover<=59,String(takeover));
   console.log('R54_FAILOVER '+JSON.stringify({takeover,secondsSinceLastOwner:takeover-15,...f.metrics()}));
  }finally{f.db.close();Date.now=realNow;}
+});
+
+test('R59c telemetry recovery after simultaneous socket outage at six scales',async()=>{
+ const realNow=Date.now;let now=1000000;Date.now=()=>now;
+ try{
+  for(const size of [1,5,10,25,50,100]){
+   now=1000000;
+   const f=fixture(true,true),clients=Array.from({length:size},(_,i)=>browser(f,i,true,()=>now,true));
+   const windows=[];let previous=0;
+   try{
+    for(let second=0;second<300;second++){
+     now=1000000+second*1000;
+     if(second===60)for(const c of clients)c.disconnect();
+     if(second===120)for(const c of clients)c.reconnect();
+     for(const c of clients)c.report();
+     for(let i=0;i<4;i++)await settle();
+     if(second%60===59){const current=f.metrics().requests;windows.push(current-previous);previous=current;}
+    }
+    assert.equal(f.metrics().writes,20);
+    assert.ok(windows[1]<=4+3*(size-1));
+    assert.ok(windows.slice(3).every(n=>n<=4),JSON.stringify(windows));
+    console.log('R59_RECOVERY_LOAD '+JSON.stringify({size,windows,...f.metrics()}));
+   }finally{f.db.close();}
+  }
+ }finally{Date.now=realNow;}
 });
