@@ -302,9 +302,9 @@ test('R52 chat visibility reconciliation avoids recent and in-flight reads',()=>
  const start=source.indexOf('()=>{if(!document.hidden&&!chatLoading&&');
  const end=source.indexOf('});',start);
  assert.ok(start>=0&&end>start);
- for(const [hidden,loading,age,expected] of [[false,false,9999,0],[false,false,10000,1],[false,true,20000,0],[true,false,20000,0],[false,false,-1,1]]){
+ for(const [hidden,loading,age,expected,available=false] of [[false,false,9999,0],[false,false,10000,1],[false,true,20000,0],[true,false,20000,0],[false,false,-1,1],[false,false,59999,0,true],[false,false,60000,1,true],[false,true,60000,0,true],[true,false,60000,0,true],[false,false,-1,1,true]]){
   let calls=0;
-  const handler=vm.runInNewContext('('+source.slice(start,end+1)+')',{document:{hidden},chatLoading:loading,lastChatSnapshotAt:30000,Date:{now:()=>30000+age},polling:{invalidate(){calls++;}}});
+  const handler=vm.runInNewContext('('+source.slice(start,end+1)+')',{document:{hidden},chatLoading:loading,chatRealtimeAvailable:available,lastChatSnapshotAt:30000,Date:{now:()=>30000+age},polling:{invalidate(){calls++;}}});
   handler();assert.equal(calls,expected);
  }
 });
