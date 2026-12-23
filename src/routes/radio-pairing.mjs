@@ -1,3 +1,4 @@
+import { notifyPluginRadioSessions } from "../realtime/adapter.mjs";
 import { cleanupRadioListeners, listenerCleanupStatements } from "../storage/radio-listener-expiry.mjs";
 import { sha256 } from "../auth.mjs";
 import { ensureChatSessionTable, newChatSession } from "../storage/chat-identity.mjs";
@@ -20,6 +21,7 @@ export async function handleRadioPairing(request,env,url){
           env.DB.prepare("DELETE FROM radio_plugin_pairings WHERE token_hash=?").bind(hash),
           env.DB.prepare("DELETE FROM radio_plugin_nicks WHERE token_hash=?").bind(hash)
         ]);
+        await notifyPluginRadioSessions(env);
         return Response.json({success:true},{headers:{"Cache-Control":"no-store"}});
       } catch (_) {
         return Response.json({error:"Could not revoke pairing."},{status:500,headers:{"Cache-Control":"no-store"}});
@@ -82,6 +84,7 @@ export async function handleRadioPairing(request,env,url){
           env.DB.prepare("DELETE FROM chat_browser_sessions WHERE expires_at<=? OR NOT EXISTS (SELECT 1 FROM radio_plugin_pairings p WHERE p.token_hash=chat_browser_sessions.pairing_token_hash)").bind(now),
         ]);
         if(!confirmed[0].meta?.changes || !confirmed[1].meta?.changes || !confirmed[4].meta?.changes) return Response.json({error:"Pairing already confirmed or expired."},{status:410,headers:{"Cache-Control":"no-store"}});
+        await notifyPluginRadioSessions(env);
         const headers = new Headers({ "Cache-Control": "no-store" });
         headers.append("Set-Cookie", pairedNickCookie(clientId));
         headers.append("Set-Cookie", chatSession.cookie);
