@@ -308,3 +308,21 @@ test('R52 chat visibility reconciliation avoids recent and in-flight reads',()=>
   handler();assert.equal(calls,expected);
  }
 });
+
+test('R53 sustained playback telemetry over 5, 15, 30 and 60 simulated minutes',async()=>{
+ for(const minutes of [5,15,30,60]){
+  let now=100000;const buckets=Array(minutes).fill(0);
+  const window={OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_FIVE_SECONDS_ENABLED:true};
+  const api=vm.runInNewContext(source+';OSRS_RADIO_TELEMETRY',{window,Date:{now:()=>now},setTimeout:()=>1,clearTimeout(){},AbortController});
+  for(let t=0;t<minutes*60;t++){
+   now=100000+t*1000;
+   const index=Math.floor(t/180),position=t%180;
+   const track={video_id:'abcdefghijk',started_at:100000+index*180000};
+   const player={getVideoData:()=>({video_id:track.video_id}),getDuration:()=>180,getCurrentTime:()=>position,getPlayerState:()=>1};
+   api.report({player,track,playingState:()=>1,reporterId:'test',enabled:true,send:async()=>{buckets[Math.floor(t/60)]++;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};}});
+   for(let i=0;i<30;i++)await Promise.resolve();
+  }
+  assert.ok(buckets.every(n=>n===4),JSON.stringify(buckets));
+  console.log('R53 sustained telemetry',JSON.stringify({minutes,total:buckets.reduce((a,b)=>a+b,0),peak:Math.max(...buckets)}));
+ }
+});
