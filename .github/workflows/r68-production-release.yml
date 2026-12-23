@@ -1,0 +1,48 @@
+name: R68 protected production release
+on:
+  push:
+    branches: [optimization/r24-active-radio]
+    paths: ['.github/workflows/r68-production-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r24-active-radio' && github.event.head_commit.message == 'Authorize R68 protected production release'
+    environment: mennica-worker-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify tested candidate and fresh recovery point
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code 728933eec445cd01ef6af1d74279cb848621c0c1 HEAD -- . ':(exclude).github/workflows/r68-production-release.yml'
+          git diff --exit-code a805b2a3ed8605316cb707f8e27dcbb5a11ae347 HEAD -- public src worker.realtime.mjs wrangler.r68.candidate.jsonc scripts/build-realtime-release.mjs scripts/staging-profile.mjs
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51341645253" > /tmp/checkpoint.json
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.path,".github/workflows/r68-d1-recovery-point.yml");assert.equal(r.conclusion,"success");assert.equal(r.head_sha,"a902a803714c96ac9bb68728b9e0c4cbfe2b2c19");const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000);'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51341645253/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
+          for run in 51339419641 51338781229 51343777829; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion | grep -Fx success
+          done
+          node --test tests/*.test.mjs
+          bash -n scripts/r68-activate.sh
+          bash -n scripts/r12-version-rollback.sh
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Activate verified candidate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: bash scripts/r68-activate.sh
