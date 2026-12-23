@@ -517,3 +517,27 @@ test('R80 independent browser model at six scales with lease push and owner depa
   console.log('R80_INDEPENDENT_MODEL',JSON.stringify({size,extended,writes,attempts,owner}));
  }
 });
+
+test('R80 mixed legacy and extended clients with delayed or missing lease pushes',async()=>{
+ for(const delay of [0,2,5,Infinity])for(const extendedOwner of [false,true]){
+  let now=100000,owner=-1,expires=0,writes=0,attempts=0;const pushes=[];
+  const track={video_id:'abcdefghijk',started_at:100000};
+  const clients=Array.from({length:5},(_,i)=>vm.runInNewContext(source+';OSRS_RADIO_TELEMETRY',{window:{OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_WS_ENABLED:true,OSRS_R80_TELEMETRY_ENABLED:i%2===0?extendedOwner:!extendedOwner},Date:{now:()=>now},setTimeout:()=>1,clearTimeout(){},AbortController}));
+  const player={getVideoData:()=>({video_id:track.video_id}),getDuration:()=>600,getCurrentTime:()=>(now-100000)/1000,getPlayerState:()=>1};
+  for(let t=0;t<300;t++){
+   now=100000+t*1000;
+   for(const push of pushes.splice(0).filter(p=>{if(p.at>now){pushes.push(p);return false;}return true;}))for(const client of clients)client.observeLease(push.message,track,now);
+   for(let i=0;i<clients.length;i++){
+    if(i===0&&t>=150)continue;
+    clients[i].report({player,track,playingState:()=>1,reporterId:'mixed-'+i,enabled:true,send:async()=>{
+     attempts++;const granted=owner===i||now>=expires;
+     if(granted){owner=i;expires=now+22000;writes++;if(Number.isFinite(delay))pushes.push({at:now+delay*1000,message:{videoId:track.video_id,startedAt:track.started_at,expiresAt:expires}});}
+     return {ok:true,clone:()=>({json:async()=>granted?{reporter:true,leaseMs:22000}:{reporter:false,retryAfterMs:expires-now}})};
+    }});
+   }
+   for(let i=0;i<30;i++)await Promise.resolve();
+  }
+  assert.notEqual(owner,0);assert.ok(writes>=15&&writes<=21);assert.ok(attempts<=100);
+  console.log('R80_MIXED_MODEL',JSON.stringify({delay:String(delay),extendedOwner,writes,attempts,owner}));
+ }
+});
