@@ -1,0 +1,76 @@
+name: R75 D1 recovery point (read only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [optimization/r69-diagnostics]
+    paths: ['.github/workflows/r75-d1-recovery-point.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  checkpoint:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r69-diagnostics' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Authorize R75 read-only D1 checkpoint')
+    runs-on: ubuntu-latest
+    environment: mennica-d1-migration
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Confirm existing production D1 schema and Time Travel checkpoint
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_D1_READ_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "MENNICA_D1_READ_TOKEN is not configured"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          cfg=wrangler.r7.production.jsonc
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const c=JSON.parse(fs.readFileSync('wrangler.r7.production.jsonc'));
+          assert.equal(c.d1_databases[0].binding,'DB');
+          assert.equal(c.d1_databases[0].database_name,'choinki-db');
+          assert.equal(c.d1_databases[0].database_id,'910d00e7-4932-4e1d-88c1-2418fc0296d7');
+          JS
+          ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const url='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID)+'/d1/database/910d00e7-4932-4e1d-88c1-2418fc0296d7';
+          const headers={Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'};
+          async function call(path,init={}) {
+            const res=await fetch(url+path,{...init,headers,signal:AbortSignal.timeout(20000)});
+            const data=await res.json().catch(()=>({}));
+            if(!res.ok||!data.success){
+              const codes=(data.errors||[]).map(e=>Number(e.code)).filter(Number.isSafeInteger);
+              console.log('D1_API_HTTP='+res.status+' ERROR_CODES='+codes.join(','));
+              throw new Error('D1 read-only request failed');
+            }
+            return data.result;
+          }
+          const bookmark=await call('/time_travel/bookmark');
+          assert.match(String(bookmark?.bookmark||''),/[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{32}/i,'Missing Time Travel bookmark');
+          console.log('D1_RESTORE_POINT_VERIFIED');
+          // Recovery reference is the UTC timestamp below; do not expose bookmark in public logs.
+          const sql="SELECT name FROM sqlite_master WHERE type='table' AND name IN ('radio_plugin_events','radio_plugin_listener_events','radio_plugin_discord_events','radio_plugin_pairings','radio_state','radio_queue','radio_plugin_track_progress','radio_skip_votes','radio_listeners','radio_listener_exact_count');";
+          const tables=await call('/query',{method:'POST',body:JSON.stringify({sql})});
+          const n=new Set(tables[0].results.map(r=>r.name)).size;
+          console.log('R7_D1_REQUIRED_TABLE_COUNT='+n);
+          assert.equal(n,10,'Required table missing');
+          console.log('R7_D1_REQUIRED_TABLES_OK');
+          const extra=await call('/query',{method:'POST',body:JSON.stringify({sql:"SELECT name FROM sqlite_master WHERE type='table' AND (name IN ('bw_config','bw_log','clan_coffer','party_finder','radio_plugin_nicks','radio_plugin_revocations'))"})});
+          console.log('R12_OPTIONAL_EXISTING_TABLES='+extra[0].results.map(r=>r.name).join(','));
+          JS
+          echo "D1 recovery reference time (UTC): $ts"
+          echo 'Read-only verification complete; no database mutations or migrations.'
