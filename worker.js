@@ -1,3 +1,5 @@
+import {meterD1,newD1Metrics} from "./src/diagnostics/d1-meter.mjs";
+import {classifyDiagnostic} from "./src/diagnostics/classify.mjs";
 import { diagnosticControl, recordDiagnostic } from "./src/diagnostics/adapter.mjs";
 import { handleClanRoster } from "./src/routes/clan-roster.mjs";
 import { handleBoss } from "./src/routes/boss-week.mjs";
@@ -151,7 +153,10 @@ async function route(request, env, ctx) {
 export default {
  async fetch(request,env,ctx){
   if(env.DIAGNOSTICS_ENABLED!=="true")return route(request,env,ctx);
-  try{const response=await route(request,env,ctx);recordDiagnostic(request,env,ctx,response.status);return response;}
-  catch(error){recordDiagnostic(request,env,ctx,500);throw error;}
+  if(!classifyDiagnostic(request))return route(request,env,ctx);
+  const metrics=newD1Metrics();
+  const measured=env.DB?Object.create(env,{DB:{value:meterD1(env.DB,metrics)}}):env;
+  try{const response=await route(request,measured,ctx);recordDiagnostic(request,env,ctx,response.status,metrics);return response;}
+  catch(error){recordDiagnostic(request,env,ctx,500,metrics);throw error;}
  }
 };
