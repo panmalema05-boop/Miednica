@@ -1,0 +1,17 @@
+name: R81 request audit browser
+on:
+  push:
+    branches: [optimization/r76-request-audit]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - run: npx playwright test tests/browser/r74-diagnostics.spec.mjs --workers=1
