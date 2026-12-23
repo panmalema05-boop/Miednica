@@ -110,6 +110,6 @@ test('R32d failed background refresh is bounded and manual refresh bypasses cool
  const context={window:{OSRS_A8_REQUEST_REDUCTION_ENABLED:true},Date:{now:()=>now},AbortSignal,userEnabled:true,refreshFailures:0,refreshFailedAt:0,refreshInFlight:false,refreshPendingA8:false,refreshPendingManual:false,listenerClientId:'test',radioFetch:async()=>{calls++;throw Error('offline');},feedback(){}};
  const refresh=vm.runInNewContext(source.slice(start,end)+';refresh',context);
  for(let t=0;t<60;t++){now=t*1000;await refresh(true);}
- assert.equal(calls,6);
- await refresh(false);assert.equal(calls,7);
+ assert.equal(calls,5); // t=0,3,9,21,45; next at 69 seconds
+ await refresh(false);assert.equal(calls,6);
 });
