@@ -409,7 +409,7 @@
   const client=realtime.createClient({radioOnly:realtime===window.OSRS_REALTIME&&window.OSRS_REALTIME_RADIO_SCOPE_ENABLED===true,onInvalidate(topic){if(topic==="radio")polling.invalidate();},onAvailability(value){polling.setAvailable(value);if(!value)OSRS_RADIO_TELEMETRY.clearLease();},onAuthAvailability(value){adminEvents?.setAvailable(value);},onAuthInvalidate(){adminEvents?.invalidate();},onTelemetryLease(message){OSRS_RADIO_TELEMETRY.observeLease(message,state.state,Number.isFinite(bestRtt)?Date.now()+clockOffset:NaN);}});
   radioRealtime=client;
   polling.start();client.start();
-  if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!userEnabled||refreshFailures||Date.now()-lastRadioSnapshotAt>=5000))polling.invalidate();});
+  if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!userEnabled||refreshFailures||Date.now()<lastRadioSnapshotAt||Date.now()-lastRadioSnapshotAt>=5000))polling.invalidate();});
  }else{setInterval(()=>refresh(true),5000);}
  // Opt-in: retain frequent checks for privileged sessions and refresh on return.
  if(eventAuth){/* Event controller already started; no status interval. */}
