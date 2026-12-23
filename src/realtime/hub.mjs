@@ -1,3 +1,4 @@
+import { readPluginSkipByHash } from "../routes/radio-skip.mjs";
 import { parsePluginRadioMessage } from "./plugin-radio-protocol.mjs";
 import { readPluginRadioSession, readPluginRadioTrack } from "./plugin-radio-read.mjs";
 import { sha256 } from "../auth.mjs";
@@ -201,16 +202,29 @@ export class RealtimeHub {
   async handlePluginRadioMessage(socket,m,a){
     const session=m.type==="private-session-auth";
     const track=m.type==="plugin-track-read"&&a.radioTrack;
-    if(!session&&!track)return;
-    const key=session?"radioSessionAt":"radioTrackAt",now=Date.now();
-    const type=session?"private-session-status":"plugin-track-state";
+    const skip=m.type==="plugin-skip-read"&&a.radioTrack;
+    if(!session&&!track&&!skip)return;
+    const key=session?"radioSessionAt":track?"radioTrackAt":"radioSkipAt",now=Date.now();
+    const type=session?"private-session-status":track?"plugin-track-state":"plugin-skip-state";
     if(a[key]&&now-a[key]<(session?5000:4000))return;
     const pending=this.pluginRadioPending.get(socket)||new Set();
-    if(pending.has(key))return;
+    if(pending.has(key)||((session||skip)&&(pending.has("radioSessionAt")||pending.has("radioSkipAt"))))return;
     pending.add(key);this.pluginRadioPending.set(socket,pending);
-    socket.serializeAttachment({...a,[key]:now});
+    socket.serializeAttachment({...a,[key]:now,...(session?{radioOwner:null}:{})});
     try{
-      const data=session?await readPluginRadioSession(this.env,m.token):{track:await readPluginRadioTrack(this.env,this.ctx)};
+      let data;
+      if(session){
+        data=await readPluginRadioSession(this.env,m.token);
+        const owner=data.paired?await sha256(m.token):null;
+        const latest=socket.deserializeAttachment();
+        socket.serializeAttachment({...latest,radioOwner:owner});
+      }else if(track)data={track:await readPluginRadioTrack(this.env,this.ctx)};
+      else{
+        if(!a.radioOwner)throw Error("Session required");
+        const response=await readPluginSkipByHash(this.env,a.radioOwner,m.videoId,m.startedAt);
+        if(!response.ok)throw Error("Skip unavailable");
+        data={videoId:m.videoId,startedAt:m.startedAt,status:await response.json()};
+      }
       socket.send(JSON.stringify({version:1,type,success:true,...data}));
     }catch{try{socket.send(JSON.stringify({version:1,type,success:false}));}catch{}}
     finally{pending.delete(key);}
