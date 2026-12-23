@@ -258,7 +258,7 @@
  if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true){if(generation!==presenceGeneration)return false;if(d?.success!==true||!Number.isSafeInteger(d.count)||d.count<0)throw Error("Invalid presence response");}
  paintListenerStatus(d.count);lastDisabledPresenceConfirmed=!browserEnabled&&d?.success===true;if(lastDisabledPresenceConfirmed)lastDisabledPresenceAt=Date.now();if(generation===presenceGeneration&&attempt===presenceAttempt)lastPresenceSucceeded=d?.success===true&&Number.isSafeInteger(d.count)&&d.count>=0;return true;}catch(_){if(generation===presenceGeneration&&attempt===presenceAttempt)lastDisabledPresenceConfirmed=false;return false;}}
  function releaseRadioTabPresence(){
-  presenceGeneration++;
+  presenceGeneration++;lastPresenceSucceeded=false;
   lastDisabledPresenceConfirmed=false;
   invalidateSharedHeartbeat();
   const browserEnabled=updateBrowserTabPresence(false);
@@ -275,7 +275,7 @@
  function recoverVisiblePresence(){if(userEnabled&&!document.hidden&&(lastPresenceRequestAt===null||Date.now()-lastPresenceRequestAt>=(lastPresenceSucceeded?15000:5000)))reportListenerPresence(true);}
  document.addEventListener('visibilitychange',recoverVisiblePresence);
  window.addEventListener('focus',recoverVisiblePresence);
- function setRadioEnabled(enabled){if(radioDiagnosticEnabled)radioDiagnosticTick();const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;}userEnabled=!!enabled;paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
+ function setRadioEnabled(enabled){if(radioDiagnosticEnabled)radioDiagnosticTick();const changed=userEnabled!==!!enabled;if(changed){presenceGeneration++;lastConfirmedEnabledAt=null;lastPresenceSucceeded=false;}userEnabled=!!enabled;paintRadioPower();reportListenerPresence(false,changed);if(!player)return;if(!userEnabled){try{player.pauseVideo();}catch(_){}return;}if(!state.state?.video_id)return;try{const loadedId=player.getVideoData&&player.getVideoData().video_id;if(loadedId!==state.state.video_id||currentVideo!==state.state.video_id||currentStarted!==Number(state.state.started_at)){startTrack(state.state);return;}const target=expectedPosition();const current=player.getCurrentTime?player.getCurrentTime():0;if(Number.isFinite(current)&&Math.abs(current-target)>1.5){lastDriftCorrectionAt=Date.now();player.seekTo(target,true);}player.playVideo();}catch(_){startTrack(state.state);}}
  paintRadioPower();
  // Obie skrzynie korzystają z tego samego losowania Workera i wspólnego salda skipów.
  const chestBalance=$('radioChestSkipBalance'),chestHardBalance=$('radioChestHardSkipBalance');
