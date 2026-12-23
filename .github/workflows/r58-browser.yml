@@ -19,7 +19,7 @@ jobs:
           mv public public-source
           ln -s dist/staging-public public
           trap 'rm public; mv public-source public' EXIT
-          npx playwright test tests/browser/r58-active-radio.spec.mjs --workers=1
+          npx playwright test tests/browser/r58-active-radio.spec.mjs tests/browser/r58-full-page.spec.mjs --workers=1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
