@@ -296,3 +296,15 @@ test('R50 telemetry deadlines recover after wall-clock rollback',async()=>{
   now=1000;await report();assert.equal(calls,mode==='push'?1:2);
  }
 });
+
+test('R52 chat visibility reconciliation avoids recent and in-flight reads',()=>{
+ const source=readFileSync(new URL('../public/js/chat.js',import.meta.url),'utf8');
+ const start=source.indexOf('()=>{if(!document.hidden&&!chatLoading&&');
+ const end=source.indexOf('});',start);
+ assert.ok(start>=0&&end>start);
+ for(const [hidden,loading,age,expected] of [[false,false,9999,0],[false,false,10000,1],[false,true,20000,0],[true,false,20000,0],[false,false,-1,1]]){
+  let calls=0;
+  const handler=vm.runInNewContext('('+source.slice(start,end+1)+')',{document:{hidden},chatLoading:loading,lastChatSnapshotAt:30000,Date:{now:()=>30000+age},polling:{invalidate(){calls++;}}});
+  handler();assert.equal(calls,expected);
+ }
+});
