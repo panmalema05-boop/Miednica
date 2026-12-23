@@ -107,8 +107,15 @@
     if(selected && detail.hidden) show(selected);
   }
   for(const b of root.querySelectorAll("[data-dc-step]")) b.addEventListener("click",()=>{const date=new Date(year,month+Number(b.dataset.dcStep),1);year=date.getFullYear();month=date.getMonth();hide();render();});
-  async function load(){if(loading)return;loading=true;try{const data=shared?await shared.read():await (async()=>{const r=await fetch("/api/discord/calendar");if(!r.ok)throw Error();return r.json();})();events=Array.isArray(data.events)?data.events:[];failed=false;lastSuccessfulAt=Date.now();}catch{failed=true;}finally{loading=false;render();}}
+  async function load(){if(loading)return;loading=true;try{const data=shared?await shared.read():await (async()=>{const r=await fetch("/api/discord/calendar");if(!r.ok)throw Error();return r.json();})();events=Array.isArray(data.events)?data.events:[];failed=false;lastSuccessfulAt=Date.now();}catch{failed=true;}finally{loading=false;render();scheduleCalendar();}}
   const due=()=>lastSuccessfulAt===null||Date.now()<lastSuccessfulAt||Date.now()-lastSuccessfulAt>=600000;
-  render();load();setInterval(()=>{if(!document.hidden&&due())load();},600000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&due())load();});
+  let calendarTimer;
+  function scheduleCalendar(){
+    clearTimeout(calendarTimer);
+    if(document.hidden||loading)return;
+    const delay=failed?600000:due()?0:Math.max(1,600000-(Date.now()-lastSuccessfulAt));
+    calendarTimer=setTimeout(load,delay);
+  }
+  render();load();
+  document.addEventListener("visibilitychange",()=>{clearTimeout(calendarTimer);if(!document.hidden){if(due()&&!loading)load();else scheduleCalendar();}});
 })();
