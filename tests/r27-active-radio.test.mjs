@@ -86,3 +86,17 @@ test('R32b authorization event scheduler steady minute budget',async()=>{
   assert.equal(calls.filter(t=>t>=60000).length,healthy?0:1);
  }
 });
+
+test('R32c active presence uses websocket acknowledgement before HTTP fallback',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('const send=async enabled=>{',source.indexOf('async function performListenerPresence'));
+ const end=source.indexOf('let d;',start);
+ assert.ok(start>=0&&end>start);
+ for(const healthy of [true,false]){
+  let http=0,ws=0;
+  const context={periodic:true,explicit:false,userEnabled:true,listenerClientId:'test',lastConfirmedEnabledAt:null,window:{OSRS_PRESENCE_WS_ENABLED:true},radioRealtime:{refreshPresence:async()=>{ws++;return healthy?{success:true,count:1}:null;}},updateBrowserTabPresence:()=>true,OSRS_RADIO_PRESENCE:{canResume:()=>false},radioFetch:async()=>{http++;return {ok:true,json:async()=>({success:true,count:1})};}};
+  const send=vm.runInNewContext(source.slice(start,end)+';send',context);
+  for(let t=0;t<60;t+=15)assert.equal((await send(true)).success,true);
+  assert.equal(ws,4);assert.equal(http,healthy?0:4);
+ }
+});
