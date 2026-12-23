@@ -16,7 +16,7 @@ test('R58 real browser fetch cadence with simulated playing player and negotiate
   Date.now=()=>now;
   const player={getVideoData:()=>({video_id:'abcdefghijk'}),getDuration:()=>180,getCurrentTime:()=>pos,getPlayerState:()=>1};
   let pending;
-  const opts={player,track:{video_id:'abcdefghijk',started_at:123},playingState:()=>1,send:(url,init)=>pending=fetch(url,init)};
+  const opts={player,reporterId:'r58-browser-client',track:{video_id:'abcdefghijk',started_at:123},playingState:()=>1,send:(url,init)=>pending=fetch(url,init)};
   for(let i=0;i<60;i++){
    now=100000+i*1000;pos=i;pending=null;
    OSRS_RADIO_TELEMETRY.report(opts);
