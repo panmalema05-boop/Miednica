@@ -96,7 +96,7 @@ test('R32c active presence uses websocket acknowledgement before HTTP fallback',
  assert.ok(start>=0&&end>start);
  for(const healthy of [true,false]){
   let http=0,ws=0;
-  const context={periodic:true,explicit:false,userEnabled:true,listenerClientId:'test',lastConfirmedEnabledAt:null,window:{OSRS_PRESENCE_WS_ENABLED:true},radioRealtime:{refreshPresence:async()=>{ws++;return healthy?{success:true,count:1}:null;}},updateBrowserTabPresence:()=>true,OSRS_RADIO_PRESENCE:{canResume:()=>false},radioFetch:async()=>{http++;return {ok:true,json:async()=>({success:true,count:1})};}};
+  const context={generation:0,presenceGeneration:0,attempt:1,presenceAttempt:1,periodic:true,explicit:false,userEnabled:true,listenerClientId:'test',lastConfirmedEnabledAt:null,window:{OSRS_PRESENCE_WS_ENABLED:true},radioRealtime:{refreshPresence:async()=>{ws++;return healthy?{success:true,count:1}:null;}},updateBrowserTabPresence:()=>true,OSRS_RADIO_PRESENCE:{canResume:()=>false},radioFetch:async()=>{http++;return {ok:true,json:async()=>({success:true,count:1})};}};
   const send=vm.runInNewContext(source.slice(start,end)+';send',context);
   for(let t=0;t<60;t+=15)assert.equal((await send(true)).success,true);
   assert.equal(ws,4);assert.equal(http,healthy?0:4);
@@ -237,4 +237,15 @@ test('R44 diagnostics attribute elapsed time to previous power and playback stat
  const api=vm.runInNewContext('let userEnabled=false,player={getPlayerState:()=>1};'+source.slice(start,end)+';({tick:radioDiagnosticTick,power:v=>{radioDiagnosticTick();userEnabled=v;radioDiagnosticTick();},totals:()=>[radioDiagnosticActiveMs,radioDiagnosticPlayingMs]})',{performance:{now:()=>now},window:{YT:{PlayerState:{PLAYING:1}}}});
  now=10000;api.power(true);now=40000;api.power(false);now=60000;api.tick();
  assert.deepEqual(Array.from(api.totals()),[30000,30000]);
+});
+
+test('R45 stale websocket presence fallback never sends obsolete HTTP',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('const send=async enabled=>{',source.indexOf('async function performListenerPresence')),end=source.indexOf('let d;',start);
+ for(const changed of ['generation','attempt','none']){
+  let http=0;
+  const context={generation:0,presenceGeneration:0,attempt:1,presenceAttempt:1,periodic:true,explicit:false,userEnabled:true,listenerClientId:'test',lastConfirmedEnabledAt:null,window:{OSRS_PRESENCE_WS_ENABLED:true},radioRealtime:{refreshPresence:async()=>{if(changed==='generation')context.presenceGeneration++;if(changed==='attempt')context.presenceAttempt++;return null;}},updateBrowserTabPresence:()=>true,OSRS_RADIO_PRESENCE:{canResume:()=>false},radioFetch:async()=>{http++;return {ok:true,json:async()=>({success:true,count:1})};}};
+  const send=vm.runInNewContext(source.slice(start,end)+';send',context);
+  await send(true);assert.equal(http,changed==='none'?1:0);
+ }
 });
