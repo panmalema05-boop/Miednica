@@ -114,3 +114,27 @@ test('server confirmed websocket hints reduce standby HTTP, expire and fall back
   }
  }finally{Date.now=realNow;}
 });
+
+test('R29b five-minute active playback: real browser telemetry, SQL and push at six scales',async()=>{
+ const realNow=Date.now;let now=1000000;Date.now=()=>now;
+ try{
+  for(const size of [1,5,10,25,50,100]){
+   const f=fixture(true,true),clients=Array.from({length:size},(_,i)=>browser(f,i,true,()=>now,true));
+   const windows=[];let previous=0;
+   try{
+    for(let second=0;second<300;second++){
+     now=1000000+second*1000;
+     for(const c of clients)c.report();
+     for(let i=0;i<4;i++)await settle();
+     if(second%60===59){const current=f.metrics().requests;windows.push(current-previous);previous=current;}
+    }
+    const metric=f.metrics();
+    assert.equal(metric.writes,20);
+    assert.equal(f.publishes(),20);
+    assert.ok(windows[0]<=size+3);
+    assert.ok(windows.slice(1).every(n=>n<=4));
+    console.log('R29_ACTIVE_5MIN '+JSON.stringify({size,windows,...metric,peak:Math.max(...windows),steadyPeak:Math.max(...windows.slice(1))}));
+   }finally{f.db.close();}
+  }
+ }finally{Date.now=realNow;}
+});
