@@ -53,38 +53,41 @@
     speakNext();
   }
   const shared=window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true&&window.OSRS_PUBLIC_DISCORD?.createReader("announcements");
-  let loading = false, pending = false;
-  async function loadAnnouncements() {
+  let loading = false, pending = false, dirty = true, lastReadAt = null;
+  async function loadAnnouncements(force = false) {
     if (document.hidden) return;
-    if (loading) { pending = true; return; }
-    loading = true;
+    if (loading) { if (force) pending = true; return; }
+    loading = true; dirty = false;
     try {
       const result=shared?await shared.read():await (async()=>{
         const response=await fetch('/api/header-announcements',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
         if(!response.ok)throw Error('Announcements unavailable');
         return response.json();
       })(), next=result.announcements||{};
+      lastReadAt = Date.now();
       const normalized = { left: normalize(next.left), dragon: normalize(next.dragon), rune: normalize(next.rune) };
       const version = JSON.stringify(normalized);
       if (version === state.version) return;
       state.version = version; state.announcements = normalized; startSequence();
-    } catch (_) { /* Keep last successfully loaded announcements during brief network failures. */ }
-    finally { loading = false; if (pending) { pending = false; loadAnnouncements(); } }
+    } catch (_) { dirty = true; /* Keep last successfully loaded announcements during brief network failures. */ }
+    finally { loading = false; if (pending) { pending = false; loadAnnouncements(true); } }
   }
   let pollTimer;
-  function refreshAnnouncements() {
+  function refreshAnnouncements(force = false) {
+    if (force === true) dirty = true;
     clearTimeout(pollTimer);
     if (document.hidden) return;
-    loadAnnouncements();
-    pollTimer = setTimeout(refreshAnnouncements, 300000);
+    const age = lastReadAt === null ? Infinity : Date.now() - lastReadAt;
+    if (dirty || age < 0 || age >= 300000) loadAnnouncements(force === true);
+    pollTimer = setTimeout(() => refreshAnnouncements(), dirty || age < 0 || !Number.isFinite(age) ? 300000 : Math.max(1000, 300000 - age));
   }
   refreshAnnouncements();
   document.addEventListener('visibilitychange', refreshAnnouncements);
   if (window.OSRS_REALTIME_ANNOUNCEMENTS_ENABLED === true) {
     const factory = window.OSRS_REALTIME_SHARED || window.OSRS_REALTIME;
     if (factory) factory.createClient({
-      onInvalidate(topic) { if (topic === 'header-announcements') { refreshAnnouncements(); } },
-      onAvailability() { refreshAnnouncements(); }
+      onInvalidate(topic) { if (topic === 'header-announcements') { refreshAnnouncements(true); } },
+      onAvailability(available) { if (available === true) refreshAnnouncements(true); else refreshAnnouncements(); }
     }).start();
   }
 })();
