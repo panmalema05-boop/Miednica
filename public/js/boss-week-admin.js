@@ -146,7 +146,7 @@
  const tabs=document.createElement('nav');tabs.className='bw-diagnostic-tabs';tabs.setAttribute('aria-label','Panel Bossa Tygodnia');
  tabs.innerHTML='<button type="button" aria-pressed="true">Boss tygodnia</button><button type="button" aria-pressed="false">Diagnostyka HTTPS</button>';
  const panel=document.createElement('section');panel.id='bw-diagnostics';panel.hidden=true;
- panel.innerHTML='<h2>Diagnostyka HTTPS</h2><p>Pomiar ruchu API docierającego do Workera. Źródła rozpoznawane orientacyjnie. D1: pomiar SQL eksperymentalny, domyślnie wyłączony. Brak danych nie oznacza zera operacji. Pierwsze 5 sekund może być niepełne.</p><div class="bw-flex"><label>Czas pomiaru <select id="diag-minutes"><option>5</option><option selected>15</option><option>30</option><option>60</option></select> min</label><button id="diag-start">Rozpocznij</button><button id="diag-stop">Zatrzymaj</button><button id="diag-refresh">Odśwież</button><button id="diag-export">Eksport JSON</button></div><p id="diag-status" role="status"></p><div class="bw-diag-summary" id="diag-summary"></div><div class="scroll"><table><thead><tr><th>Źródło / metoda / endpoint / status</th><th>Liczba</th><th>SQL</th><th>Odczytane wiersze</th><th>Zapisane wiersze</th><th>Brak metadanych</th><th>Błędy SQL</th></tr></thead><tbody id="diag-rows"></tbody></table></div>';
+ panel.innerHTML='<h2>Diagnostyka HTTPS</h2><p>Pomiar ruchu API docierającego do Workera. Źródła rozpoznawane orientacyjnie. D1: pomiar SQL eksperymentalny, domyślnie wyłączony. Brak danych nie oznacza zera operacji. Pierwsze 5 sekund może być niepełne.</p><div class="bw-flex"><label>Czas pomiaru <select id="diag-minutes"><option>5</option><option selected>15</option><option>30</option><option>60</option></select> min</label><button id="diag-start">Rozpocznij</button><button id="diag-stop">Zatrzymaj</button><button id="diag-refresh">Odśwież</button><button id="diag-export">Eksport JSON</button></div><p id="diag-status" role="status"></p><div class="bw-diag-summary" id="diag-summary"></div><div class="scroll"><table><thead><tr><th>Źródło / metoda / endpoint / status</th><th>Liczba</th><th>SQL</th><th>Odczytane wiersze</th><th>Zapisane wiersze</th><th>Brak metadanych</th><th>Błędy SQL</th></tr></thead><tbody id="diag-rows"></tbody></table></div><h3>Największe skoki ruchu API / 5 s</h3><p id="diag-peak-note"></p><div class="scroll"><table><thead><tr><th>Od startu</th><th>Łącznie HTTP + WS</th><th>Główne źródła</th></tr></thead><tbody id="diag-peaks"></tbody></table></div>';
  layout.before(tabs,panel);
  let diagnosticData=null,diagnosticBusy=false,diagnosticSocket=null,diagnosticRetry=null,diagnosticFailures=0;
  function disconnectDiagnostic(){clearTimeout(diagnosticRetry);diagnosticRetry=null;const old=diagnosticSocket;diagnosticSocket=null;if(old)old.close();}
@@ -166,6 +166,14 @@
    diagnosticData=d;
    $('diag-status').textContent=d?(d.active?'Pomiar trwa':'Pomiar zakończony'):'Brak pomiaru';
    $('diag-summary').textContent=d?'HTTP: '+(d.http??d.total)+' · Próby WS: '+(d.upgrades??0)+' · HTTP/min: '+((d.http??d.total)*60000/Math.max(1000,d.elapsedMs)).toFixed(1)+' · Szczyt/5 s: '+Math.max(0,...Object.values(d.buckets)):'';
+   $('diag-peaks').replaceChildren();
+   $('diag-peak-note').textContent=!d?.endpointBuckets?'Brak szczegółowego rozkładu dla tego pomiaru.':d.endpointBucketOmitted?'Limit szczegółów: pominięte przypisania '+d.endpointBucketOmitted:'Rozkład według źródła, metody i endpointu.';
+   if(d?.endpointBuckets){
+    for(const [bucket,total] of Object.entries(d.buckets||{}).sort((a,b)=>b[1]-a[1]||Number(a[0])-Number(b[0])).slice(0,10)){
+     const sources=Object.entries(d.endpointBuckets).map(([key,cells])=>[key,cells[bucket]||0]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+     const tr=document.createElement('tr');for(const v of [Number(bucket)*5+' s',total,sources.slice(0,5).map(([key,n])=>key+': '+n).join(' · ')||'—']){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}$('diag-peaks').append(tr);
+    }
+   }
    $('diag-rows').replaceChildren();
    for(const [key,count] of Object.entries(d?.rows||{}).sort((a,b)=>b[1]-a[1])){const m=d.d1?.[key];const tr=document.createElement('tr');for(const v of [key,count,m?.statements??'—',m?.rowsRead??'—',m?.rowsWritten??'—',m?.unreported??'—',m?.errors??'—']){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}$('diag-rows').append(tr);}
    $('diag-start').disabled=!!d?.active;$('diag-stop').disabled=!d?.active;$('diag-export').disabled=!d;
