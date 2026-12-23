@@ -11,3 +11,16 @@ test('diagnostic control traffic and assets excluded',()=>{
 test('browser telemetry is not classified as plugin merely by route',()=>{
  assert.equal(classifyDiagnostic(new Request('https://miednica.site/api/radio/plugin/track-progress',{headers:{'Sec-Fetch-Site':'same-origin'}})).source,'browser-indicated');
 });
+
+test('known routes are individually classified without query data',()=>{
+ for(const path of ['/api/radio/plugin/status','/api/radio/plugin/listener-events','/api/radio/plugin/pair/status','/api/radio/plugin/snapshot','/api/admin/status','/api/clan-coffer','/api/party-finder','/api/ge-prices','/api/wom/activity']){
+ const result=classifyDiagnostic(new Request('https://miednica.site'+path+'?token=private',{method:'POST',headers:{'User-Agent':'okhttp'}}));
+ assert.deepEqual(result,{endpoint:path,source:'plugin-indicated',method:'POST',upgrade:false});
+ }
+});
+test('unknown paths remain bounded labels',()=>{
+ for(const path of ['/api/radio/plugin/pair/private-id','/api/private-id','/api/clan/private-id']){
+ const result=classifyDiagnostic(new Request('https://miednica.site'+path));
+ assert.ok(!JSON.stringify(result).includes('private-id'));
+ }
+});
