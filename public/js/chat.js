@@ -533,14 +533,15 @@
                                 healthySpreadMs: window.OSRS_REALTIME_POLL_SPREAD_ENABLED === true ? 6000 : 0
                             });
                             const realtime = window.OSRS_REALTIME_SHARED || window.OSRS_REALTIME;
+                            let chatRealtimeAvailable=false;
                             const client = realtime.createClient({
                                 onInvalidate(topic) { if (topic === 'chat') polling.invalidate(); },
-                                onAvailability(value) { polling.setAvailable(value); }
+                                onAvailability(value) { chatRealtimeAvailable=value===true; polling.setAvailable(value); }
                             });
                             chatRefreshTimer = { polling, client };
                             polling.start();
                             client.start();
-                            if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!chatLoading&&(Date.now()<lastChatSnapshotAt||Date.now()-lastChatSnapshotAt>=10000))polling.invalidate();});
+                            if(window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true)document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!chatLoading&&(Date.now()<lastChatSnapshotAt||Date.now()-lastChatSnapshotAt>=(chatRealtimeAvailable?60000:10000)))polling.invalidate();});
                         } else {
                             loadChatMessages();
                             chatRefreshTimer = window.setInterval(loadChatMessages, 10000);
