@@ -15,7 +15,11 @@ jobs:
           node-version: '24'
       - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
       - run: node scripts/build-staging.mjs radio-r27
-      - run: npx playwright test tests/browser/r58-active-radio.spec.mjs --workers=1
+      - run: |
+          mv public public-source
+          ln -s dist/staging-public public
+          trap 'rm public; mv public-source public' EXIT
+          npx playwright test tests/browser/r58-active-radio.spec.mjs --workers=1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
