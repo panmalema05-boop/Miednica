@@ -1,10 +1,11 @@
 import {test,expect} from '@playwright/test';
-for(const healthy of [false,true])test('R58 full page active playback endpoint inventory '+(healthy?'healthy WS':'HTTP fallback'),async({page})=>{
- test.setTimeout(120000);
+for(const healthy of [false,true,'recovery'])test('R58 full page active playback endpoint inventory '+(healthy==='recovery'?'WS loss and recovery':healthy?'healthy WS':'HTTP fallback'),async({page})=>{
+ test.setTimeout(healthy==='recovery'?240000:120000);
  const origin='http://127.0.0.1:4173',counts={},buckets={},track={video_id:'abcdefghijk',started_at:Date.now(),title:'Fixture',duration:600};
- let measuring=false,measurementStart=0;
+ let measuring=false,measurementStart=0,allowSocket=true;const sockets=new Set();
  await page.routeWebSocket('**/*',ws=>{
-  if(!healthy||new URL(ws.url()).pathname!=='/api/realtime'){ws.close({code:1013});return;}
+  if(!healthy||!allowSocket||new URL(ws.url()).pathname!=='/api/realtime'){ws.close({code:1013});return;}
+  sockets.add(ws);ws.onClose(()=>sockets.delete(ws));
   setTimeout(()=>{ws.send(JSON.stringify({version:1,type:'presence-ready',alarmSupported:true}));ws.send(JSON.stringify({version:1,type:'auth-status-ready'}));},100);
   ws.onMessage(raw=>{try{const m=JSON.parse(raw);if(m.type==='presence-refresh')ws.send(JSON.stringify({version:1,type:'presence-ack',requestId:m.requestId,success:true,count:1}));}catch{}});
  });
@@ -38,7 +39,19 @@ for(const healthy of [false,true])test('R58 full page active playback endpoint i
  await page.locator('#radioPowerBtn').evaluate(el=>el.click());
  await expect.poll(()=>page.evaluate(()=>window.r58Playing===true)).toBe(true);
  await page.waitForTimeout(5000);
- measurementStart=Date.now();measuring=true;await page.waitForTimeout(60000);measuring=false;
+ measurementStart=Date.now();measuring=true;
+ if(healthy==='recovery'){
+  await page.waitForTimeout(20000);allowSocket=false;
+  for(const ws of sockets)ws.close({code:1013});
+  await page.waitForTimeout(20000);allowSocket=true;
+  await page.waitForTimeout(100000);measuring=false;
+  console.log('R59_RECOVERY '+JSON.stringify({counts,buckets}));
+  expect(counts['GET /api/radio']).toBeGreaterThan(2);
+  expect(counts['POST /api/radio/plugin/track-progress']).toBeGreaterThanOrEqual(8);
+  expect(counts['POST /api/radio/plugin/track-progress']).toBeLessThanOrEqual(12);
+  return;
+ }
+ await page.waitForTimeout(60000);measuring=false;
  console.log((healthy?'R58_FULL_PAGE_HEALTHY ':'R58_FULL_PAGE_FALLBACK ')+JSON.stringify(counts));
  console.log('R58_FIVE_SECOND_PEAK '+JSON.stringify({healthy,buckets,peak:Math.max(0,...Object.values(buckets))}));
  expect(counts['POST /api/radio/plugin/track-progress']).toBeGreaterThanOrEqual(3);
