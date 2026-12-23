@@ -282,3 +282,17 @@ test('R48 delayed telemetry acknowledgement extends cross-tab reuse without shif
  now=5000;await report({...sample,at:now,currentTime:15},send);assert.equal(calls,1);
  now=7000;await report({...sample,at:now,currentTime:17},send);assert.equal(calls,2);
 });
+
+test('R50 telemetry deadlines recover after wall-clock rollback',async()=>{
+ for(const mode of ['failure','standby','push']){
+  let now=100000,calls=0;
+  const window={OSRS_ADAPTIVE_TELEMETRY_ENABLED:true,OSRS_GLOBAL_TELEMETRY_ENABLED:true,OSRS_TELEMETRY_WS_ENABLED:true};
+  const api=vm.runInNewContext(source+';OSRS_RADIO_TELEMETRY',{window,Date:{now:()=>now},setTimeout:()=>1,clearTimeout(){},AbortController});
+  const track={video_id:'abcdefghijk',started_at:1};
+  const player={getVideoData:()=>({video_id:track.video_id}),getDuration:()=>200,getCurrentTime:()=>10,getPlayerState:()=>1};
+  const report=async()=>{api.report({player,track,playingState:()=>1,reporterId:'test',send:async()=>{calls++;return {ok:mode!=='failure',clone:()=>({json:async()=>({reporter:false,retryAfterMs:22000})})};}});for(let i=0;i<30;i++)await Promise.resolve();};
+  if(mode==='push')api.observeLease({videoId:track.video_id,startedAt:1,expiresAt:122000},track,100000);
+  await report();assert.equal(calls,mode==='push'?0:1);
+  now=1000;await report();assert.equal(calls,mode==='push'?1:2);
+ }
+});
