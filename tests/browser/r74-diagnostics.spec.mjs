@@ -1,16 +1,21 @@
 import {test,expect} from '@playwright/test';
 const html="<!doctype html><html lang=\"pl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Boss tygodnia • Mennica</title><link rel=\"stylesheet\" href=\"/css/boss-week.css\"><link rel=\"stylesheet\" href=\"/css/clan-ranks.css\">\n<body class=\"bw-admin\"><header class=\"bw-admin-head\"><a href=\"/\">← Mennica</a><h1>Boss tygodnia</h1></header><output id=\"message\" role=\"status\"></output>\n<main class=\"bw-admin-layout\"><section class=\"bw-round-panel\"><div class=\"bw-flex\"><h2>Konkursy i archiwum</h2><select id=\"rounds\" aria-label=\"Konkurs\"></select><button id=\"refresh\">Odśwież</button></div>\n<p id=\"info\"></p><div id=\"goals\"></div><div id=\"controls\"><button id=\"pause\"></button><button id=\"visibility\"></button><button id=\"extend\">Przedłuż</button><button id=\"finish\">Zakończ</button><button id=\"reset\">Wyzeruj i zachowaj archiwum</button></div></section>\n<section class=\"bw-create-panel\"><h2>Nowy konkurs</h2><form id=\"create\"><label>Nazwa <input id=\"title\" maxlength=\"60\" required value=\"Boss tygodnia\"></label>\n<div id=\"bosses\"></div><p>Terminy według czasu w Warszawie</p><label>Start <input id=\"start\" type=\"datetime-local\" required></label><label>Koniec <input id=\"end\" type=\"datetime-local\" required></label><button>Utwórz konkurs</button></form></section>\n<section id=\"scores\"><div class=\"bw-flex\"><h2>Wkład graczy</h2><button id=\"csv\">Pobierz wyniki CSV</button></div><div class=\"scroll\"><table><thead><tr><th>Gracz</th><th>Boss</th><th>KC</th></tr></thead><tbody id=\"ranking\"></tbody></table></div>\n<form id=\"adjust\"><h2>Korekta KC</h2><input placeholder=\"Nick\" id=\"player\" maxlength=\"12\" required> <select id=\"boss\" aria-label=\"Boss\"></select> <input type=\"number\" placeholder=\"± KC\" required id=\"delta\"> <input placeholder=\"Powód korekty\" maxlength=\"160\" required id=\"reason\"> <button>Zatwierdź</button></form>\n<h2>Ostatnie operacje</h2><div class=\"scroll\"><table><thead><tr><th>Czas</th><th>Gracz</th><th>Boss</th><th>Zmiana</th><th>Operacja</th></tr></thead><tbody id=\"history\"></tbody></table></div></section></main>\n<script src=\"/js/clan-ranks.js\"></script><script src=\"/js/boss-week-admin.js\"></script></body></html>";
 test('diagnostics is inside boss admin and uses live socket without polling',async({page})=>{
- let controls=0, sockets=0;
+ let controls=0, sockets=0, live;
  await page.route('**/admin/boss-tygodnia',r=>r.fulfill({contentType:'text/html',body:html}));
  await page.route('**/api/**',r=>{if(r.request().url().includes('/diagnostics'))controls++;return r.fulfill({json:{round:null,rounds:[],members:[]}});});
- await page.routeWebSocket('**/api/boss-week/diagnostics',ws=>{sockets++;ws.send(JSON.stringify({type:'diagnostic',data:{active:true,total:25,http:24,upgrades:1,elapsedMs:60000,buckets:{0:7},rows:{'browser GET /api/radio HTTP 200':24},d1:{'browser GET /api/radio HTTP 200':{statements:30,rowsRead:40,rowsWritten:0,unreported:1,errors:0}}}}));});
+ await page.routeWebSocket('**/api/boss-week/diagnostics',ws=>{live=ws;sockets++;ws.send(JSON.stringify({type:'diagnostic',data:{active:true,total:25,http:24,upgrades:1,elapsedMs:60000,buckets:{0:7},rows:{'browser GET /api/radio HTTP 200':24},d1:{'browser GET /api/radio HTTP 200':{statements:30,rowsRead:40,rowsWritten:0,unreported:1,errors:0}}}}));});
  await page.goto('/admin/boss-tygodnia');
  await page.getByRole('button',{name:'Diagnostyka HTTPS'}).click();
  await expect(page.locator('#diag-summary')).toContainText('HTTP/min: 24.0');
  await expect(page.locator('#diag-rows')).toContainText('/api/radio');
  await expect(page.locator('.bw-admin-layout')).toBeHidden();
  await expect(page.locator('#diag-stop')).toBeEnabled();
+ await expect(page.locator('#diag-peak-note')).toContainText('Brak szczegółowego rozkładu');
+ live.send(JSON.stringify({type:'diagnostic',data:{active:true,total:25,http:24,upgrades:1,elapsedMs:60000,buckets:{0:7,3:18},rows:{},endpointBuckets:{'plugin-indicated POST /api/radio/plugin/status HTTP':{3:12},'browser-indicated GET /api/radio HTTP':{0:7,3:6}},endpointBucketOmitted:0}}));
+ await expect(page.locator('#diag-peaks tr').first()).toContainText('15 s');
+ await expect(page.locator('#diag-peaks tr').first()).toContainText('/api/radio/plugin/status HTTP: 12');
+ await expect(page.locator('#diag-peaks tr')).toHaveCount(2);
  expect(controls).toBe(0);expect(sockets).toBe(1);
  await page.getByRole('button',{name:'Boss tygodnia',exact:true}).click();
  await expect(page.locator('.bw-admin-layout')).toBeVisible();
