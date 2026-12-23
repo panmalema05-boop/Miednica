@@ -163,3 +163,21 @@ test('R54 telemetry load during websocket loss at six scales',async()=>{
   }
  }finally{Date.now=realNow;}
 });
+
+test('R54b standby takes over after owner disappears without websocket',async()=>{
+ const realNow=Date.now;let now=1000000;Date.now=()=>now;
+ const f=fixture(true,false);
+ try{
+  const owner=browser(f,0,true,()=>now),standby=browser(f,1,true,()=>now);
+  let takeover=null;
+  for(let second=0;second<60;second++){
+   now=1000000+second*1000;
+   if(second<=15)owner.report();
+   standby.report();for(let i=0;i<4;i++)await settle();
+   const row=f.db.prepare('SELECT reporter_id FROM radio_plugin_track_progress').get();
+   if(row?.reporter_id.endsWith('0001')){takeover=second;break;}
+  }
+  assert.ok(takeover!==null&&takeover>=37&&takeover<=59,String(takeover));
+  console.log('R54_FAILOVER '+JSON.stringify({takeover,secondsSinceLastOwner:takeover-15,...f.metrics()}));
+ }finally{f.db.close();Date.now=realNow;}
+});
