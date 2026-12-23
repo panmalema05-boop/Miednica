@@ -450,3 +450,18 @@ test('R56 delayed owner confirmation cannot extend shared cache beyond original 
  now=121000;assert.equal(await share(sample(),send),null);
  now=122000;await share(sample(),send);assert.equal(calls,2);
 });
+
+test('R61 scheduler bounds consecutive failures and resets on explicit recovery',async()=>{
+ let now=0,id=0,ok=false;const timers=new Map(),calls=[];
+ const window={setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id;},clearTimeout(key){timers.delete(key);}};
+ vm.runInNewContext(pollingSource,{window});
+ const poll=window.OSRS_REALTIME_POLLING.create({refresh:async()=>{calls.push(now);return ok;},fallbackMs:5000,healthyMs:60000,retryOnError:true,failureBackoffMaxMs:30000});
+ const drain=async()=>{for(let i=0;i<10;i++)await Promise.resolve();};
+ poll.start();await drain();
+ for(now=1000;now<60000;now+=1000){for(const [key,t] of [...timers])if(t.at<=now){timers.delete(key);t.fn();}await drain();}
+ assert.deepEqual(calls,[0,5000,15000,35000]);
+ ok=true;poll.invalidate();await drain();
+ assert.equal(calls.at(-1),60000);
+ assert.equal([...timers.values()][0].at,65000);
+ poll.stop();
+});
