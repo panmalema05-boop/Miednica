@@ -378,3 +378,17 @@ test('R55 shared negotiated heartbeat suppresses standby tabs but permits owner 
  now=115000;await share(sample(),send);assert.equal(calls,2);
  now=116000;await share(sample(true),send);assert.equal(calls,3);
 });
+
+test('R55 shared cache retains legacy cadence and never suppresses a changed playback sample',async()=>{
+ let now=100000,calls=0;const map=new Map();
+ const window={navigator:{locks:{request:async(k,o,fn)=>fn({})}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
+ const share=vm.runInNewContext(source+';reportSharedRadioTelemetry',{window,Date:{now:()=>now}});
+ const send=async()=>{calls++;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:9000})})};};
+ const sample=(overrides={})=>({id:'abcdefghijk',startedAt:1,playing:true,duration:180,currentTime:(now-100000)/1000,at:now,leased:true,ownsTrack:false,...overrides});
+ await share(sample(),send);
+ now+=2000;assert.equal(await share(sample(),send),null);
+ now+=1000;await share(sample(),send);assert.equal(calls,2);
+ now+=1000;await share(sample({playing:false}),send);assert.equal(calls,3);
+ now+=1000;await share(sample({startedAt:2}),send);assert.equal(calls,4);
+ now+=1000;await share(sample({startedAt:2,currentTime:90}),send);assert.equal(calls,5);
+});
