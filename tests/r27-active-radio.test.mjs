@@ -182,3 +182,14 @@ test('R40 disconnect reuses running radio reconciliation without losing push inv
   poll.stop();
  }
 });
+
+test('R41 concurrent tabs send one advance POST and no redundant follower GET',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('let advanceInFlight=false'),end=source.indexOf('window.onYouTubeIframeAPIReady',start);
+ let held=false,posts=0,reads=0,release;
+ const locks={async request(key,options,fn){assert.equal(options.ifAvailable,true);if(held)return fn(null);held=true;try{return await fn({});}finally{held=false;}}};
+ const make=()=>{const state={state:{video_id:'old',started_at:1}},YT={PlayerState:{ENDED:0,PLAYING:1}};return vm.runInNewContext(source.slice(start,end)+';autoAdvance',{state,window:{YT,navigator:{locks}},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;await new Promise(resolve=>release=resolve);state.state={video_id:'new',started_at:2};return {ok:true,json:async()=>({success:true})};}});};
+ const tabs=Array.from({length:25},make);
+ const first=tabs[0]();await Promise.all(tabs.slice(1).map(advance=>advance()));
+ assert.equal(posts,1);assert.equal(reads,0);release();await first;assert.equal(reads,0);
+});
