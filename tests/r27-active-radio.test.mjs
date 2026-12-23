@@ -392,3 +392,12 @@ test('R55 shared cache retains legacy cadence and never suppresses a changed pla
  now+=1000;await share(sample({startedAt:2}),send);assert.equal(calls,4);
  now+=1000;await share(sample({startedAt:2,currentTime:90}),send);assert.equal(calls,5);
 });
+
+test('R55 paused shared samples retain short cadence even with negotiated lease',async()=>{
+ let now=100000,calls=0;const map=new Map();
+ const window={navigator:{locks:{request:async(k,o,fn)=>fn({})}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
+ const share=vm.runInNewContext(source+';reportSharedRadioTelemetry',{window,Date:{now:()=>now}});
+ const send=async()=>{calls++;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};};
+ const sample=()=>({id:'abcdefghijk',startedAt:1,playing:false,duration:180,currentTime:10,at:now,leased:true,ownsTrack:false});
+ await share(sample(),send);now+=3000;await share(sample(),send);assert.equal(calls,2);
+});
