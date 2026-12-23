@@ -18,7 +18,7 @@ jobs:
       - run: node --test tests/diagnostics-*.test.mjs
       - run: node --test tests/*.test.mjs
       - run: node scripts/build-realtime-release.mjs radio-r27
-      - run: bash -n scripts/r75-activate.sh && node --check scripts/r75-public-security-smoke.mjs
+      - run: bash -n scripts/r75-activate.sh && bash -n scripts/r81-activate.sh && cmp wrangler.r75.candidate.jsonc wrangler.r81.candidate.jsonc && node --check scripts/r75-public-security-smoke.mjs
       - run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';import assert from 'node:assert/strict';
