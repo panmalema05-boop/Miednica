@@ -427,3 +427,15 @@ test('R56 shared cache reduces redundant same-browser attempts at six scales',as
   console.log('R56_SHARED_CACHE '+JSON.stringify({size,calls}));
  }
 });
+
+test('R56 shared cache recovers after owner stops and storage becomes unavailable',async()=>{
+ let now=100000,calls=0,broken=false;const map=new Map();
+ const window={navigator:{locks:{request:async(k,o,fn)=>fn({})}},localStorage:{getItem:k=>{if(broken)throw Error('storage');return map.get(k)||null;},setItem:(k,v)=>{if(broken)throw Error('storage');map.set(k,v);}}};
+ const share=vm.runInNewContext(source+';reportSharedRadioTelemetry',{window,Date:{now:()=>now}});
+ const send=async()=>{calls++;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};};
+ const sample=(ownsTrack=false)=>({id:'abcdefghijk',startedAt:1,playing:true,duration:180,currentTime:(now-100000)/1000,at:now,leased:true,ownsTrack});
+ await share(sample(true),send);
+ now+=14000;assert.equal(await share(sample(),send),null);
+ now+=1000;await share(sample(),send);assert.equal(calls,2);
+ broken=true;now+=1000;await share(sample(),send);assert.equal(calls,3);
+});
