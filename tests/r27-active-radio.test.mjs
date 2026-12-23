@@ -346,3 +346,22 @@ test('R53 sustained reconciliation with a five-minute websocket outage',async()=
  assert.ok(buckets[20]<=2,JSON.stringify(buckets));
  console.log('R53 reconciliation outage',JSON.stringify({total:calls.length,peak:Math.max(...buckets),buckets}));
 });
+
+test('R53 chat reconciliation over an hour with five-minute websocket outage',async()=>{
+ let now=0,id=0;const timers=new Map(),calls=[];
+ const window={setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id;},clearTimeout(key){timers.delete(key);}};
+ vm.runInNewContext(pollingSource,{window});
+ const poll=window.OSRS_REALTIME_POLLING.create({refresh:async()=>{calls.push(now);return true;},fallbackMs:10000,healthyMs:300000,retryOnError:true,reuseInFlightOnDisconnect:true});
+ poll.setAvailable(true);poll.start();
+ for(let t=0;t<3600000;t+=1000){
+  now=t;if(t===900000)poll.setAvailable(false);if(t===1200000)poll.setAvailable(true);
+  for(const [key,timer] of [...timers])if(timer.at<=now){timers.delete(key);timer.fn();}
+  for(let i=0;i<10;i++)await Promise.resolve();
+ }
+ poll.stop();
+ const outage=calls.filter(t=>t>=900000&&t<1200000).length;
+ assert.equal(outage,30);
+ assert.ok(calls.filter(t=>t<900000).length<=3);
+ assert.ok(calls.filter(t=>t>=1200000).length<=9);
+ console.log('R53 chat outage',JSON.stringify({total:calls.length,outage}));
+});
