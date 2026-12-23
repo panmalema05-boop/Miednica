@@ -229,3 +229,12 @@ test('R43 lock failure falls back only while the original track is current',asyn
   await advance();assert.equal(posts,changed?0:1);assert.equal(reads,0);
  }
 });
+
+test('R44 diagnostics attribute elapsed time to previous power and playback state',()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('let radioDiagnosticActiveMs='),end=source.indexOf('let radioDiagnosticStart=',start);
+ let now=0;
+ const api=vm.runInNewContext('let userEnabled=false,player={getPlayerState:()=>1};'+source.slice(start,end)+';({tick:radioDiagnosticTick,power:v=>{radioDiagnosticTick();userEnabled=v;radioDiagnosticTick();},totals:()=>[radioDiagnosticActiveMs,radioDiagnosticPlayingMs]})',{performance:{now:()=>now},window:{YT:{PlayerState:{PLAYING:1}}}});
+ now=10000;api.power(true);now=40000;api.power(false);now=60000;api.tick();
+ assert.deepEqual(Array.from(api.totals()),[30000,30000]);
+});
