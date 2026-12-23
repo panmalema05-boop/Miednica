@@ -2,6 +2,12 @@ name: R58 isolated browser playback
 on:
   push:
     branches: [optimization/r24-active-radio]
+    paths:
+      - 'public/**'
+      - 'scripts/**'
+      - 'tests/browser/**'
+      - 'playwright.config.mjs'
+      - '.github/workflows/r58-browser.yml'
 concurrency:
   group: r58-browser-${{ github.ref }}
   cancel-in-progress: true
