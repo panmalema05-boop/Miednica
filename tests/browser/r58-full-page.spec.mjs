@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
 for(const healthy of [false,true])test('R58 full page active playback endpoint inventory '+(healthy?'healthy WS':'HTTP fallback'),async({page})=>{
  test.setTimeout(120000);
- const origin='http://127.0.0.1:4173',counts={},track={video_id:'abcdefghijk',started_at:Date.now(),title:'Fixture',duration:600};
- let measuring=false;
+ const origin='http://127.0.0.1:4173',counts={},buckets={},track={video_id:'abcdefghijk',started_at:Date.now(),title:'Fixture',duration:600};
+ let measuring=false,measurementStart=0;
  await page.routeWebSocket('**/*',ws=>{
   if(!healthy||new URL(ws.url()).pathname!=='/api/realtime'){ws.close({code:1013});return;}
   setTimeout(()=>{ws.send(JSON.stringify({version:1,type:'presence-ready',alarmSupported:true}));ws.send(JSON.stringify({version:1,type:'auth-status-ready'}));},100);
@@ -12,7 +12,7 @@ for(const healthy of [false,true])test('R58 full page active playback endpoint i
   const u=new URL(route.request().url());
   if(u.origin!==origin)return route.abort();
   if(!u.pathname.startsWith('/api/'))return route.continue();
-  if(measuring){const key=route.request().method()+' '+u.pathname;counts[key]=(counts[key]||0)+1;}
+  if(measuring){const key=route.request().method()+' '+u.pathname;counts[key]=(counts[key]||0)+1;const bucket=Math.floor((Date.now()-measurementStart)/5000);buckets[bucket]=(buckets[bucket]||0)+1;}
   let body={},status=200;
   if(u.pathname==='/api/radio')body={state:track,queue:[],listenerCount:1,serverNow:Date.now()};
   else if(u.pathname==='/api/radio/plugin/track-progress')body={reporter:true,leaseMs:22000};
@@ -38,8 +38,9 @@ for(const healthy of [false,true])test('R58 full page active playback endpoint i
  await page.locator('#radioPowerBtn').evaluate(el=>el.click());
  await expect.poll(()=>page.evaluate(()=>window.r58Playing===true)).toBe(true);
  await page.waitForTimeout(5000);
- measuring=true;await page.waitForTimeout(60000);measuring=false;
+ measurementStart=Date.now();measuring=true;await page.waitForTimeout(60000);measuring=false;
  console.log((healthy?'R58_FULL_PAGE_HEALTHY ':'R58_FULL_PAGE_FALLBACK ')+JSON.stringify(counts));
+ console.log('R58_FIVE_SECOND_PEAK '+JSON.stringify({healthy,buckets,peak:Math.max(0,...Object.values(buckets))}));
  expect(counts['POST /api/radio/plugin/track-progress']).toBeGreaterThanOrEqual(3);
  expect(counts['POST /api/radio/plugin/track-progress']).toBeLessThanOrEqual(5);
  if(healthy){expect(counts['GET /api/radio']||0).toBeLessThanOrEqual(2);expect(counts['GET /api/chat']||0).toBeLessThanOrEqual(1);}else expect(counts['GET /api/radio']).toBeGreaterThan(0);
