@@ -34,6 +34,6 @@ export class RealtimeHub extends DurableObject {
   publishTelemetryLease(videoId,startedAt,expiresAt){return this.core.publishTelemetryLease(videoId,startedAt,expiresAt);}
   readRadioPublic(){return this.core.readRadioPublic();}
   webSocketMessage(...args){if(args[0].deserializeAttachment?.()?.diagnostic){args[0].close(1008,"Read only");return;}return this.core.webSocketMessage(...args);}
-  webSocketClose(...args){return this.core.webSocketClose(...args);}
-  webSocketError(...args){return this.core.webSocketError(...args);}
+  webSocketClose(...args){if(args[0].deserializeAttachment?.()?.diagnostic)return;return this.core.webSocketClose(...args);}
+  webSocketError(...args){if(args[0].deserializeAttachment?.()?.diagnostic)return;return this.core.webSocketError(...args);}
 }
