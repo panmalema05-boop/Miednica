@@ -1,0 +1,28 @@
+# R57 validation checkpoint
+
+Baseline: 42dea753247eb89ab5aff6467c53ef8e11f5e2dc
+Candidate: cac0fcb79135fa34acbed5ac8df58ba75058c889
+CI: https://github.com/panmalema05-boop/Miednica/actions/runs/51320715794 (success)
+
+## Change inventory
+- .github/workflows/r28-isolated-radio.yml: +31 / -0
+- public/js/chat.js: +4 / -2
+- public/js/radio-presence.js: +1 / -1
+- public/js/radio-telemetry.js: +22 / -14
+- public/js/radio.js: +90 / -37
+- public/js/realtime-polling.js: +2 / -2
+- scripts/staging-profile.mjs: +3 / -1
+- src/routes/radio-telemetry.mjs: +5 / -4
+- tests/r27-active-radio.test.mjs: +452 / -0
+- tests/radio-reporter-lease.test.mjs: +80 / -13
+
+## Verified isolated results
+- Shared-cache simulation: 4 sends/min at 1, 5, 10, 25, 50, 100 tabs.
+- Two-client HTTP-only failover scenario: 29 seconds after last owner sample.
+- Prior SQL fixture: 4 successful writes/min; independent clients without WS still generate up to 301 requests/min at 100 listeners.
+
+## R58 acceptance
+Use a staging deployment only, with radioDiagnostics=1. Record 10 minutes of active playback, track transitions, background tab and reconnect; separate radio fetch attempts, page resources and plugin network attempts. Do not sum overlapping browser counters. Record 60-second windows and five-second peaks. No production deployment or schema changes authorized.
+
+## Rollback
+Keep baseline and candidate SHAs. Restore prior frontend profile and backend release together if staging regression occurs. Verify pairing, coffer, radio, chat and plugin API. Production rollback requires explicit authorization.
