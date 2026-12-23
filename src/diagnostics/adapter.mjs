@@ -7,6 +7,10 @@ export async function diagnosticControl(request,env,url){
  if(env.DIAGNOSTICS_ENABLED!=='true')return reply({error:'Diagnostyka wyłączona'},404);
  if(!await isAdmin(request,env))return reply({error:'Brak uprawnień'},403);
  const hub=target(env);if(!hub)return reply({error:'Niedostępne'},503);
+ if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
+  if(request.headers.get('Origin')!==url.origin)return reply({error:'Niedozwolone źródło'},403);
+  return hub.fetch(new Request('https://diagnostics.internal/diagnostic-connect',{headers:{Upgrade:'websocket'}}));
+ }
  if(request.method==='GET')return reply(await hub.diagnosticSnapshot());
  if(request.method!=='POST')return reply({error:'Metoda niedozwolona'},405);
  if(request.headers.get('Origin')!==url.origin)return reply({error:'Niedozwolone źródło'},403);
