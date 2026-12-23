@@ -24,7 +24,7 @@
   }catch(_){}});observer.observe({entryTypes:['resource']});
  }catch(_){}
 
- const radioDiagnosticCounts=new Map();
+ const radioDiagnosticCounts=new Map(),radioDiagnosticBuckets=new Map();
  let radioDiagnosticActiveMs=0,radioDiagnosticPlayingMs=0,radioDiagnosticWasPlaying=false,radioDiagnosticLastTick=performance.now();
  function radioDiagnosticTick(){const now=performance.now(),elapsed=Math.max(0,now-radioDiagnosticLastTick);if(userEnabled)radioDiagnosticActiveMs+=elapsed;if(radioDiagnosticWasPlaying)radioDiagnosticPlayingMs+=elapsed;radioDiagnosticLastTick=now;try{radioDiagnosticWasPlaying=!!(userEnabled&&player&&player.getPlayerState()===window.YT?.PlayerState?.PLAYING);}catch(_){radioDiagnosticWasPlaying=false;}}
  let radioDiagnosticStart=Date.now();
@@ -35,7 +35,7 @@
     if(url.origin===location.origin&&url.pathname.startsWith('/api/')){
      const path=/^\/api\/(?:radio(?:\/(?:listeners|advance|admin|skip|queue-skip|reorder|plugin\/track-progress))?|admin\/status|clue\/(?:balance|draw|use))$/.test(url.pathname)?url.pathname:'other-api';
      const key=(options?.method||'GET').toUpperCase()+' '+path;
-     radioDiagnosticCounts.set(key,(radioDiagnosticCounts.get(key)||0)+1);
+     radioDiagnosticCounts.set(key,(radioDiagnosticCounts.get(key)||0)+1);const bucket=Math.floor(Math.max(0,Date.now()-radioDiagnosticStart)/5000);radioDiagnosticBuckets.set(bucket,(radioDiagnosticBuckets.get(bucket)||0)+1);
     }
    }catch(_){}
   }
@@ -43,9 +43,9 @@
  }
  if(radioDiagnosticEnabled)setInterval(()=>{
   const now=Date.now();radioDiagnosticTick();
-  if(radioDiagnosticActiveMs>0||radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioDiagnosticCounts)});
+  if(radioDiagnosticActiveMs>0||radioDiagnosticCounts.size)console.info('[Mennica radio HTTP]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioDiagnosticCounts.values()].reduce((a,b)=>a+b,0),peak5Seconds:Math.max(0,...radioDiagnosticBuckets.values()),fiveSecondBuckets:Object.fromEntries(radioDiagnosticBuckets),endpoints:Object.fromEntries(radioDiagnosticCounts)});
   if(radioDiagnosticActiveMs>0||radioResourceCounts.size)console.info('[Mennica page API resources]',{seconds:Math.round((now-radioDiagnosticStart)/1000),activeSeconds:Math.round(radioDiagnosticActiveMs/1000),playingSeconds:Math.round(radioDiagnosticPlayingMs/1000),total:[...radioResourceCounts.values()].reduce((a,b)=>a+b,0),endpoints:Object.fromEntries(radioResourceCounts)});
-  radioResourceCounts.clear();radioDiagnosticCounts.clear();radioDiagnosticStart=now;radioDiagnosticActiveMs=0;radioDiagnosticPlayingMs=0;
+  radioResourceCounts.clear();radioDiagnosticCounts.clear();radioDiagnosticBuckets.clear();radioDiagnosticStart=now;radioDiagnosticActiveMs=0;radioDiagnosticPlayingMs=0;
  },60000);
  const powerButton=$('radioPowerBtn'),powerIndicator=$('radioPowerIndicator');
  const listenerCount=$('radioListenerCount'),onlineStatus=$('mennicaRadioOnlineStatus');
