@@ -27,9 +27,9 @@ async function reportSharedRadioTelemetry(sample,send){
   let previous;
   try{previous=JSON.parse(window.localStorage.getItem(key)||'null');}catch(_){}
   const now=sample.at;
-  if(!sample.ownsTrack&&previous&&previous.id===sample.id&&previous.startedAt===sample.startedAt&&previous.playing===sample.playing&&previous.duration===sample.duration&&now>=previous.at&&now-previous.at<3000&&Math.abs(sample.currentTime-previous.currentTime-(sample.playing?(now-previous.at)/1000:0))<1.5)return null;
+  if(!sample.ownsTrack&&previous&&previous.id===sample.id&&previous.startedAt===sample.startedAt&&previous.playing===sample.playing&&previous.duration===sample.duration&&now>=previous.at&&now-(previous.confirmedAt??previous.at)>=0&&now-(previous.confirmedAt??previous.at)<3000&&Math.abs(sample.currentTime-previous.currentTime-(sample.playing?(now-previous.at)/1000:0))<1.5)return null;
   const response=await send();
-  if(response?.ok){try{const result=sample.leased?await response.clone().json():null;if(!sample.leased||result?.reporter===true)window.localStorage.setItem(key,JSON.stringify(sample));}catch(_){}}
+  if(response?.ok){try{const result=sample.leased?await response.clone().json():null;if(!sample.leased||result?.reporter===true)window.localStorage.setItem(key,JSON.stringify({...sample,confirmedAt:Date.now()}));}catch(_){}}
   return response;
  });}catch(error){if(entered)throw error;return send();}
 }
