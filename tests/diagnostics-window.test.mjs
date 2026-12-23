@@ -13,3 +13,11 @@ test('stop and snapshot isolation',()=>{
  const w=new DiagnosticWindow();w.start(5,0);w.record(label,200,1);
  const s=w.stop(2);s.total=99;assert.equal(w.snapshot(3).total,1);assert.equal(w.record(label,200,3),false);
 });
+
+test('D1 totals aggregate independently of request counts',()=>{
+ const w=new DiagnosticWindow();w.start(5,1000);
+ const label={source:'browser-indicated',method:'GET',endpoint:'/api/radio',upgrade:false};
+ const m={statements:2,rowsRead:7,rowsWritten:1,unreported:1,errors:0};
+ w.record(label,200,2000,m);w.record(label,200,3000,m);
+ const result=w.snapshot(4000);assert.equal(result.total,2);assert.deepEqual(Object.values(result.d1)[0],{statements:4,rowsRead:14,rowsWritten:2,unreported:2,errors:0});
+});
