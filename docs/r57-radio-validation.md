@@ -31,3 +31,5 @@ Keep baseline and candidate SHAs. Restore prior frontend profile and backend rel
 - Bundled staging Chromium desktop/mobile: 4/4 passed, https://github.com/panmalema05-boop/Miednica/actions/runs/51323747241
 - Stable simulated minute: 4 HTTP requests; pause, resume and track restart scenario: 7 requests.
 - Browser tests intercept telemetry; no actual YouTube playback or production traffic measured.
+
+- Full-page simulated playback with WS unavailable: 25 HTTP/min (radio 12, chat 6, presence 2, telemetry 4, admin 1), desktop and mobile identical. CI 51325802931. Other API responses are isolated fixtures; no RuneLite traffic included.
