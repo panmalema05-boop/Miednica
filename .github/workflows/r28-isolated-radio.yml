@@ -29,3 +29,14 @@ jobs:
         with:
           name: r27-isolated-frontend
           path: dist/r27
+      - name: Validate release candidate without deployment
+        run: |
+          node scripts/build-realtime-release.mjs radio-r27
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=p=>JSON.parse(fs.readFileSync(p,"utf8"));const a=read("wrangler.r12.candidate.jsonc"),b=read("wrangler.r68.candidate.jsonc");assert.equal(b.build.command,"node scripts/build-realtime-release.mjs radio-r27");assert.equal(b.vars.RADIO_TELEMETRY_STANDBY_READ_FIRST,"false");delete b.vars.RADIO_TELEMETRY_STANDBY_READ_FIRST;delete a.build;delete b.build;assert.deepEqual(a,b);'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r68-release-candidate
+          path: |
+            dist/public
+            wrangler.r68.candidate.jsonc
+            docs/r68-cloudflare-measurement.md
