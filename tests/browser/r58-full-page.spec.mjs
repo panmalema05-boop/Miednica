@@ -43,5 +43,5 @@ for(const healthy of [false,true])test('R58 full page active playback endpoint i
  console.log('R58_FIVE_SECOND_PEAK '+JSON.stringify({healthy,buckets,peak:Math.max(0,...Object.values(buckets))}));
  expect(counts['POST /api/radio/plugin/track-progress']).toBeGreaterThanOrEqual(3);
  expect(counts['POST /api/radio/plugin/track-progress']).toBeLessThanOrEqual(5);
- if(healthy){expect(counts['GET /api/radio']||0).toBeLessThanOrEqual(2);expect(counts['GET /api/chat']||0).toBeLessThanOrEqual(1);}else expect(counts['GET /api/radio']).toBeGreaterThan(0);
+ if(healthy){expect(Object.values(counts).reduce((a,b)=>a+b,0)).toBeLessThanOrEqual(10);expect(counts['GET /api/radio']||0).toBeLessThanOrEqual(2);expect(counts['GET /api/chat']||0).toBeLessThanOrEqual(1);}else expect(counts['GET /api/radio']).toBeGreaterThan(0);
 });
