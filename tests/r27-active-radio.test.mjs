@@ -217,3 +217,15 @@ test('R42 contention retries are spread but initial advance remains immediate',a
   now++;await advance();assert.equal(attempts,2);assert.equal(posts,1);assert.equal(reads,0);
  }
 });
+
+test('R43 lock failure falls back only while the original track is current',async()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('let advanceInFlight=false'),end=source.indexOf('window.onYouTubeIframeAPIReady',start);
+ for(const changed of [true,false]){
+  const state={state:{video_id:'old',started_at:1}},YT={PlayerState:{ENDED:0,PLAYING:1}};
+  let posts=0,reads=0;
+  const locks={async request(){if(changed)state.state={video_id:'new',started_at:2};throw Error('lock unavailable');}};
+  const advance=vm.runInNewContext(source.slice(start,end)+';autoAdvance',{state,window:{YT,navigator:{locks}},YT,player:{},userEnabled:true,currentVideo:'old',currentStarted:1,OSRS_RADIO_PLAYBACK:{ended:()=>true},AbortSignal,console:{warn(){}},refresh:async()=>{reads++;},radioFetch:async()=>{posts++;state.state={video_id:'new',started_at:2};return {ok:true,json:async()=>({success:true})};}});
+  await advance();assert.equal(posts,changed?0:1);assert.equal(reads,0);
+ }
+});
