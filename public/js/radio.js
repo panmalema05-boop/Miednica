@@ -399,7 +399,8 @@
  }else if(window.OSRS_ADMIN_HIDDEN_PAUSE_ENABLED===true)window.OSRS_RADIO_AUTH_REFRESH=()=>refreshAdmin(true);
  OSRS_RADIO_AUTH.bindPasswordForm({$,readApi,feedback,refreshAdmin:eventAuth?()=>adminEvents.sessionChanged():refreshAdmin});
  window.addEventListener('resize',layoutDancers,{passive:true});
- paintRadioPower();reportListenerPresence();$('radioChestOpen').disabled=true;$('radioChestHardOpen').disabled=true;refreshClueBalance().then(()=>eventAuth?refresh():refreshAdmin().then(refresh));// Opt-in only: preserve the existing radio refresh schedule until all mutation
+ paintRadioPower();reportListenerPresence();$('radioChestOpen').disabled=true;$('radioChestHardOpen').disabled=true;const initialRealtimePolling=window.OSRS_REALTIME_RADIO_ENABLED===true&&window.OSRS_REALTIME&&window.OSRS_REALTIME_POLLING;
+ refreshClueBalance().then(()=>{if(!eventAuth)return refreshAdmin().then(()=>{if(!initialRealtimePolling)return refresh();});if(!initialRealtimePolling)return refresh();});// Opt-in only: preserve the existing radio refresh schedule until all mutation
  // notifications and playback reconciliation have passed integration tests.
  if(window.OSRS_REALTIME_RADIO_ENABLED===true&&window.OSRS_REALTIME&&window.OSRS_REALTIME_POLLING){
   const polling=window.OSRS_REALTIME_POLLING.create({refresh:()=>refresh(true),fallbackMs:5000,healthyMs:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?60000:15000,retryOnError:window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true,healthySpreadMs:window.OSRS_REALTIME_POLL_SPREAD_ENABLED===true?2000:0});
