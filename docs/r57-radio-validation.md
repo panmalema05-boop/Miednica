@@ -26,3 +26,8 @@ Use a staging deployment only, with radioDiagnostics=1. Record 10 minutes of act
 
 ## Rollback
 Keep baseline and candidate SHAs. Restore prior frontend profile and backend release together if staging regression occurs. Verify pairing, coffer, radio, chat and plugin API. Production rollback requires explicit authorization.
+
+## R58 browser evidence
+- Bundled staging Chromium desktop/mobile: 4/4 passed, https://github.com/panmalema05-boop/Miednica/actions/runs/51323747241
+- Stable simulated minute: 4 HTTP requests; pause, resume and track restart scenario: 7 requests.
+- Browser tests intercept telemetry; no actual YouTube playback or production traffic measured.
