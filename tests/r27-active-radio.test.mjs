@@ -365,3 +365,16 @@ test('R53 chat reconciliation over an hour with five-minute websocket outage',as
  assert.ok(calls.filter(t=>t>=1200000).length<=9);
  console.log('R53 chat outage',JSON.stringify({total:calls.length,outage}));
 });
+
+test('R55 shared negotiated heartbeat suppresses standby tabs but permits owner and expiry',async()=>{
+ let now=100000,calls=0;const map=new Map();
+ const window={navigator:{locks:{request:async(k,o,fn)=>fn({})}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
+ const share=vm.runInNewContext(source+';reportSharedRadioTelemetry',{window,Date:{now:()=>now}});
+ const send=async()=>{calls++;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};};
+ const sample=(ownsTrack=false)=>({id:'abcdefghijk',startedAt:1,playing:true,duration:180,currentTime:(now-100000)/1000,at:now,leased:true,ownsTrack});
+ await share(sample(true),send);
+ for(let i=1;i<15;i++){now=100000+i*1000;assert.equal(await share(sample(),send),null);}
+ assert.equal(calls,1);
+ now=115000;await share(sample(),send);assert.equal(calls,2);
+ now=116000;await share(sample(true),send);assert.equal(calls,3);
+});
