@@ -27,7 +27,7 @@ async function reportSharedRadioTelemetry(sample,send){
   let previous;
   try{previous=JSON.parse(window.localStorage.getItem(key)||'null');}catch(_){}
   const now=sample.at;
-  if(!sample.ownsTrack&&previous&&previous.id===sample.id&&previous.startedAt===sample.startedAt&&previous.playing===sample.playing&&previous.duration===sample.duration&&now>=previous.at&&now-(previous.confirmedAt??previous.at)>=0&&now-(previous.confirmedAt??previous.at)<(sample.leased&&previous.leaseMs>=22000?15000:3000)&&Math.abs(sample.currentTime-previous.currentTime-(sample.playing?(now-previous.at)/1000:0))<1.5)return null;
+  if(!sample.ownsTrack&&previous&&previous.id===sample.id&&previous.startedAt===sample.startedAt&&previous.playing===sample.playing&&previous.duration===sample.duration&&now>=previous.at&&now-(previous.confirmedAt??previous.at)>=0&&now-(previous.confirmedAt??previous.at)<(sample.playing&&sample.leased&&previous.leaseMs>=22000?15000:3000)&&Math.abs(sample.currentTime-previous.currentTime-(sample.playing?(now-previous.at)/1000:0))<1.5)return null;
   const response=await send();
   if(response?.ok){try{const result=sample.leased?await response.clone().json():null;if(!sample.leased||result?.reporter===true)window.localStorage.setItem(key,JSON.stringify({...sample,leaseMs:Number(result?.leaseMs)||0,confirmedAt:Date.now()}));}catch(_){}}
   return response;
