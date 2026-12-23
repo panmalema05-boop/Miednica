@@ -108,6 +108,7 @@
   }
   for(const b of root.querySelectorAll("[data-dc-step]")) b.addEventListener("click",()=>{const date=new Date(year,month+Number(b.dataset.dcStep),1);year=date.getFullYear();month=date.getMonth();hide();render();});
   async function load(){if(loading)return;loading=true;try{const data=shared?await shared.read():await (async()=>{const r=await fetch("/api/discord/calendar");if(!r.ok)throw Error();return r.json();})();events=Array.isArray(data.events)?data.events:[];failed=false;lastSuccessfulAt=Date.now();}catch{failed=true;}finally{loading=false;render();}}
-  render();load();setInterval(()=>{if(!document.hidden)load();},600000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!shared||window.OSRS_PUBLIC_DISCORD.due(lastSuccessfulAt,600000)))load();});
+  const due=()=>lastSuccessfulAt===null||Date.now()<lastSuccessfulAt||Date.now()-lastSuccessfulAt>=600000;
+  render();load();setInterval(()=>{if(!document.hidden&&due())load();},600000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&due())load();});
 })();
