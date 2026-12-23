@@ -235,3 +235,31 @@ test('R60c optional read-first standby preserves lease and stale rejection',asyn
   assert.equal(f.db.prepare('SELECT reporter_id FROM radio_plugin_track_progress').get().reporter_id,'test-reporter-0001');
  }finally{Date.now=realNow;f.db.close();}
 });
+
+test('R60e compare optional SQL path during five-minute recovery at six scales',async()=>{
+ const realNow=Date.now;let now=1000000;Date.now=()=>now;
+ try{
+  for(const size of [1,5,10,25,50,100]){
+   const rows=[];
+   for(const readFirst of [false,true]){
+    now=1000000;
+    const f=fixture(true,true);f.env.RADIO_TELEMETRY_STANDBY_READ_FIRST=String(readFirst);
+    const clients=Array.from({length:size},(_,i)=>browser(f,i,true,()=>now,true));
+    try{
+     for(let second=0;second<300;second++){
+      now=1000000+second*1000;
+      if(second===60)for(const c of clients)c.disconnect();
+      if(second===120)for(const c of clients)c.reconnect();
+      for(const c of clients)c.report();
+      for(let i=0;i<4;i++)await settle();
+     }
+     rows.push({...f.metrics(),...f.sqlMetrics()});
+     assert.equal(f.metrics().writes,20);
+    }finally{f.db.close();}
+   }
+   assert.equal(rows[0].requests,rows[1].requests);
+   assert.equal(rows[1].sqlRuns,20);
+   console.log('R60_SQL_COMPARE '+JSON.stringify({size,baseline:rows[0],candidate:rows[1]}));
+  }
+ }finally{Date.now=realNow;}
+});
