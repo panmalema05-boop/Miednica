@@ -143,3 +143,12 @@ test('R34 startup preserves legacy refresh and authorization without duplicate r
   assert.equal(balances,1);assert.equal(auth,eventAuth?0:1);assert.equal(reads,realtime?0:1);
  }
 });
+
+test('R35 diagnostics expose only static endpoint names, never arbitrary path identifiers',()=>{
+ const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
+ const line=source.split('\n').find(line=>line.includes('const key=/^'));
+ assert.ok(line);
+ const classify=pathname=>vm.runInNewContext(line+';key',{url:{pathname}});
+ for(const path of ['/api/boss-week','/api/clan/achievements','/api/discord/calendar','/api/discord/events','/api/chat','/api/ge-prices','/api/radio/plugin/track-progress'])assert.equal(classify(path),path);
+ for(const path of ['/api/clan/private-user','/api/chat/123','/api/unknown','/api/discord/events/secret'])assert.equal(classify(path),'other-api');
+});
