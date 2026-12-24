@@ -58,7 +58,7 @@ async function get(f,i){const url=new URL('https://example.test/api/radio?client
 const delta=(a,b)=>({statements:b.statements-a.statements,writes:b.writes-a.writes});
 const config=name=>JSON.parse(readFileSync(new URL('../wrangler.realtime-'+name+'.candidate.jsonc',import.meta.url),'utf8'));
 const baseline=config('a8b'),candidate=config('a9b');
-const sizes=[1,10,25,50,100];
+const sizes=[1,5,10,25,50,100];
 function configure(f,on){
  Object.assign(f.env,baseline.vars);
  f.env.RADIO_EMPTY_STEADY_READY=String(on);
