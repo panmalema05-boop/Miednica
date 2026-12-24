@@ -28,7 +28,7 @@ function fixture(){
   const req=new Request('https://example.test'+path);return handleDiscordFeed(req,env,new URL(req.url));
  };
  function client({noLocks=false,noChannel=false,rejectLocks=false}={}){
-  const window={navigator:noLocks?{}:{locks:rejectLocks?{request(){return Promise.reject(Error('denied'));}}:locks},BroadcastChannel:noChannel?undefined:BC,fetch:(path,opts)=>{assert.equal(opts.credentials,'omit');return fetch(path,opts);},setTimeout:(fn,ms)=>setTimeout(fn,ms===2000?50:ms),clearTimeout};
+  const window={navigator:noLocks?{}:{locks:rejectLocks?{request(){return Promise.reject(Error('denied'));}}:locks},BroadcastChannel:noChannel?undefined:BC,fetch:(path,opts)=>{assert.equal(opts.credentials,'omit');return fetch(path,opts);},setTimeout:(fn,ms)=>setTimeout(fn,ms),clearTimeout};
   vm.runInNewContext(source,{window,Date:{now:()=>time}});
   return window.OSRS_PUBLIC_DISCORD;
  }
