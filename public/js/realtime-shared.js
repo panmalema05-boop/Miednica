@@ -57,6 +57,7 @@
  "use strict";
  const endpoints=Object.freeze({calendar:"/api/discord/calendar",board:"/api/discord/events?limit=50",...(global.OSRS_A8_REQUEST_REDUCTION_ENABLED===true?{announcements:"/api/header-announcements",boss:"/api/boss-week"}:{})});
  const maxAge=10000, waitMs=2000;
+ const readers=new Map();
  function valid(kind,payload){
   if(kind==="announcements")return !!payload?.announcements&&["left","dragon","rune"].every(key=>typeof payload.announcements[key]==="string"&&payload.announcements[key].length<=300);
   if(kind==="boss"){
@@ -72,6 +73,7 @@
  }
  function createReader(kind){
   if(!Object.hasOwn(endpoints,kind))throw Error("Unsupported public resource");
+  if(readers.has(kind))return readers.get(kind);
   let channel=null,recent=null,pendingRead=null;
   const waiters=new Set();
   const send=m=>{try{channel?.postMessage(m);return !!channel;}catch{return false;}};
@@ -125,7 +127,7 @@
    const clear=()=>{if(pendingRead===request)pendingRead=null;};
    request.then(clear,clear);return request;
   }
-  return {read};
+  const reader=Object.freeze({read});readers.set(kind,reader);return reader;
  }
  function due(lastSuccessfulAt,interval,now=Date.now()){
   return lastSuccessfulAt===null||now<lastSuccessfulAt||now-lastSuccessfulAt>=interval;
