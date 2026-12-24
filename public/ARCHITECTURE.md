@@ -280,3 +280,6 @@ Interfejs, komenda i endpoint zostały usunięte. Dane historyczne pozostają w 
 
 ### Shared clan rank presentation
 The central window.OSRS_CLAN_RANKS module fetches the last accepted full roster from /api/clan/roster once per document, with /clan-members.json as fallback. Explicit player labels use its create/set/html helpers; icon scaling belongs to css/clan-ranks.css. The ticker reuses its data and icon mapping but retains its independent Firefox/Chrome rendering. See docs/modules/clan-roster.md in the repository. The public list is not an authorization source.
+
+## R87 candidate
+Public shared-reader batch endpoint and gallery screenshot reuse: see `docs/R87-PUBLIC-SNAPSHOT.md`. Existing individual endpoints, DOM contracts and scheduling remain unchanged.

@@ -33,3 +33,6 @@ Record exact DOM IDs, public globals, event payloads, localStorage keys, endpoin
 
 ## Boss tygodnia
 `#mennicaBoss`, `public/js/boss-week.js`, `public/css/boss-week.css` replace the GE row. `/admin/boss-tygodnia` and `/api/boss-week` are owned by `src/routes/boss-week.mjs`. See docs/BOSS-WEEK.md.
+
+## R87 — public reads and screenshots (candidate)
+`public/js/realtime-shared.js` batches concurrent public reader network misses via `src/routes/public-snapshot.mjs`; existing consumers and per-resource endpoints remain. `clan-achievements.js` retains unchanged gallery nodes. See `docs/R87-PUBLIC-SNAPSHOT.md` for contract and rollback.

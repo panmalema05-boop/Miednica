@@ -68,3 +68,6 @@ row changes. Rollback and optional index schema restoration verified.
 Workflow repeats with disposable D1 metadata, static/Node regression,
 A7b/A8b browser fixture checks and candidate dry-run only.
 See docs/REALTIME-A10B.md. No live client/production tests or deployment.
+
+## R87 candidate (2026-12-24)
+Base: dd5d1c9fb3b4b2538ca15ab4a746daa6b879d078. Regression and performance measurements explicitly deferred at owner request. No deployment or merge. See docs/R87-PUBLIC-SNAPSHOT.md for validation matrix and rollback.
