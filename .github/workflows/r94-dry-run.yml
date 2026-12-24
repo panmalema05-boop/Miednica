@@ -1,0 +1,34 @@
+name: R94 candidate dry run
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r94-dry-run.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Validate candidate and package without deployment
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const c=JSON.parse(fs.readFileSync('wrangler.r94.candidate.jsonc'));
+          const b=JSON.parse(fs.readFileSync('wrangler.r7.production.jsonc'));
+          for(const k of ['name','main','assets','d1_databases','durable_objects','migrations','ratelimits','secrets','keep_vars']) assert.deepEqual(c[k],b[k],k);
+          for(const [k,v] of Object.entries(b.vars)) assert.equal(c.vars[k],v,k);
+          assert.equal(c.build.command,'node scripts/build-realtime-release.mjs radio-r27');
+          JS
+          ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.r94.candidate.jsonc --outdir "$RUNNER_TEMP/r94-dry"
+          bash -n scripts/r12-version-rollback.sh
