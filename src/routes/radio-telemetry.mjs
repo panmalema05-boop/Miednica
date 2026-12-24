@@ -45,13 +45,14 @@ export async function handleRadioTelemetry(request,env,url,ctx){
           }
           // Distinguish stale-track denial from a live standby. Successful
           // claims use one statement; unsuccessful claims preserve 409.
-          const current = await env.DB.prepare("SELECT video_id AS videoId, started_at AS startedAt FROM radio_state WHERE id=1").first();
+          const current = await env.DB.prepare("SELECT s.video_id AS videoId, s.started_at AS startedAt, p.updated_at AS leaseUpdatedAt, p.playing AS leasePlaying FROM radio_state s LEFT JOIN radio_plugin_track_progress p ON p.id=1 AND p.video_id=s.video_id AND p.started_at=s.started_at WHERE s.id=1").first();
           if (!current || current.videoId !== videoId || Number(current.startedAt) !== startedAt) {
             return Response.json({success:false,stale:true},{status:409,headers:{"Cache-Control":"no-store"}});
           }
           // Do not renew a lease when suppressing a standby; it must expire
           // even if the previous reporter crashed, and a new track bypasses it.
-          return Response.json({success:true,reporter:false,retryAfterMs:leaseMs},{headers:{"Cache-Control":"no-store"}});
+          const remaining=current.leasePlaying===1&&Number.isFinite(Number(current.leaseUpdatedAt))?Number(current.leaseUpdatedAt)+leaseMs-Date.now():1000;
+          return Response.json({success:true,reporter:false,retryAfterMs:Math.max(1000,Math.min(leaseMs,remaining))},{headers:{"Cache-Control":"no-store"}});
         }
         // Schema-ready, non-lease path: validate the current track and store the
         // sample in one statement, so an advance between read/write cannot
