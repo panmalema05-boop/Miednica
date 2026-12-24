@@ -34,3 +34,5 @@ jobs:
           assert.ok(current.id && current.versions?.length,'Missing deployment identity');
           console.log(JSON.stringify({deployment:current.id,created:current.created_on,versions:current.versions.map(v=>({version_id:v.version_id,percentage:v.percentage}))}));
           JS
+
+# R98 refresh following successful R97 regression.
