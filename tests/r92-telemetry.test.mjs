@@ -9,11 +9,11 @@ test('confirmed shared owner suppresses duplicate tab samples until bounded inte
  const c=vm.createContext({window,Date:{now:()=>now}});
  const report=vm.runInContext(source+'\nreportSharedRadioTelemetry',c);
  const send=async()=>{sends++;return {ok:true,clone:()=>({json:async()=>({reporter:true,leaseMs:22000})})};};
- const sample={id:'video',startedAt:1,playing:true,duration:200,currentTime:10,at:now,leased:true,ownsTrack:false};
+ const sample={id:'video',startedAt:1,playing:true,duration:200,currentTime:10,at:now,leased:true,ownsTrack:true};
  await report(sample,send);
  assert.equal(JSON.parse(stored).ownsTrack,true);
- for(const elapsed of [3000,5000,15000,17999]){now=100000+elapsed;await report({...sample,at:now,currentTime:10+elapsed/1000},send);}
+ for(const elapsed of [3000,5000,15000,17999]){now=100000+elapsed;await report({...sample,ownsTrack:false,at:now,currentTime:10+elapsed/1000},send);}
  assert.equal(sends,1);
- now=118000;await report({...sample,at:now,currentTime:28},send);
+ now=118000;await report({...sample,ownsTrack:false,at:now,currentTime:28},send);
  assert.equal(sends,2);
 });
