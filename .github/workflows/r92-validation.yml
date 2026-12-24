@@ -26,3 +26,5 @@ jobs:
           node --input-type=module --check < worker.js
       - name: Existing static checks
         run: node tests/static-checks.mjs
+      - name: Isolated radio SQL fixture
+        run: node --test tests/radio-a9b.test.mjs
