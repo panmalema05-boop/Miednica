@@ -29,6 +29,7 @@ import { handleWeeklyReset } from "./src/routes/weekly-reset.mjs";
 import { handleDiscordWebhook } from "./src/routes/discord-webhook.mjs";
 import { handleDiscordCalendar } from "./src/routes/discord-calendar.mjs";
 import { handleClanCoffer } from "./src/routes/clan-coffer.mjs";
+import { handlePublicSnapshot } from "./src/routes/public-snapshot.mjs";
 import { handleDiscordFeed } from "./src/routes/discord-feed.mjs";
 import { handleChat } from "./src/routes/chat.mjs";
 import { connectRealtime, connectPluginEvents } from "./src/realtime/adapter.mjs";
@@ -49,6 +50,8 @@ async function route(request, env, ctx) {
     if (url.pathname === "/api/realtime" && env.REALTIME_ENABLED === "true") {
       return connectRealtime(request, env);
     }
+    const publicSnapshotResponse = await handlePublicSnapshot(request,env,url);
+    if (publicSnapshotResponse) return publicSnapshotResponse;
     const rosterResponse = await handleClanRoster(request,env,url);
     if (rosterResponse) return rosterResponse;
     const bossResponse = await handleBoss(request,env,url);
