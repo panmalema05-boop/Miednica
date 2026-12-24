@@ -31,4 +31,8 @@ jobs:
           assert.equal(c.build.command,'node scripts/build-realtime-release.mjs radio-r27');
           JS
           ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.r94.candidate.jsonc --outdir "$RUNNER_TEMP/r94-dry"
-          bash -n scripts/r12-version-rollback.sh
+          bash -n scripts/r94-version-rollback.sh
+          bash -n scripts/r94-activate.sh
+          ./node_modules/.bin/wrangler rollback --help
+          ./node_modules/.bin/wrangler deployments list --help
+          node scripts/r94-production-smoke.mjs --baseline
