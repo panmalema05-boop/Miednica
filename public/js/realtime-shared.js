@@ -72,7 +72,7 @@
  }
  function createReader(kind){
   if(!Object.hasOwn(endpoints,kind))throw Error("Unsupported public resource");
-  let channel=null,recent=null;
+  let channel=null,recent=null,pendingRead=null;
   const waiters=new Set();
   const send=m=>{try{channel?.postMessage(m);return !!channel;}catch{return false;}};
   const fresh=m=>m&&Number.isFinite(m.at)&&Date.now()>=m.at&&Date.now()-m.at<=maxAge&&valid(kind,m.payload);
@@ -106,7 +106,7 @@
     if(!send({type:"request"}))finish(null);
    });
   }
-  async function read({manual=false}={}){
+  async function performRead({manual=false}={}){
    if(manual||!channel)return network();
    let entered=false;
    try{
@@ -117,6 +117,13 @@
      return peer===null?network():peer;
     });
    }catch(error){if(entered)throw error;return network();}
+  }
+  function read({manual=false}={}){
+   if(manual)return performRead({manual:true});
+   if(pendingRead)return pendingRead;
+   const request=performRead();pendingRead=request;
+   const clear=()=>{if(pendingRead===request)pendingRead=null;};
+   request.then(clear,clear);return request;
   }
   return {read};
  }
