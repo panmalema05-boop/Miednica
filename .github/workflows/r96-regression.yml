@@ -1,4 +1,4 @@
-name: R96 regression verification after corrections
+name: R97 full regression after fixture corrections
 on:
   push:
     branches: [optimization/r85-site-request-reduction]
