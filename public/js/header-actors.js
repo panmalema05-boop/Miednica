@@ -59,7 +59,7 @@
     if (loading) { if (force) pending = true; return; }
     loading = true; dirty = false;
     try {
-      const result=shared?await shared.read():await (async()=>{
+      const result=shared?await shared.read({manual:force}):await (async()=>{
         const response=await fetch('/api/header-announcements',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
         if(!response.ok)throw Error('Announcements unavailable');
         return response.json();
