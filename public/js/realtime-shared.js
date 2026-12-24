@@ -71,6 +71,43 @@
   if(kind==="calendar")return payload.events.every(e=>typeof e.url==="string"&&/^https:\/\/discord\.com\/events\/\d{17,20}\/\d{17,20}$/.test(e.url));
   return payload.events.length<=50;
  }
+ // Batch only concurrent network misses; keep per-resource schedules and locks.
+ const batch=new Map();
+ let batchTimer=null,snapshotUnavailable=false;
+ function fetchOptions(){
+  return {method:"GET",cache:"no-store",credentials:"omit",headers:{Accept:"application/json"},...(global.AbortSignal?.timeout?{signal:global.AbortSignal.timeout(10000)}:{})};
+ }
+ function queueNetwork(kind,direct){
+  if(snapshotUnavailable)return direct();
+  return new Promise((resolve,reject)=>{
+   batch.set(kind,{resolve,reject,direct});
+   if(batchTimer===null)batchTimer=global.setTimeout(flushBatch,25);
+  });
+ }
+ async function flushBatch(){
+  batchTimer=null;
+  const entries=[...batch];batch.clear();
+  const fallback=entry=>Promise.resolve().then(entry.direct).then(entry.resolve,entry.reject);
+  if(entries.length<2||snapshotUnavailable){for(const [,entry] of entries)fallback(entry);return;}
+  let resources=null;
+  try{
+   const response=await global.fetch("/api/public/snapshot?include="+entries.map(([kind])=>kind).sort().join(","),fetchOptions());
+   if(response.status===404||response.status===405)snapshotUnavailable=true;
+   if(response.ok){
+    if(!response.headers.get("content-type")?.includes("application/json"))snapshotUnavailable=true;
+    else {
+     const body=await response.json();
+     if(body?.version===1&&body.resources&&typeof body.resources==="object")resources=body.resources;
+     else snapshotUnavailable=true;
+    }
+   }
+  }catch{/* Independent legacy requests remain available. */}
+  for(const [kind,entry] of entries){
+   const part=resources?.[kind];
+   if(part?.ok===true&&valid(kind,part.data))entry.resolve(part.data);
+   else fallback(entry);
+  }
+ }
  function createReader(kind){
   if(!Object.hasOwn(endpoints,kind))throw Error("Unsupported public resource");
   if(readers.has(kind))return readers.get(kind);
@@ -88,10 +125,13 @@
     };
    }catch{channel=null;}
   }
-  async function network(){
-   const response=await global.fetch(endpoints[kind],{method:"GET",cache:"no-store",credentials:"omit",headers:{Accept:"application/json"},...(global.AbortSignal?.timeout?{signal:global.AbortSignal.timeout(10000)}:{})});
+  async function direct(){
+   const response=await global.fetch(endpoints[kind],fetchOptions());
    if(!response.ok)throw Error("HTTP "+response.status);
-   const payload=await response.json();
+   return response.json();
+  }
+  async function network(manual=false){
+   const payload=await (manual?direct():queueNetwork(kind,direct));
    if((kind==="announcements"||kind==="boss")?!valid(kind,payload):!payload||!Array.isArray(payload.events))throw Error("Invalid public response");
    if(valid(kind,payload)){
     recent={type:"snapshot",at:Date.now(),payload};
@@ -109,7 +149,7 @@
    });
   }
   async function performRead({manual=false}={}){
-   if(manual||!channel)return network();
+   if(manual||!channel)return network(manual);
    let entered=false;
    try{
     return await global.navigator.locks.request("mennica-public-discord-a5-"+kind,{ifAvailable:true},async lock=>{
