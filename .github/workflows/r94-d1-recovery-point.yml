@@ -80,3 +80,5 @@ jobs:
           JS
           echo "D1 recovery reference time (UTC): $ts"
           echo 'Read-only verification complete; no database mutations or migrations.'
+
+# R98 refresh following successful R97 regression.
