@@ -1,0 +1,45 @@
+name: R100 protected production activation
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r100-production-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r85-site-request-reduction' && github.event.head_commit.message == 'Authorize R100 production activation'
+    environment: mennica-worker-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify tested candidate and fresh checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code 268bc7b99c58da53eb2c3d05894ba1a55d92ec54 HEAD -- . ':(exclude).github/workflows/r100-production-release.yml' ':(exclude).github/workflows/r94-d1-recovery-point.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51604792114" --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'268bc7b99c58da53eb2c3d05894ba1a55d92ec54\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/r94-d1-recovery-point.yml/runs?branch=optimization%2Fr85-site-request-reduction&status=success&per_page=1" --jq '.workflow_runs[0]' > /tmp/checkpoint.json
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const r=JSON.parse(fs.readFileSync("/tmp/checkpoint.json"));assert.equal(r.conclusion,"success");assert.equal(r.path,".github/workflows/r94-d1-recovery-point.yml");assert.equal(r.head_branch,"optimization/r85-site-request-reduction");const age=Date.now()-Date.parse(r.updated_at);assert.ok(age>=0&&age<3600000,"D1 checkpoint expired");'
+          CHECKPOINT_RUN="$(node -p "require('/tmp/checkpoint.json').id")"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKPOINT_RUN/jobs" --jq '[.jobs[] | select(.name=="checkpoint" and .conclusion=="success") | .steps[] | select(.name=="Confirm existing production D1 schema and Time Travel checkpoint" and .conclusion=="success")] | length' | grep -Fx 1
+          node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - name: Activate verified candidate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          R94_RELEASE_APPROVED: 'yes'
+        run: bash scripts/r94-activate.sh 561c1428-223b-4599-abc5-e9c23d245034
