@@ -34,3 +34,11 @@ jobs:
         run: node --test tests/r92-telemetry.test.mjs
       - name: Public snapshot input boundaries
         run: node --test tests/r92-snapshot.test.mjs
+      - name: Build isolated candidate profile
+        run: |
+          node scripts/build-realtime-release.mjs radio-r27
+          for flag in A8_REQUEST_REDUCTION SHARED_HEARTBEAT SHARED_TELEMETRY GLOBAL_TELEMETRY TELEMETRY_WS PUBLIC_DISCORD_SHARED; do
+            grep -q "OSRS_${flag}_ENABLED=true" dist/public/index.html || exit 1
+          done
+          grep -q 'reportSharedRadioTelemetry' dist/public/js/radio-telemetry.js
+          grep -q 'radioRefreshFlight' dist/public/js/radio.js
