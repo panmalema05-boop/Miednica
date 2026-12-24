@@ -1,0 +1,36 @@
+name: R94 Worker recovery point (read only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r94-worker-recovery-point.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  checkpoint:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r85-site-request-reduction'
+    environment: mennica-worker-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read current Worker deployment without mutations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          assert.ok(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID, 'Missing Cloudflare credentials');
+          const url='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID)+'/workers/scripts/konkurs-choinkowy/deployments';
+          const res=await fetch(url,{headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN},signal:AbortSignal.timeout(20000)});
+          const data=await res.json();
+          assert.ok(res.ok && data.success,'Worker deployment read failed: HTTP '+res.status);
+          const deployments=data.result?.deployments;
+          assert.ok(Array.isArray(deployments)&&deployments.length,'No deployments returned');
+          const current=[...deployments].sort((a,b)=>Date.parse(b.created_on)-Date.parse(a.created_on))[0];
+          assert.ok(current.id && current.versions?.length,'Missing deployment identity');
+          console.log(JSON.stringify({deployment:current.id,created:current.created_on,versions:current.versions.map(v=>({version_id:v.version_id,percentage:v.percentage}))}));
+          JS
