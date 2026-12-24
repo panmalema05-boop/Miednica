@@ -1,4 +1,4 @@
-name: R96 regression verification
+name: R96 regression verification after corrections
 on:
   push:
     branches: [optimization/r85-site-request-reduction]
