@@ -1,0 +1,28 @@
+name: R92 isolated validation
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: [.github/workflows/r92-validation.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static:
+    if: github.ref == 'refs/heads/optimization/r85-site-request-reduction'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Syntax checks
+        run: |
+          for f in public/js/radio.js public/js/radio-telemetry.js public/js/realtime-shared.js public/js/clan-achievements.js src/routes/radio-telemetry.mjs src/routes/public-snapshot.mjs src/diagnostics/classify.mjs; do
+            node --check "$f" || exit 1
+          done
+          node --input-type=module --check < worker.js
+      - name: Existing static checks
+        run: node tests/static-checks.mjs
