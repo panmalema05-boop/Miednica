@@ -28,3 +28,5 @@ jobs:
         run: node tests/static-checks.mjs
       - name: Isolated radio SQL fixture
         run: node --test tests/radio-a9b.test.mjs
+      - name: Auto advance request audit
+        run: node --test tests/r92-radio-advance.test.mjs
