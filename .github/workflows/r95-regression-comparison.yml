@@ -1,0 +1,23 @@
+name: R95 regression comparison
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r95-regression-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ['136527f2e549540ab3bd8ad9973184395904da9d','fff9918fddd7d9e6fb4f2aedf61cc3c2f78afd3c']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/r27-active-radio.test.mjs tests/radio-reporter-lease.test.mjs
