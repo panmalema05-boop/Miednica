@@ -1,0 +1,26 @@
+name: R99 final release preflight
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r99-release-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false wrangler@4.176.0
+      - run: |
+          set -euo pipefail
+          bash -n scripts/r94-activate.sh
+          bash -n scripts/r94-version-rollback.sh
+          ./node_modules/.bin/wrangler rollback --help | grep -- --yes
+          ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.r94.candidate.jsonc --outdir "$RUNNER_TEMP/r99"
+          node scripts/r94-production-smoke.mjs --baseline
