@@ -1,0 +1,35 @@
+name: R94 production binding inventory (read only)
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r94-binding-inventory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mennica-production-release
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.repository == 'panmalema05-boop/Miednica' && github.ref == 'refs/heads/optimization/r85-site-request-reduction'
+    environment: mennica-worker-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect active version binding names and boolean feature flags
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MENNICA_WORKER_RELEASE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const base='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID)+'/workers/scripts/konkurs-choinkowy';
+          async function get(path){const r=await fetch(base+path,{headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN},signal:AbortSignal.timeout(20000)});const d=await r.json();assert.ok(r.ok&&d.success,'Cloudflare read failed '+r.status);return d.result;}
+          const d=await get('/deployments');
+          const current=[...d.deployments].sort((a,b)=>Date.parse(b.created_on)-Date.parse(a.created_on))[0];
+          assert.equal(current.versions.length,1);assert.equal(current.versions[0].percentage,100);
+          const id=current.versions[0].version_id;
+          const v=await get('/versions/'+encodeURIComponent(id));
+          const bindings=v.resources?.bindings;
+          assert.ok(Array.isArray(bindings),'Missing version bindings');
+          console.log(JSON.stringify({version:id,bindings:bindings.map(b=>({name:b.name,type:b.type,...(b.type==='plain_text'&&/^(true|false)$/.test(b.text)?{flag:b.text}:{})}))}));
+          JS
