@@ -43,7 +43,7 @@ async function verifySocket(query,expected){
    try{
     const m=JSON.parse(String(e.data));
     assert.equal(m.version,1);
-    if(!expected.includes('plugin-party-lease-ready'))assert.notEqual(m.type,'Lease unexpectedly enabled for legacy client');
+    if(!expected.includes('plugin-party-lease-ready'))assert.notEqual(m.type,'plugin-party-lease-ready','Lease unexpectedly enabled for legacy client');
     if(!expected.includes('private-session-ready'))assert.notEqual(m.type,'private-session-ready');
     if(!expected.includes('plugin-track-ready'))assert.notEqual(m.type,'plugin-track-ready');
     seen.add(m.type);
@@ -87,6 +87,7 @@ async function run(){
  assert.equal(track.status,200);
  const payload=await track.json();
  assert.ok(Object.hasOwn(payload,'videoId'));
+ if(process.argv.includes('--baseline')){console.log('R94_BASELINE_OK');return;}
  const snapshot=await jsonRequest(base+'/api/public/snapshot?include=announcements,boss');
  assert.equal(snapshot.status,200);
  assert.match(snapshot.headers.get('cache-control')||'',/no-store/i);
