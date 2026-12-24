@@ -2,7 +2,7 @@ name: R92 isolated validation
 on:
   push:
     branches: [optimization/r85-site-request-reduction]
-    paths: [.github/workflows/r92-validation.yml]
+    paths: [.github/workflows/r92-validation.yml, tests/radio-a9b.test.mjs]
   workflow_dispatch:
 permissions:
   contents: read
