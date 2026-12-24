@@ -105,11 +105,11 @@ test('R32c active presence uses websocket acknowledgement before HTTP fallback',
 
 test('R32d failed background refresh is bounded and manual refresh bypasses cooldown',async()=>{
  const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
- const start=source.indexOf('async function refresh(background=false)');
+ const start=source.indexOf('function refresh(background=false)');
  const end=source.indexOf('let reorderInFlight',start);
  assert.ok(start>=0&&end>start);
  let now=0,calls=0;
- const context={window:{OSRS_A8_REQUEST_REDUCTION_ENABLED:true},Date:{now:()=>now},AbortSignal,userEnabled:true,refreshFailures:0,refreshFailedAt:0,refreshInFlight:false,refreshPendingA8:false,refreshPendingManual:false,listenerClientId:'test',radioFetch:async()=>{calls++;throw Error('offline');},feedback(){}};
+ const context={radioRefreshFlight:null,window:{OSRS_A8_REQUEST_REDUCTION_ENABLED:true},Date:{now:()=>now},AbortSignal,userEnabled:true,refreshFailures:0,refreshFailedAt:0,refreshInFlight:false,refreshPendingA8:false,refreshPendingManual:false,listenerClientId:'test',radioFetch:async()=>{calls++;throw Error('offline');},feedback(){}};
  const refresh=vm.runInNewContext(source.slice(start,end)+';refresh',context);
  for(let t=0;t<60;t++){now=t*1000;await refresh(true);}
  assert.equal(calls,5); // t=0,3,9,21,45; next at 69 seconds
@@ -158,11 +158,11 @@ test('R35 diagnostics expose only static endpoint names, never arbitrary path id
 
 test('R77 visibility recovery respects active and inactive snapshot freshness',()=>{
  const source=readFileSync(new URL('../public/js/radio.js',import.meta.url),'utf8');
- const line=source.split('\n').find(line=>line.includes('Date.now()-lastRadioSnapshotAt>=(userEnabled?5000:60000)'));
+ const line=source.split('\n').find(line=>line.includes('Date.now()-lastRadioSnapshotAt>=(userEnabled&&!radioRealtimeAvailable?5000:60000)'));
  assert.ok(line);
- for(const [userEnabled,refreshFailures,age,hidden,expected,refreshInFlight=false] of [[true,0,4999,false,0],[true,0,5000,false,1],[true,1,100,false,1],[false,0,100,false,0],[false,0,59999,false,0],[false,0,60000,false,1],[false,1,100,false,1],[false,0,-100,false,1],[false,0,60000,false,0,true],[true,0,6000,true,0],[true,0,6000,false,0,true],[true,0,-100,false,1]]){
+ for(const [userEnabled,refreshFailures,age,hidden,expected,refreshInFlight=false,radioRealtimeAvailable=false] of [[true,0,5000,false,0,false,true],[true,0,59999,false,0,false,true],[true,0,60000,false,1,false,true],[true,1,100,false,1,false,true],[true,0,4999,false,0],[true,0,5000,false,1],[true,1,100,false,1],[false,0,100,false,0],[false,0,59999,false,0],[false,0,60000,false,1],[false,1,100,false,1],[false,0,-100,false,1],[false,0,60000,false,0,true],[true,0,6000,true,0],[true,0,6000,false,0,true],[true,0,-100,false,1]]){
   let calls=0,handler;
-  const context={window:{OSRS_A8_REQUEST_REDUCTION_ENABLED:true},document:{hidden,addEventListener:(name,fn)=>{handler=fn;}},userEnabled,refreshFailures,refreshInFlight,lastRadioSnapshotAt:10000-age,Date:{now:()=>10000},polling:{invalidate:()=>calls++}};
+  const context={window:{OSRS_A8_REQUEST_REDUCTION_ENABLED:true},document:{hidden,addEventListener:(name,fn)=>{handler=fn;}},userEnabled,radioRealtimeAvailable,refreshFailures,refreshInFlight,lastRadioSnapshotAt:10000-age,Date:{now:()=>10000},polling:{invalidate:()=>calls++}};
   vm.runInNewContext(line,context);handler();assert.equal(calls,expected);
  }
 });
