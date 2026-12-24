@@ -20,7 +20,7 @@ JS
 }
 
 test "$(active_version)" = "$version" || { echo 'Production changed; rollback prohibited'; exit 1; }
-"$wrangler" rollback "$previous" --name konkurs-choinkowy --message "R94 smoke failure"
+"$wrangler" rollback "$previous" --name konkurs-choinkowy --message "R94 smoke failure" --yes
 test "$(active_version)" = "$previous"
 node scripts/r7-production-smoke.mjs 7
 echo R94_ROLLBACK_VERIFIED
