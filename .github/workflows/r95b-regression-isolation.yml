@@ -1,0 +1,23 @@
+name: R95b regression isolation
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r95b-regression-isolation.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ["809b93321f93f23cd96fedfbbefac16d0268bbb6","1ee88f4f0e08a05dda3230fad168748849efbbcb","896ac88c6edfafe323839d07749db89c76a5db08","c60654fdacfdd2ff5d7f38f61020cab1dd1dbfcf","657a17ca5113568f4482d91767333088a83c9165","da243ca601d25309af9a694f491d781367fffe01"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/r27-active-radio.test.mjs tests/radio-reporter-lease.test.mjs
