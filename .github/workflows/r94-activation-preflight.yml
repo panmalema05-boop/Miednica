@@ -1,0 +1,25 @@
+name: R94 activation preflight
+on:
+  push:
+    branches: [optimization/r85-site-request-reduction]
+    paths: ['.github/workflows/r94-activation-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          bash -n scripts/r94-activate.sh
+          bash -n scripts/r94-version-rollback.sh
+          node --check scripts/r94-production-smoke.mjs
+          node --test tests/*.test.mjs
+      - name: Baseline production compatibility (read-only checks)
+        run: node scripts/r94-production-smoke.mjs --baseline
