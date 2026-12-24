@@ -2,7 +2,7 @@ name: R92 isolated validation
 on:
   push:
     branches: [optimization/r85-site-request-reduction]
-    paths: [.github/workflows/r92-validation.yml, tests/radio-a9b.test.mjs]
+    paths: [.github/workflows/r92-validation.yml, tests/radio-a9b.test.mjs, tests/r92-*.test.mjs]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,3 +32,5 @@ jobs:
         run: node --test tests/r92-radio-advance.test.mjs
       - name: Telemetry lease request audit
         run: node --test tests/r92-telemetry.test.mjs
+      - name: Public snapshot input boundaries
+        run: node --test tests/r92-snapshot.test.mjs
