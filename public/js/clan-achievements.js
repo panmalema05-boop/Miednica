@@ -441,6 +441,7 @@
         const clear = () => { if (preview) { preview.remove(); preview = null; } };
         link.addEventListener('pointerleave', clear);
         link.addEventListener('blur', clear);
+        return clear;
     }
 
     function renderAchievements(items) {
@@ -537,13 +538,29 @@
         }
     }
 
+    const galleryCardState = new WeakMap();
+    function clearGalleryPreviews() {
+        for (const card of gallery.children) galleryCardState.get(card)?.clearPreview();
+    }
     function renderGallery(items) {
-        gallery.replaceChildren();
-        if (!items.length) {
+        const visible = items.slice(0, 12);
+        if (!visible.length) {
+            clearGalleryPreviews();
             state(gallery, 'Nie udostepniono jeszcze zadnych screenshotow dropow.');
             return;
         }
-        for (const item of items.slice(0, 12)) {
+        const previous = new Map([...gallery.children].map(card => [galleryCardState.get(card)?.key, card]));
+        const desired = [];
+        for (const item of visible) {
+            const key = JSON.stringify([isAdmin, item]);
+            const existing = previous.get(key);
+            const oldImage = existing?.querySelector('.clan-drop-image-link img');
+            if (existing && oldImage && !(oldImage.complete && !oldImage.naturalWidth) &&
+                !existing.querySelector('.clan-achievements-delete:disabled')) {
+                desired.push(existing);
+                previous.delete(key);
+                continue;
+            }
             const card = document.createElement('article');
             card.className = 'clan-drop-card';
             const content = document.createElement('div');
@@ -558,7 +575,7 @@
             image.alt = 'Screenshot dropu: ' + (item.itemName || 'drop');
             image.loading = 'lazy';
             imageLink.append(image);
-            attachGalleryImagePreview(imageLink, image);
+            const clearPreview = attachGalleryImagePreview(imageLink, image);
 
             const copy = document.createElement('div');
             copy.className = 'clan-drop-copy';
@@ -591,8 +608,17 @@
             card.append(content);
             const remove = makeDeleteButton(item.achievementId);
             if (remove) card.append(remove);
-            gallery.append(card);
+            galleryCardState.set(card, {key, clearPreview});
+            desired.push(card);
         }
+        // Remove stale cards before moving surviving cards; never recreate a loaded image unnecessarily.
+        const retained = new Set(desired);
+        for (const card of [...gallery.children]) {
+            if (!retained.has(card)) { galleryCardState.get(card)?.clearPreview(); card.remove(); }
+        }
+        desired.forEach((card, index) => {
+            if (gallery.children[index] !== card) gallery.insertBefore(card, gallery.children[index] || null);
+        });
     }
 
     function renderDropPagination(info, targetList, onPageChange, labelText) {
@@ -655,6 +681,7 @@
             state(weeklyDrop, 'Nie udalo sie pobrac Dropu tygodnia.', true);
             state(list, error.message || 'Nie udalo sie pobrac osiagniec.', true);
             state(collectionLog, 'Collection Log jest chwilowo niedostepny.', true);
+            clearGalleryPreviews();
             state(gallery, 'Galeria jest chwilowo niedostepna.', true);
         } finally {
             loading = false;
