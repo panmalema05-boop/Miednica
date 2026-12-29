@@ -33,10 +33,11 @@ export async function handleQueueSkip(request,env,url,ctx){
             removed = true;
           }
         }
+        const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
         if(ctx&&env.REALTIME_ENABLED==="true"&&env.REALTIME_HUB&&typeof ctx.waitUntil==="function"){
-          try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
+          try{ctx.waitUntil(notifyRealtime(env,"radio",mutationId));}catch{}
         }
-        return Response.json({ success: true, votes, listeners, removed }, { headers: { "Cache-Control": "no-store" } });
+        return Response.json({ success: true, votes, listeners, removed, ...(mutationId?{mutationId}:{}) }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Nie udało się przetworzyć głosu SKIP kolejki: " + String(err?.message || err) }, { status: 500 });
       }
