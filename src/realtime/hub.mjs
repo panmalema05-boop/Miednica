@@ -69,9 +69,9 @@ export class RealtimeHub {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
   // Internal RPC only; clients cannot publish through a socket.
-  publish(topic) {
+  publish(topic, mutationId) {
     if(topic==="radio")this.publicRead=null;
-    return this.broadcast(createInvalidation(topic),topic);
+    return this.broadcast(createInvalidation(topic, mutationId),topic);
   }
   invalidatePluginRadioSessions(owner=null){
     if(this.env?.PLUGIN_RADIO_WS_ENABLED!=="true")return 0;
