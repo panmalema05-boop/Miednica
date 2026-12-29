@@ -233,9 +233,9 @@
  let activePresenceFlight=null;
  async function reportListenerPresence(periodic=false,explicit=false){
  const generation=presenceGeneration;
- if(periodic===true&&userEnabled&&activePresenceFlight?.generation===generation)return activePresenceFlight.promise;
+ if((periodic===true&&userEnabled||window.OSRS_R104_PRESENCE_START_ENABLED===true&&explicit!==true)&&activePresenceFlight?.generation===generation)return activePresenceFlight.promise;
  const promise=performListenerPresence(periodic,explicit);
- if(userEnabled){const flight={generation,promise};activePresenceFlight=flight;try{return await promise;}finally{if(activePresenceFlight===flight)activePresenceFlight=null;}}
+ if(userEnabled||window.OSRS_R104_PRESENCE_START_ENABLED===true){const flight={generation,promise};activePresenceFlight=flight;try{return await promise;}finally{if(activePresenceFlight===flight)activePresenceFlight=null;}}
  return promise;
  }
  async function performListenerPresence(periodic=false,explicit=false){
