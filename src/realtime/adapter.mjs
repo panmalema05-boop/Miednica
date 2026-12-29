@@ -32,6 +32,7 @@ export async function connectRealtime(request, env) {
     if (!target) return new Response("Unavailable", {status:503});
     const internalUrl=new URL("https://realtime.internal/connect");
     if(env.REALTIME_RADIO_SCOPE_ENABLED==="true"&&url.searchParams.get("scope")==="radio")internalUrl.searchParams.set("scope","radio");
+    if(url.searchParams.get("mutationIds")==="1")internalUrl.searchParams.set("mutationIds","1");
     return await target.fetch(new Request(internalUrl, {
       headers: {"Upgrade":"websocket"}
     }));
