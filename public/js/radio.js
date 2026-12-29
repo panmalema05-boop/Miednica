@@ -355,7 +355,7 @@
  function refresh(background=false,reason='other'){
   if(window.OSRS_R103_REFRESH_BATCH_ENABLED!==true)return dispatchRadioRefresh(background,reason);
   if(radioDiagnosticEnabled)radioRefreshDiagnostic(reason,'batch-request');
-  if(radioRefreshBatch){if(background!==true)radioRefreshBatch.background=false;if(radioDiagnosticEnabled)radioRefreshDiagnostic(reason,'batched');return radioRefreshBatch.promise;}
+  if(radioRefreshBatch){if(background!==true)radioRefreshBatch.background=false;if(radioRefreshBatch.reason==='polling-periodic'&&reason!=='polling-periodic')radioRefreshBatch.reason=reason;if(radioDiagnosticEnabled)radioRefreshDiagnostic(reason,'batched');return radioRefreshBatch.promise;}
   const batch={background,reason,promise:null};
   batch.promise=new Promise((resolve,reject)=>setTimeout(()=>{radioRefreshBatch=null;try{Promise.resolve(dispatchRadioRefresh(batch.background,batch.reason)).then(resolve,reject);}catch(error){reject(error);}},40));
   radioRefreshBatch=batch;return batch.promise;
