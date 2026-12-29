@@ -1,9 +1,9 @@
 import { notifyRealtime } from "../realtime/adapter.mjs";
 import { isAdmin, isDJ, radioAccess } from "../auth.mjs";
 export async function handleRadioModeration(request,env,url,ensureRadioBanTables,ctx){
-    function publishRadio(){
+    function publishRadio(mutationId){
       if(!ctx||env.REALTIME_ENABLED!=="true"||!env.REALTIME_HUB||typeof ctx.waitUntil!=="function")return;
-      try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
+      try{ctx.waitUntil(notifyRealtime(env,"radio",mutationId));}catch{}
     }
     // Lista aktywnych blokad i historia moderacji — tylko administrator/DJ.
     if (url.pathname === "/api/radio/bans") {
@@ -34,8 +34,9 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
           const id = Number(body.id);
           if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "Nieprawidlowe ID utworu." }, { status: 400 });
           await env.DB.prepare("DELETE FROM radio_queue WHERE id = ? AND status = 'queued'").bind(id).run();
-          publishRadio();
-          return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
+          const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+          publishRadio(mutationId);
+          return Response.json({ success: true, ...(mutationId?{mutationId}:{}) }, { headers: { "Cache-Control": "no-store" } });
         } catch (err) {
           return Response.json({ error: "Nie udalo sie usunac utworu: " + err.message }, { status: 500 });
         }
@@ -65,8 +66,9 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
                 env.DB.prepare("DELETE FROM radio_skip_votes WHERE video_id = ? AND started_at = ?").bind(videoId, current.started_at)
               ]);
               if (!Number(results[0]?.meta?.changes || 0)) return Response.json({ error: "Utwór zdążył się zmienić. Odśwież radio i spróbuj ponownie." }, { status: 409 });
-              publishRadio();
-              return Response.json({ success: true, banned: true, removedFromPlayback: true, next: !!next }, { headers: { "Cache-Control": "no-store" } });
+              const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+              publishRadio(mutationId);
+              return Response.json({ success: true, ...(mutationId?{mutationId}:{}), banned: true, removedFromPlayback: true, next: !!next }, { headers: { "Cache-Control": "no-store" } });
             }
 
             const queued = await env.DB.prepare("SELECT id, title, thumbnail_url FROM radio_queue WHERE video_id = ? AND status = 'queued' LIMIT 1").bind(videoId).first();
@@ -82,8 +84,9 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
               env.DB.prepare("DELETE FROM radio_queue WHERE video_id = ? AND status = 'queued'").bind(videoId)
             ]);
             if (!Number(results[0]?.meta?.changes || 0)) return Response.json({ error: "Utwór zdążył zmienić miejsce. Odśwież kolejkę." }, { status: 409 });
-            publishRadio();
-            return Response.json({ success: true, banned: true, removedFromQueue: true }, { headers: { "Cache-Control": "no-store" } });
+            const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+            publishRadio(mutationId);
+            return Response.json({ success: true, ...(mutationId?{mutationId}:{}), banned: true, removedFromQueue: true }, { headers: { "Cache-Control": "no-store" } });
           }
           if (action === "unban-track") {
             const videoId = String(body.videoId || "");
@@ -97,8 +100,9 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
               env.DB.prepare("INSERT INTO radio_ban_history (video_id, title, action, actor_role, created_at) SELECT ?, ?, 'unban', ?, ? WHERE changes() > 0").bind(videoId, banned.title, actorRole, now)
             ]);
             if (!Number(results[0]?.meta?.changes || 0)) return Response.json({ error: "Utwór został już odbanowany." }, { status: 409 });
-            publishRadio();
-            return Response.json({ success: true, unbanned: true }, { headers: { "Cache-Control": "no-store" } });
+            const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+            publishRadio(mutationId);
+            return Response.json({ success: true, ...(mutationId?{mutationId}:{}), unbanned: true }, { headers: { "Cache-Control": "no-store" } });
           }
           if (action !== "skip" && action !== "remove-current") return Response.json({ error: "Nieznana operacja radia." }, { status: 400 });
           const state = await env.DB.prepare("SELECT current_queue_id, video_id, started_at FROM radio_state WHERE id = 1").first();
@@ -114,8 +118,9 @@ export async function handleRadioModeration(request,env,url,ensureRadioBanTables
           }
           if (next?.id) await env.DB.prepare("UPDATE radio_queue SET status = 'playing' WHERE id = ? AND status = 'queued'").bind(next.id).run();
           if (state.video_id && state.started_at) await env.DB.prepare("DELETE FROM radio_skip_votes WHERE video_id = ? AND started_at = ?").bind(state.video_id, state.started_at).run().catch(() => {});
-          publishRadio();
-          return Response.json({ success: true, removed: action === "remove-current", next: !!next }, { headers: { "Cache-Control": "no-store" } });
+          const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+          publishRadio(mutationId);
+          return Response.json({ success: true, ...(mutationId?{mutationId}:{}), removed: action === "remove-current", next: !!next }, { headers: { "Cache-Control": "no-store" } });
         } catch (err) {
           return Response.json({ error: "Nie udalo sie pominac utworu: " + err.message }, { status: 500 });
         }
