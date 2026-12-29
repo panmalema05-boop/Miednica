@@ -5,9 +5,9 @@ import { notifyRealtime, coalesceRadioPublic } from "../realtime/adapter.mjs";
 import { cookieValue, sha256, isDJ } from "../auth.mjs";
 import { pairedNick, pairedNickCookie } from "../storage/radio-paired-nick.mjs";
 export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetchUpstream=fetch,ctx){
-    function publishRadio(){
+    function publishRadio(mutationId){
       if(!ctx||env.REALTIME_ENABLED!=="true"||!env.REALTIME_HUB||typeof ctx.waitUntil!=="function")return;
-      try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
+      try{ctx.waitUntil(notifyRealtime(env,"radio",mutationId));}catch{}
     }
     if (url.pathname === "/api/radio/reorder" && request.method === "POST") {
       if (!(await isDJ(request, env))) return Response.json({error:"Dostęp tylko dla administratora lub DJ."},{status:403});
@@ -198,8 +198,9 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
               ]);
             }
           }
-          publishRadio();
-          return Response.json({ success: true, title, videoId }, { headers: { "Cache-Control": "no-store" } });
+          const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+          publishRadio(mutationId);
+          return Response.json({ success: true, title, videoId, ...(mutationId?{mutationId}:{}) }, { headers: { "Cache-Control": "no-store" } });
         } catch (err) {
           return Response.json({ error: "Nie udalo sie dodac utworu: " + err.message }, { status: 500 });
         }
