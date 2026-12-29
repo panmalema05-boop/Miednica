@@ -394,7 +394,7 @@
    const r=locks?.request?await locks.request('mennicaRadioAdvance:'+key,{ifAvailable:true},lock=>{entered=true;const current=state.state;return lock&&current?.video_id===videoId&&Number(current.started_at)===startedAt?transmit():null;}).catch(error=>{if(entered)throw error;return transmit();}):await transmit();
    if(!r){deferredByTab=true;advanceRetryAt=Date.now()+1000+Math.floor(Math.random()*250);return;}
    const d=await r.json();
-   if((r.ok&&d.success)||(r.status===409&&d.stale)){if(advanceKey===key)advanceConfirmed=true;}
+   if((r.ok&&d.success)||(r.status===409&&d.stale)){if(r.ok&&d.success)observeRadioMutation(d.mutationId);if(advanceKey===key)advanceConfirmed=true;}
    else throw Error(d.error||'Nie udało się przełączyć utworu.');
   }catch(e){if(advanceKey===key){advanceFailures=Math.min(5,advanceFailures+1);advanceRetryAt=Date.now()+1000*2**(advanceFailures-1);}console.warn('Radio advance retry:',e.message);}
   finally{try{const current=state.state;const alreadyAdvanced=!current||current.video_id!==videoId||Number(current.started_at)!==startedAt;if(!alreadyAdvanced&&!deferredByTab){if(advanceConfirmed&&window.OSRS_A8_REQUEST_REDUCTION_ENABLED===true&&radioRefreshFlight)await radioRefreshFlight;const latest=state.state;if(latest?.video_id===videoId&&Number(latest.started_at)===startedAt)await refresh(!advanceConfirmed,'auto-advance');}}finally{advanceInFlight=false;}}
