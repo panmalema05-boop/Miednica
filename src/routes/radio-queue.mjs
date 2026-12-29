@@ -230,8 +230,9 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           env.DB.prepare("UPDATE radio_queue SET status = 'played' WHERE id = ?").bind(state.current_queue_id),
           env.DB.prepare("UPDATE radio_queue SET status = 'playing' WHERE id = ?").bind(next?.id || -1)
         ]);
-        publishRadio();
-        return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
+        const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+        publishRadio(mutationId);
+        return Response.json({ success: true, ...(mutationId?{mutationId}:{}) }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Nie udalo sie zmienic utworu: " + err.message }, { status: 500 });
       }
