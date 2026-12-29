@@ -371,10 +371,10 @@
  async function reorderSongs(before,order){
   if(reorderInFlight)return;
   if(!isAdmin||before.join()===order.join()){render(state);return;}
-  reorderInFlight=true;const list=$('radioQueueList');list.dataset.reordering='true';
-  try{const r=await radioFetch('/api/radio/reorder',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({before,order})});await readApi(r);feedback('Zapisano kolejność utworów.');}
+  reorderInFlight=true;let mutationId;const list=$('radioQueueList');list.dataset.reordering='true';
+  try{const r=await radioFetch('/api/radio/reorder',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({before,order})});const d=await readApi(r);mutationId=d.mutationId;feedback('Zapisano kolejność utworów.');}
   catch(e){feedback(e.message,true);}
-  finally{delete list.dataset.reordering;reorderInFlight=false;render(state);await refresh(false,'queue-reorder');}
+  finally{delete list.dataset.reordering;reorderInFlight=false;render(state);if(radioMutationCovered(mutationId)){if(radioDiagnosticEnabled)radioRefreshDiagnostic('queue-reorder','mutation-covered');}else{observeRadioMutation(mutationId);await refresh(false,'queue-reorder');}}
  }
  async function removeSong(id){if(!confirm('Usunąć ten utwór z kolejki?'))return;try{const r=await radioFetch('/api/radio/admin',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}),d=await readApi(r);feedback('Usunięto utwór z kolejki.');await refresh(false,'queue-remove');}catch(e){feedback(e.message,true);}}
  async function banTrack(videoId,title){if(!isAdmin||!videoId)return;const label=String(title||'ten utwór');if(!confirm('Czy na pewno zbanować "'+label+'"? Utwór zostanie usunięty z radia i nie będzie można go ponownie dodać, dopóki go nie odbanujesz.'))return;try{const r=await radioFetch('/api/radio/admin',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ban-track',videoId})});await readApi(r);feedback('Utwór został zbanowany.');await refresh(false,'queue-ban');}catch(e){feedback(e.message,true);await refresh(false,'queue-ban');}}
