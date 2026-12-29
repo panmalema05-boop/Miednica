@@ -40,6 +40,8 @@
  function createEventPoller({refresh,doc=global.document,fallbackMs=60000}){
   let active=false,available=false,running=false,pending=false,timer=null,channel=null;
   let expiry=null,readOk=false,lastReadAt=null,dirty=true;
+  let initialTimer=null;
+  function clearInitial(){if(initialTimer!==null){global.clearTimeout(initialTimer);initialTimer=null;}}
   function clear(){if(timer!==null){global.clearTimeout(timer);timer=null;}}
   function schedule(){
    clear();if(!active||doc.hidden||running)return;
@@ -48,7 +50,7 @@
    if(Number.isFinite(delay))timer=global.setTimeout(()=>{timer=null;void run();},delay);
   }
   async function run(){
-   clear();if(!active||doc.hidden)return;
+   clearInitial();clear();if(!active||doc.hidden)return;
    if(running){pending=true;return;}
    running=true;dirty=false;
    try{
@@ -59,7 +61,7 @@
    }catch{readOk=false;expiry=null;lastReadAt=null;}
    finally{running=false;const again=pending;pending=false;if(active&&!doc.hidden&&again)void run();else schedule();}
   }
-  function invalidate(){dirty=true;if(active&&!doc.hidden)void run();}
+  function invalidate(){clearInitial();dirty=true;if(active&&!doc.hidden)void run();}
   function visibility(){
    clear();if(!active||doc.hidden)return;
    if(!dirty&&readOk&&lastReadAt!==null&&Date.now()-lastReadAt>=0&&Date.now()-lastReadAt<Math.min(15000,fallbackMs)&&(expiry===null||expiry>Date.now())){schedule();return;}
@@ -72,9 +74,9 @@
    try{channel=typeof global.BroadcastChannel==="function"?new global.BroadcastChannel("mennica-auth-invalidate-v1"):null;
     if(channel)channel.onmessage=({data})=>{if(data==="invalidate")invalidate();};
    }catch{channel=null;}
-   invalidate();
+   if(global.OSRS_R104_AUTH_START_ENABLED===true&&!available&&!doc.hidden){initialTimer=global.setTimeout(()=>{initialTimer=null;invalidate();},150);}else invalidate();
   }
-  function stop(){active=false;pending=false;dirty=true;clear();channel?.close();channel=null;doc.removeEventListener("visibilitychange",visibility);global.removeEventListener?.("pageshow",visibility);}
+  function stop(){active=false;pending=false;dirty=true;clearInitial();clear();channel?.close();channel=null;doc.removeEventListener("visibilitychange",visibility);global.removeEventListener?.("pageshow",visibility);}
   function setAvailable(value){value=value===true;if(value===available)return;available=value;if(value)invalidate();else schedule();}
   function sessionChanged(){try{channel?.postMessage("invalidate");}catch{}invalidate();}
   return Object.freeze({start,stop,setAvailable,invalidate,sessionChanged});
