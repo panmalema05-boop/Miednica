@@ -26,7 +26,7 @@ export class RealtimeHub extends DurableObject {
       try{if(Date.now()>=socket.deserializeAttachment().expiresAt){socket.close(1008,"Authorization expired");continue;}socket.send(JSON.stringify({type:"diagnostic",data:this.diagnostics.snapshot()}));}catch{try{socket.close(1011,"Delivery failed");}catch{}}
     }
   }
-  publish(topic){return this.core.publish(topic);}
+  publish(topic,mutationId){return this.core.publish(topic,mutationId);}
   publishPluginCoffer(value,updatedAt){return this.core.publishPluginCoffer(value,updatedAt);}
   publishPluginParty(){return this.core.publishPluginParty();}
   publishPluginEvents(){return this.core.publishPluginEvents();}
