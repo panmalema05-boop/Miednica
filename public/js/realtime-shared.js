@@ -7,7 +7,7 @@
   if(!global.navigator?.locks||!global.BroadcastChannel)return direct();
   let active=false,available=false,channel=null,leader=null,release=null,controller=null,timer=null,lastSeen=0,fallback=null,alarmSupported=false;
   function report(v){if(!v)alarmSupported=false;if(v!==available){available=v;try{onAvailability(v);}catch{}}}
-  function invalidate(topic){if(topics.has(topic)){try{onInvalidate(topic);}catch{}}}
+  function invalidate(topic,mutationId){if(topics.has(topic)){try{onInvalidate(topic,topic==='radio'&&typeof mutationId==='string'&&/^[a-f0-9]{32}$/.test(mutationId)?mutationId:undefined);}catch{}}}
   function telemetry(m){if(global.OSRS_REALTIME.validTelemetryLease?.(m)){try{onTelemetryLease(m);}catch{}}}
   function send(m){try{channel?.postMessage(m);}catch{}}
   function startFallback(){if(!active||fallback)return;fallback=global.OSRS_REALTIME.createClient({onInvalidate:invalidate,onAvailability:report,onTelemetryLease:telemetry});fallback.start();}
@@ -18,7 +18,7 @@
    channel.onmessage=({data:m})=>{
     if(!active||controller!==run||!m||leader)return;
     if(m.type==="status"&&typeof m.available==="boolean"){lastSeen=Date.now();alarmSupported=m.available&&m.alarmSupported===true;const recovered=m.available&&!available;report(m.available);if(recovered)for(const topic of topics)invalidate(topic);}
-    if(m.type==="invalidate"&&topics.has(m.topic))invalidate(m.topic);
+    if(m.type==="invalidate"&&topics.has(m.topic))invalidate(m.topic,m.mutationId);
     if(m.type==="telemetry-lease"&&available)telemetry(m);
    };
    timer=global.setInterval(()=>{
@@ -32,7 +32,7 @@
      release=resolve;
      leader=global.OSRS_REALTIME.createClient({
       onAvailability(v){report(v);send({type:"status",available:v});},
-      onInvalidate(topic){invalidate(topic);send({type:"invalidate",topic});},
+      onInvalidate(topic,mutationId){invalidate(topic,mutationId);send({type:"invalidate",topic,...(topic==='radio'&&typeof mutationId==='string'&&/^[a-f0-9]{32}$/.test(mutationId)?{mutationId}:{})});},
       onTelemetryLease(m){if(global.OSRS_REALTIME.validTelemetryLease?.(m)){telemetry(m);send(m);}}
      });
      leader.start();
