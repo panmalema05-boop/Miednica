@@ -61,7 +61,8 @@ export class RealtimeHub {
     if(this.env?.REALTIME_SCOPE_TAGS_ENABLED==="true"&&this.env?.REALTIME_RADIO_SCOPE_ENABLED==="true"){
       this.ctx.acceptWebSocket(pair[1],radioOnly?[SCOPE_TAG]:[SCOPE_TAG,ALL_TOPICS_TAG]);
     }else this.ctx.acceptWebSocket(pair[1]);
-    if(presence||radioOnly)pair[1].serializeAttachment({presence,lastAt:0,clientId:null,...(radioOnly?{radioOnly:true}:{})});
+    const mutationIds=url.searchParams.get("mutationIds")==="1";
+    if(presence||radioOnly||mutationIds)pair[1].serializeAttachment({presence,lastAt:0,clientId:null,...(radioOnly?{radioOnly:true}:{}),...(mutationIds?{mutationIds:true}:{})});
     if(presence){
       pair[1].send(JSON.stringify({version:1,type:"presence-ready",...(this.presenceAlarmEnabled()?{alarmSupported:true}:{})}));
     }
@@ -71,7 +72,7 @@ export class RealtimeHub {
   // Internal RPC only; clients cannot publish through a socket.
   publish(topic, mutationId) {
     if(topic==="radio")this.publicRead=null;
-    return this.broadcast(createInvalidation(topic, mutationId),topic);
+    return this.broadcast(createInvalidation(topic),topic,topic==="radio"&&mutationId?createInvalidation(topic,mutationId):null);
   }
   invalidatePluginRadioSessions(owner=null){
     if(this.env?.PLUGIN_RADIO_WS_ENABLED!=="true")return 0;
@@ -119,7 +120,7 @@ export class RealtimeHub {
     return this.broadcast(createTelemetryLease(videoId,startedAt,expiresAt),"radio");
   }
   // Called only by the two validated internal RPC methods.
-  broadcast(message,topic) {
+  broadcast(message,topic,extendedMessage=null) {
     let delivered = 0;
     let sockets=this.ctx.getWebSockets();
     let filterAttachments=this.env?.REALTIME_RADIO_SCOPE_ENABLED==="true"&&topic!=="radio";
@@ -143,7 +144,9 @@ export class RealtimeHub {
           try{radioOnly=socket.deserializeAttachment?.()?.radioOnly===true;}catch{}
         }
         if(radioOnly)continue;
-        socket.send(message);
+        let supportsMutationIds=false;
+        if(extendedMessage){try{supportsMutationIds=socket.deserializeAttachment?.()?.mutationIds===true;}catch{}}
+        socket.send(supportsMutationIds?extendedMessage:message);
         delivered++;
       } catch {
         try { socket.close(1011, "Delivery failed"); } catch {}
