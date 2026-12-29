@@ -2,9 +2,9 @@ import { cleanupRadioListeners, listenerCleanupStatements } from "../storage/rad
 import { notifyRealtime } from "../realtime/adapter.mjs";
 import { sha256 } from "../auth.mjs";
 export async function handleRadioSkip(request,env,url,ensureRadioBanTables,ctx){
-    function publishRadio(){
+    function publishRadio(mutationId){
       if(!ctx||env.REALTIME_ENABLED!=="true"||!env.REALTIME_HUB||typeof ctx.waitUntil!=="function")return;
-      try{ctx.waitUntil(notifyRealtime(env,"radio"));}catch{}
+      try{ctx.waitUntil(notifyRealtime(env,"radio",mutationId));}catch{}
     }
     // RuneLite reads the authoritative vote state for the paired listener and current track.
     if (url.pathname === "/api/radio/plugin/skip-status" && request.method === "POST") {
@@ -66,8 +66,9 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables,ctx){
             skipped = true;
           }
         }
-        publishRadio();
-        return Response.json({ success: true, votes, listeners, skipped }, { headers: { "Cache-Control": "no-store" } });
+        const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+        publishRadio(mutationId);
+        return Response.json({ success: true, ...(mutationId?{mutationId}:{}), votes, listeners, skipped }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         return Response.json({ error: "Could not process RuneLite SKIP vote." }, { status: 500, headers: { "Cache-Control": "no-store" } });
       }
@@ -109,8 +110,9 @@ export async function handleRadioSkip(request,env,url,ensureRadioBanTables,ctx){
             skipped = true;
           }
         }
-        publishRadio();
-        return Response.json({ success: true, votes, listeners, skipped }, { headers: { "Cache-Control": "no-store" } });
+        const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+        publishRadio(mutationId);
+        return Response.json({ success: true, ...(mutationId?{mutationId}:{}), votes, listeners, skipped }, { headers: { "Cache-Control": "no-store" } });
       } catch (err) {
         const message = String(err?.message || err);
         if (/no such table:\s*radio_skip_votes/i.test(message)) {
