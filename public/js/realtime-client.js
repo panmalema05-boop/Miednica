@@ -42,9 +42,9 @@
           if(socket!==current||!active||typeof event.data!=="string"||event.data.length>256)return;
           try{
             const m=JSON.parse(event.data);
-            if(m&&Object.keys(m).length===3&&m.version===1&&m.type==="invalidate"&&topics.has(m.topic)){
+            if(m&&m.version===1&&m.type==="invalidate"&&topics.has(m.topic)&&(Object.keys(m).length===3||(m.topic==="radio"&&Object.keys(m).length===4&&typeof m.mutationId==="string"&&/^[a-f0-9]{32}$/.test(m.mutationId)))){
               attempt=0;
-              if(radioOnly!==true||m.topic==="radio")onInvalidate(m.topic);
+              if(radioOnly!==true||m.topic==="radio")onInvalidate(m.topic,m.mutationId);
             }else if(validTelemetryLease(m)){onTelemetryLease(m);}
             else if(available&&radioOnly!==true&&m?.version===1&&m.type==="auth-status-ready"&&Object.keys(m).length===2){reportAuth(true);}
             else if(authAvailable&&m?.version===1&&m.type==="auth-status-invalidated"&&Object.keys(m).length===2){onAuthInvalidate();}
