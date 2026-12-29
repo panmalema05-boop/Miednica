@@ -42,12 +42,12 @@ export async function connectRealtime(request, env) {
 
 // Call only after a successful authoritative write. Never await from the
 // critical write path; the caller must register this promise with waitUntil.
-export async function notifyRealtime(env, topic) {
+export async function notifyRealtime(env, topic, mutationId) {
   try {
-    createInvalidation(topic);
+    createInvalidation(topic, mutationId);
     const target = hub(env);
     if (!target) return false;
-    await target.publish(topic);
+    await target.publish(topic, mutationId);
     return true;
   } catch {
     return false;
