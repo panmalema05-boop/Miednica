@@ -21,8 +21,9 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
         const sql = "UPDATE radio_queue SET queue_position = (SELECT MIN(COALESCE(queue_position,id)) FROM radio_queue WHERE status='queued') - "+order.length+" + CASE id "+cases+" END WHERE status='queued' AND id IN ("+order.join(",")+") AND (SELECT group_concat(id, ',') FROM ("+visible+")) = ?";
         const result = await env.DB.prepare(sql).bind(before.join(",")).run();
         if (Number(result.meta?.changes || 0) !== order.length) return Response.json({error:"Kolejka zmieniła się. Spróbuj ponownie."},{status:409});
-        publishRadio();
-        return Response.json({success:true},{headers:{"Cache-Control":"no-store"}});
+        const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
+        publishRadio(mutationId);
+        return Response.json({success:true,...(mutationId?{mutationId}:{})},{headers:{"Cache-Control":"no-store"}});
       } catch (error) { return Response.json({error:"Nie udało się zmienić kolejności."},{status:500}); }
     }
     // Mennica Radio: wspolna kolejka YouTube i zsynchronizowany stan utworu
