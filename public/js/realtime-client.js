@@ -28,6 +28,7 @@
         const url=new URL("/api/realtime",global.location.href);
         url.protocol=url.protocol==="https:"?"wss:":"ws:";
         if(radioOnly===true)url.searchParams.set("scope","radio");
+        url.searchParams.set("mutationIds","1");
         const current=new global.WebSocket(url.href);
         socket=current;
         connectTimer=global.setTimeout(()=>{if(socket!==current)return;connectTimer=null;socket=null;try{current.close();}catch{}report(false);retry();},10000);
