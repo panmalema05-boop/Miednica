@@ -20,7 +20,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
         const cases = order.map((id,i)=>"WHEN "+id+" THEN "+i).join(" ");
         const sql = "UPDATE radio_queue SET queue_position = (SELECT MIN(COALESCE(queue_position,id)) FROM radio_queue WHERE status='queued') - "+order.length+" + CASE id "+cases+" END WHERE status='queued' AND id IN ("+order.join(",")+") AND (SELECT group_concat(id, ',') FROM ("+visible+")) = ?";
         const result = await env.DB.prepare(sql).bind(before.join(",")).run();
-        if (Number(result.meta?.changes || 0) !== order.length) return Response.json({error:"Kolejka zmieniła się. Spróbuj ponownie."},{status:409});
+        if (Number(result.meta?.changes || 0) !== order.length) return Response.json({error:"Kolejka zmieniła się. Spróbuj ponownie.",...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"QUEUE_CHANGED"}:{})},{status:409});
         const mutationId=env.R103_RADIO_MUTATION_IDS_ENABLED==="true"?crypto.randomUUID().replace(/-/g,""):undefined;
         publishRadio(mutationId);
         return Response.json({success:true,...(mutationId?{mutationId}:{})},{headers:{"Cache-Control":"no-store"}});
@@ -176,7 +176,7 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
           const duplicate = await env.DB.prepare(
             "SELECT id FROM radio_queue WHERE video_id = ? AND status IN ('queued','playing')"
           ).bind(videoId).first();
-          if (duplicate) return Response.json({ error: "Ten utwor jest juz w radiu lub kolejce." }, { status: 409 });
+          if (duplicate) return Response.json({ error: "Ten utwor jest juz w radiu lub kolejce.", ...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"DUPLICATE_TRACK"}:{}) }, { status: 409 });
 
           const oembedUrl = "https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + videoId);
           const metaRes = await fetchUpstream(oembedUrl);
@@ -219,13 +219,13 @@ export async function handleRadioQueue(request,env,url,ensureRadioBanTables,fetc
         const expectedStartedAt = Number(body.startedAt);
         const state = await env.DB.prepare("SELECT current_queue_id, video_id, started_at FROM radio_state WHERE id = 1").first();
         if (!state?.video_id || state.video_id !== expectedVideoId || Number(state.started_at) !== expectedStartedAt) {
-          return Response.json({ success: false, stale: true }, { status: 409 });
+          return Response.json({ success: false, stale: true, ...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"STALE_TRACK"}:{}) }, { status: 409 });
         }
         // Short tracks can end immediately; the track identity and conditional update prevent stale advances.
         const next = await env.DB.prepare("SELECT id, video_id FROM radio_queue WHERE status = 'queued' AND NOT EXISTS (SELECT 1 FROM radio_banned_tracks b WHERE b.video_id = radio_queue.video_id) ORDER BY COALESCE(queue_position, id) ASC, id ASC LIMIT 1").first();
         const now = Date.now();
         const changed = await env.DB.prepare("UPDATE radio_state SET current_queue_id = ?, video_id = ?, started_at = ?, updated_at = ? WHERE id = 1 AND video_id = ? AND started_at = ?").bind(next?.id || null, next?.video_id || null, next ? now : null, now, expectedVideoId, expectedStartedAt).run();
-        if (Number(changed.meta?.changes || 0) === 0) return Response.json({ success: false, stale: true }, { status: 409 });
+        if (Number(changed.meta?.changes || 0) === 0) return Response.json({ success: false, stale: true, ...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"STALE_TRACK"}:{}) }, { status: 409 });
         await env.DB.batch([
           env.DB.prepare("UPDATE radio_queue SET status = 'played' WHERE id = ?").bind(state.current_queue_id),
           env.DB.prepare("UPDATE radio_queue SET status = 'playing' WHERE id = ?").bind(next?.id || -1)
