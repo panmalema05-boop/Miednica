@@ -29,7 +29,7 @@ export async function handleRadioTelemetry(request,env,url,ctx){
           // reporter holds a valid lease. The atomic write below remains authoritative.
           if(env.RADIO_TELEMETRY_STANDBY_READ_FIRST === "true"){
             const active = await env.DB.prepare("SELECT s.video_id AS videoId, s.started_at AS startedAt, p.reporter_id AS reporterId, p.playing AS playing, p.updated_at AS updatedAt FROM radio_state s LEFT JOIN radio_plugin_track_progress p ON p.id=1 AND p.video_id=s.video_id AND p.started_at=s.started_at WHERE s.id=1").first();
-            if(!active || active.videoId!==videoId || Number(active.startedAt)!==startedAt) return Response.json({success:false,stale:true},{status:409,headers:{"Cache-Control":"no-store"}});
+            if(!active || active.videoId!==videoId || Number(active.startedAt)!==startedAt) return Response.json({success:false,stale:true,...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"STALE_TRACK"}:{})},{status:409,headers:{"Cache-Control":"no-store"}});
             if(active.reporterId && active.reporterId!==reporter && active.playing===1 && active.updatedAt>cutoff) return Response.json({success:true,reporter:false,retryAfterMs:leaseMs},{headers:{"Cache-Control":"no-store"}});
           }
           const result = await env.DB.prepare(
@@ -47,7 +47,7 @@ export async function handleRadioTelemetry(request,env,url,ctx){
           // claims use one statement; unsuccessful claims preserve 409.
           const current = await env.DB.prepare("SELECT video_id AS videoId, started_at AS startedAt FROM radio_state WHERE id=1").first();
           if (!current || current.videoId !== videoId || Number(current.startedAt) !== startedAt) {
-            return Response.json({success:false,stale:true},{status:409,headers:{"Cache-Control":"no-store"}});
+            return Response.json({success:false,stale:true,...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"STALE_TRACK"}:{})},{status:409,headers:{"Cache-Control":"no-store"}});
           }
           // Do not renew a lease when suppressing a standby; it must expire
           // even if the previous reporter crashed, and a new track bypasses it.
@@ -64,7 +64,7 @@ export async function handleRadioTelemetry(request,env,url,ctx){
             "INSERT INTO radio_plugin_track_progress (id, video_id, started_at, duration, current_time, playing, updated_at) SELECT 1, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM radio_state WHERE id=1 AND video_id=? AND started_at=?) ON CONFLICT(id) DO UPDATE SET video_id=excluded.video_id, started_at=excluded.started_at, duration=excluded.duration, current_time=excluded.current_time, playing=excluded.playing, updated_at=excluded.updated_at" + clearReporter
           ).bind(videoId,startedAt,duration,currentTime,playing?1:0,Date.now(),videoId,startedAt).run();
           if (Number(result.meta?.changes || 0) === 0) {
-            return Response.json({ success: false, stale: true }, { status: 409, headers: { "Cache-Control": "no-store" } });
+            return Response.json({ success: false, stale: true, ...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"STALE_TRACK"}:{}) }, { status: 409, headers: { "Cache-Control": "no-store" } });
           }
           return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
         }
@@ -72,7 +72,7 @@ export async function handleRadioTelemetry(request,env,url,ctx){
           "SELECT video_id AS videoId, started_at AS startedAt FROM radio_state WHERE id = 1"
         ).first();
         if (!current || current.videoId !== videoId || Number(current.startedAt) !== startedAt) {
-          return Response.json({ success: false, stale: true }, { status: 409, headers: { "Cache-Control": "no-store" } });
+          return Response.json({ success: false, stale: true, ...(env.R105_CONFLICT_CODES_ENABLED==="true"?{code:"STALE_TRACK"}:{}) }, { status: 409, headers: { "Cache-Control": "no-store" } });
         }
         // Enable only after the track-progress schema migration is verified.
         if (env.RADIO_TELEMETRY_SCHEMA_READY !== "true") {
