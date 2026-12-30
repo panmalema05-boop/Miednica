@@ -205,7 +205,7 @@ export class RealtimeHub {
     const now=Date.now();
     // Attachment survives hibernation. Set rate state before the first await.
     if(a.lastAt&&now-a.lastAt<10000){socket.send(JSON.stringify({version:1,type:"presence-ack",requestId:m.requestId,success:false}));return;}
-    socket.serializeAttachment({presence:true,lastAt:now,clientId:m.clientId,...(a.radioOnly===true?{radioOnly:true}:{})});
+    socket.serializeAttachment({...a,presence:true,lastAt:now,clientId:m.clientId});
     let data=null;
     try{
       const url=new URL("https://realtime.internal/api/radio/listeners");
