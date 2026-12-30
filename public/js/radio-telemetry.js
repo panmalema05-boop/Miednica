@@ -2,6 +2,7 @@
 let radioTelemetryConfirmed=null;
 let radioTelemetryPending=false;
 let radioTelemetryFailure=null;
+let radioTelemetryStale=null;
 let radioTelemetryLease=null;
 let radioTelemetryOwner=false;
 let radioTelemetryOwnerTrack=null;
@@ -54,6 +55,7 @@ if(matchingPush&&now<radioTelemetryPush.until&&radioTelemetryPush.until-now<=220
 // denials retain the old retry interval if the push path is unavailable.
 if(matchingPush&&(now>=radioTelemetryPush.until||radioTelemetryPush.until-now>22000)){radioTelemetryPush=null;if(!ownsTrack)radioTelemetryLease=null;}
 if(lease&&radioTelemetryLease&&radioTelemetryLease.id===id&&radioTelemetryLease.startedAt===startedAt&&now<radioTelemetryLease.until&&radioTelemetryLease.until-now<=22000)return;
+if(window.OSRS_R105_STALE_TELEMETRY_ENABLED===true&&radioTelemetryStale?.id===id&&radioTelemetryStale.startedAt===startedAt&&now<radioTelemetryStale.until)return;
 const previous=radioTelemetryConfirmed;
 if(adaptive&&radioTelemetryPending)return;
 if(lease&&!enabled&&!playing&&previous?.id===id&&previous.startedAt===startedAt&&previous.playing===false)return;
@@ -65,7 +67,13 @@ if(adaptive)radioTelemetryPending=true;
 let request;
 try{const transmit=(signal)=>send('/api/radio/plugin/track-progress',{method:'POST',headers:{'Content-Type':'application/json',...(lease?{'X-Radio-Telemetry-Reporter':reporterId}:{})},body:JSON.stringify({videoId:id,startedAt:Number(track.started_at),duration,currentTime,playing}),cache:'no-store',keepalive:true,...(signal?{signal}:{})});const bounded=()=>boundedRadioTelemetry(transmit);request=adaptive&&window.OSRS_SHARED_TELEMETRY_ENABLED===true?reportSharedRadioTelemetry({id,startedAt,playing,duration,currentTime,at:now,leased:lease,ownsTrack},bounded):adaptive?bounded():transmit();}catch(error){if(adaptive){radioTelemetryPending=false;deferFailure();}throw error;}
 if(adaptive){Promise.resolve(request).then(async response=>{if(!response)return;
- if(!response.ok){deferFailure();return;}
+ if(!response.ok){
+  if(window.OSRS_R105_STALE_TELEMETRY_ENABLED===true&&response.status===409){
+   let result;try{result=await response.clone().json();}catch(_){}
+   if(result?.stale===true&&result.code==='STALE_TRACK'){radioTelemetryStale={id,startedAt,until:Date.now()+15000};return;}
+  }
+  deferFailure();return;
+ }
  radioTelemetryFailure=null;
  if(lease){
   let result;try{result=await response.clone().json();}catch(_){}
