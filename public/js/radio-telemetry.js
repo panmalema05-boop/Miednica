@@ -70,7 +70,7 @@ if(adaptive){Promise.resolve(request).then(async response=>{if(!response)return;
  if(!response.ok){
   if(window.OSRS_R105_STALE_TELEMETRY_ENABLED===true&&response.status===409){
    let result;try{result=await response.clone().json();}catch(_){}
-   if(result?.stale===true&&result.code==='STALE_TRACK'){radioTelemetryStale={id,startedAt,until:Date.now()+15000};return;}
+   if(result?.stale===true&&result.code==='STALE_TRACK'){deferFailure();radioTelemetryStale={id,startedAt,until:Math.max(Date.now()+15000,radioTelemetryFailure.until)};return;}
   }
   deferFailure();return;
  }
