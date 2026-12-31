@@ -45,7 +45,7 @@ export async function rankAchievementReporters(eventKey, members) {
 }
 
 export class AchievementReporterRegistry {
-  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.deliveredAcks = new WeakMap(); }
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.deliveredAcks = new WeakMap(); this.deliveredRosters = new WeakMap(); }
   attachment(socket) { try { return socket.deserializeAttachment?.() || null; } catch { return null; } }
   sockets() { return this.ctx.getWebSockets(ACHIEVEMENT_REGISTRY_TAG); }
   current(a) { return a?.achievementRegistry === true && a.achievementEpoch === this.env.ACHIEVEMENT_REPORTER_REGISTRY_EPOCH; }
@@ -62,6 +62,7 @@ export class AchievementReporterRegistry {
     const a = this.attachment(socket);
     if (!a?.achievementRegistry) return false;
     this.deliveredAcks.delete(socket);
+    this.deliveredRosters.delete(socket);
     const changed = !!a.achievementReporter;
     if (changed || a.achievementPending) {
       // Read the latest attachment; do not overwrite radio/party session fields.
@@ -78,7 +79,11 @@ export class AchievementReporterRegistry {
       const entries=this.members(), ids=entries.map(e=>e.a.achievementReporter.id).sort();
       let failed=false;
       for (const {socket,a} of entries) {
-        if (!this.send(socket,{type:"achievement-roster",self:a.achievementReporter.id,members:ids,...(this.env.ACHIEVEMENT_COMMIT_ACK_ENABLED==="true"?{commitAck:true}:{})})) failed=true;
+        const commitAck=this.env.ACHIEVEMENT_COMMIT_ACK_ENABLED==="true";
+        const signature=(commitAck?"1:":"0:")+a.achievementReporter.id+":"+ids.join(",");
+        if(this.deliveredRosters.get(socket)===signature) continue;
+        if (!this.send(socket,{type:"achievement-roster",self:a.achievementReporter.id,members:ids,...(commitAck?{commitAck:true}:{})})) failed=true;
+        else this.deliveredRosters.set(socket,signature);
       }
       if (!failed) return;
     }
