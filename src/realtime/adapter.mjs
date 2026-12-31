@@ -1,3 +1,4 @@
+import { achievementRegistryEnabled } from "./achievement-reporter-registry.mjs";
 import { createInvalidation, createTelemetryLease } from "./protocol.mjs";
 
 function hub(env) {
@@ -95,6 +96,7 @@ export async function connectPluginEvents(request,env) {
   if(origin!==null&&origin!==url.origin)return new Response("Forbidden",{status:403});
   const allowedQueries=["?coffer=1","?party=1","?coffer=1&party=1","?coffer=1&party=1&lease=1","?party=1&lease=1"];
   if(env.PLUGIN_RADIO_WS_ENABLED==="true")allowedQueries.push("?coffer=1&party=1&lease=1&session=1","?coffer=1&party=1&lease=1&session=1&track=1");
+  if(achievementRegistryEnabled(env)) allowedQueries.push("?achievements=1", ...allowedQueries.map(q=>q+"&achievements=1"));
   if(url.search && !allowedQueries.includes(url.search))return new Response("Unexpected query",{status:400});
   try {
     const ip=request.headers.get("CF-Connecting-IP"),limiter=env.REALTIME_CONNECT_LIMITER;
@@ -126,4 +128,15 @@ export async function notifyPluginParty(env){
 export async function notifyPluginRadioSessions(env,owner=null){
   if(env?.PLUGIN_RADIO_WS_ENABLED!=="true"||env?.PLUGIN_EVENTS_WS_ENABLED!=="true"||env?.REALTIME_ENABLED!=="true")return false;
   try{const target=pluginHub(env);if(!target)return false;await target.invalidatePluginRadioSessions(owner);return true;}catch{return false;}
+}
+
+ // Internal only, called after successful revoke/re-pair; no D1 lookup here.
+export async function invalidateAchievementReporters(env, owner=null, clientId=null, keepOwner=null) {
+  if(!achievementRegistryEnabled(env)) return false;
+  try {
+    const target=pluginHub(env);
+    if(!target) return false;
+    await target.invalidateAchievementReporters(owner,clientId,keepOwner);
+    return true;
+  } catch { return false; }
 }

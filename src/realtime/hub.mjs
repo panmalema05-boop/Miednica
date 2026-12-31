@@ -1,3 +1,4 @@
+import { AchievementReporterRegistry, ACHIEVEMENT_REGISTRY_TAG, achievementRegistryEnabled, parseAchievementRegistryMessage } from "./achievement-reporter-registry.mjs";
 import { readPluginSkipByHash } from "../routes/radio-skip.mjs";
 import { parsePluginRadioMessage } from "./plugin-radio-protocol.mjs";
 import { createSharedPluginTrackRead, readPluginRadioSession, readPluginRadioTrack } from "./plugin-radio-read.mjs";
@@ -19,6 +20,7 @@ export class RealtimeHub {
     this.env = env;
     this.publicRead = null;
     this.pluginRadioPending = new WeakMap();
+    this.achievementRegistry = new AchievementReporterRegistry(ctx,env);
     this.sharedPluginTrackRead=createSharedPluginTrackRead(()=>readPluginRadioTrack(this.env,this.ctx));
     const configured = Number(env?.REALTIME_MAX_CONNECTIONS ?? 500);
     this.maxConnections = Number.isSafeInteger(configured) && configured > 0 && configured <= 5000 ? configured : 500;
@@ -46,14 +48,16 @@ export class RealtimeHub {
       const lease=party&&url.searchParams.get("lease")==="1";
       const radioSession=this.env?.PLUGIN_RADIO_WS_ENABLED==="true"&&url.searchParams.get("session")==="1";
       const radioTrack=radioSession&&url.searchParams.get("track")==="1";
-      this.ctx.acceptWebSocket(pair[1],["plugin-events-v1",...(coffer?["plugin-coffer-v1"]:[]),...(party?["plugin-party-v1"]:[]),...(lease?["plugin-party-lease-v1"]:[])]);
-      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0,radioSession,radioTrack,radioSessionAt:0,radioTrackAt:0});
+      const achievements=achievementRegistryEnabled(this.env)&&url.searchParams.get("achievements")==="1";
+      this.ctx.acceptWebSocket(pair[1],["plugin-events-v1",...(achievements?[ACHIEVEMENT_REGISTRY_TAG]:[]),...(coffer?["plugin-coffer-v1"]:[]),...(party?["plugin-party-v1"]:[]),...(lease?["plugin-party-lease-v1"]:[])]);
+      pair[1].serializeAttachment({pluginOnly:true,partyLease:lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true",partyOwner:null,partyLastAt:0,radioSession,radioTrack,radioSessionAt:0,radioTrackAt:0,...(achievements?{achievementRegistry:true,achievementEpoch:this.env.ACHIEVEMENT_REPORTER_REGISTRY_EPOCH}:{})});
       pair[1].send(JSON.stringify({version:1,type:"plugin-events-ready"}));
       if(coffer)pair[1].send(JSON.stringify({version:1,type:"plugin-coffer-ready"}));
       if(party)pair[1].send(JSON.stringify({version:1,type:"plugin-party-ready"}));
       if(lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true")pair[1].send(JSON.stringify({version:1,type:"plugin-party-lease-ready"}));
       if(radioSession)pair[1].send(JSON.stringify({version:1,type:"private-session-ready"}));
       if(radioTrack)pair[1].send(JSON.stringify({version:1,type:"plugin-track-ready"}));
+      if(achievements)pair[1].send(JSON.stringify({version:1,type:"achievement-registry-ready"}));
       return new Response(null,{status:101,webSocket:pair[0]});
     }
     const presence=this.presenceEnabled();
@@ -87,6 +91,9 @@ export class RealtimeHub {
       }catch{}
     }
     return count;
+  }
+  invalidateAchievementReporters(owner,clientId,keepOwner){
+    return this.achievementRegistry.invalidate(owner,clientId,keepOwner);
   }
   publishPluginEvents(){
     if(this.env?.PLUGIN_EVENTS_WS_ENABLED!=="true")return 0;
@@ -192,6 +199,8 @@ export class RealtimeHub {
   async webSocketMessage(socket,raw) {
     const plugin=socket.deserializeAttachment?.();
     if(plugin?.pluginOnly===true){
+      const achievement=plugin.achievementRegistry?parseAchievementRegistryMessage(raw):null;
+      if(achievement)return this.achievementRegistry.handle(socket,achievement);
       const radio=parsePluginRadioMessage(raw);
       if(radio&&this.env?.PLUGIN_RADIO_WS_ENABLED==="true"&&plugin.radioSession)return this.handlePluginRadioMessage(socket,radio,plugin);
       if(!plugin.partyLease||this.env?.PLUGIN_PARTY_LEASE_ENABLED!=="true"){socket.close(1008,"Read-only channel");return;}
@@ -270,7 +279,7 @@ export class RealtimeHub {
     try{
       if(m.type==="party-auth"&&typeof m.token==="string"&&/^[A-Za-z0-9_-]{40,60}$/.test(m.token)&&!a.partyOwner){
         const owner=await sha256(m.token);
-        socket.serializeAttachment({...a,partyLastAt:now,partyOwner:owner});
+        socket.serializeAttachment({...socket.deserializeAttachment(),partyLastAt:now,partyOwner:owner});
         socket.send(JSON.stringify({version:1,type:"party-auth-ack",success:true}));
       }else if(m.type==="party-renew"&&a.partyOwner){
         const lease=await renewPartyLease(this.env.DB,a.partyOwner,m.world,now);
@@ -281,9 +290,11 @@ export class RealtimeHub {
     }catch{try{socket.send(JSON.stringify({version:1,type:"party-renew-ack",success:false}));}catch{}}
   }
   webSocketClose(socket, code, reason) {
+    try { this.achievementRegistry.disconnect(socket); } catch {}
     try { socket.close(code, reason); } catch {}
   }
   webSocketError(socket) {
+    try { this.achievementRegistry.disconnect(socket); } catch {}
     try { socket.close(1011, "Connection error"); } catch {}
   }
 }
