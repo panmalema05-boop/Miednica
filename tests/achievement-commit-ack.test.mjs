@@ -66,3 +66,20 @@ test("identical roster is skipped but membership and capability changes publish"
  assert.equal(sender.messages.length,3);
  assert.deepEqual(sender.messages[2].members,["1".repeat(32)]);
 });
+
+test("failed ACK delivery removes failed peer and repairs roster",()=>{
+ const {registry,sender,witness}=fixture();
+ registry.broadcast();
+ witness.send=()=>{throw Error("closed");};
+ assert.equal(registry.committed(key,owner),true);
+ assert.equal(witness.deserializeAttachment().achievementReporter,null);
+ assert.deepEqual(sender.messages.at(-1).members,["1".repeat(32)]);
+});
+test("revoked pairing no longer publishes ACK",()=>{
+ const {registry,sender,witness}=fixture();
+ assert.equal(registry.invalidate(owner,null,null),1);
+ assert.equal(sender.deserializeAttachment().achievementReporter,null);
+ const before=witness.messages.length;
+ assert.equal(registry.committed(key,owner),false);
+ assert.equal(witness.messages.length,before);
+});
