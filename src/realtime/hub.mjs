@@ -57,7 +57,7 @@ export class RealtimeHub {
       if(lease&&this.env?.PLUGIN_PARTY_LEASE_ENABLED==="true")pair[1].send(JSON.stringify({version:1,type:"plugin-party-lease-ready"}));
       if(radioSession)pair[1].send(JSON.stringify({version:1,type:"private-session-ready"}));
       if(radioTrack)pair[1].send(JSON.stringify({version:1,type:"plugin-track-ready"}));
-      if(achievements)pair[1].send(JSON.stringify({version:1,type:"achievement-registry-ready"}));
+      if(achievements)pair[1].send(JSON.stringify({version:1,type:"achievement-registry-ready",...(url.searchParams.get("achievementMessageAck")==="1"?{messageAck:true}:{})}));
       return new Response(null,{status:101,webSocket:pair[0]});
     }
     const presence=this.presenceEnabled();
