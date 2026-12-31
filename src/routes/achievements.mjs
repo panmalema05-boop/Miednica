@@ -1,11 +1,11 @@
 import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
-import { notifyAchievementCommitted } from "../realtime/adapter.mjs";
+import { notifyAchievementCommitted, notifyAchievementMessageCommitted } from "../realtime/adapter.mjs";
 import { insertAchievementMessage, readRecentAchievementMessage } from "../realtime/achievement-message-dedup.mjs";
 import { sha256 } from "../auth.mjs";
 import { getWarsawWeekBounds, getWarsawMonthBounds } from "../warsaw-calendar.mjs";
 import { ensureClanAchievementTables } from "../storage/achievements.mjs";
 const readAchievementByEventKey = (env, eventKey) => env.DB.prepare(
-  "SELECT id, category, player_name, item_name, value_gp, share_token_hash, share_owner_token_hash, share_token_used_at FROM clan_achievements WHERE event_key = ?"
+  "SELECT id, category, player_name, item_name, value_gp, share_token_hash, share_owner_token_hash, share_token_used_at, raw_message, created_at FROM clan_achievements WHERE event_key = ?"
 ).bind(eventKey).first();
 
 // Both the early-duplicate and the normal insert paths use the same owner/share contract.
@@ -32,6 +32,9 @@ async function achievementReportResponse(env, achievement, { eventKey, token, to
   }
   // The row exists and owner Share processing has completed. ACK is best effort.
   await notifyAchievementCommitted(env, eventKey, tokenHash);
+  if (env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED === "true" && env.ACHIEVEMENT_MESSAGE_ACK_ENABLED === "true" && typeof achievement.raw_message === "string" && Number.isSafeInteger(achievement.created_at)) {
+    await notifyAchievementMessageCommitted(env, await sha256(achievement.raw_message), tokenHash, achievement.created_at);
+  }
   return Response.json({
     success: true,
     achievementId: achievement.id,
