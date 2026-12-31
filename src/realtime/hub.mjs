@@ -92,6 +92,9 @@ export class RealtimeHub {
     }
     return count;
   }
+  publishAchievementCommitted(eventKey,owner){
+    return this.achievementRegistry.committed(eventKey,owner);
+  }
   invalidateAchievementReporters(owner,clientId,keepOwner){
     return this.achievementRegistry.invalidate(owner,clientId,keepOwner);
   }

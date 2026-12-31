@@ -1,4 +1,5 @@
 import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
+import { notifyAchievementCommitted } from "../realtime/adapter.mjs";
 import { sha256 } from "../auth.mjs";
 import { getWarsawWeekBounds, getWarsawMonthBounds } from "../warsaw-calendar.mjs";
 import { ensureClanAchievementTables } from "../storage/achievements.mjs";
@@ -28,6 +29,8 @@ async function achievementReportResponse(env, achievement, { eventKey, token, to
       shareToken = candidate;
     }
   }
+  // The row exists and owner Share processing has completed. ACK is best effort.
+  await notifyAchievementCommitted(env, eventKey, tokenHash);
   return Response.json({
     success: true,
     achievementId: achievement.id,

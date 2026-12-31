@@ -140,3 +140,10 @@ export async function invalidateAchievementReporters(env, owner=null, clientId=n
     return true;
   } catch { return false; }
 }
+
+// Internal RPC only, after authenticated ingestion confirms a durable row.
+export async function notifyAchievementCommitted(env,eventKey,owner) {
+  if (!achievementRegistryEnabled(env) || env.ACHIEVEMENT_COMMIT_ACK_ENABLED !== "true") return false;
+  try { const target=pluginHub(env); return target ? await target.publishAchievementCommitted(eventKey,owner) : false; }
+  catch { return false; }
+}

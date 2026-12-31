@@ -77,10 +77,24 @@ export class AchievementReporterRegistry {
       const entries=this.members(), ids=entries.map(e=>e.a.achievementReporter.id).sort();
       let failed=false;
       for (const {socket,a} of entries) {
-        if (!this.send(socket,{type:"achievement-roster",self:a.achievementReporter.id,members:ids})) failed=true;
+        if (!this.send(socket,{type:"achievement-roster",self:a.achievementReporter.id,members:ids,...(this.env.ACHIEVEMENT_COMMIT_ACK_ENABLED==="true"?{commitAck:true}:{})})) failed=true;
       }
       if (!failed) return;
     }
+  }
+  committed(eventKey,owner) {
+    if (!achievementRegistryEnabled(this.env) || this.env.ACHIEVEMENT_COMMIT_ACK_ENABLED !== "true"
+      || typeof eventKey !== "string" || !/^[a-f0-9]{64}$/.test(eventKey)
+      || typeof owner !== "string" || !/^[a-f0-9]{64}$/.test(owner)) return false;
+    const entries=this.members();
+    // Require a registered sender; legacy submissions remain compatible but do not publish ACKs.
+    if (!entries.some(e=>e.a.achievementReporter.owner===owner)) return false;
+    let failed=false;
+    for (const {socket} of entries) {
+      if (!this.send(socket,{type:"achievement-committed",eventKey})) failed=true;
+    }
+    if(failed)this.broadcast();
+    return true;
   }
   disconnect(socket) {
     if (this.forget(socket)) this.broadcast();
