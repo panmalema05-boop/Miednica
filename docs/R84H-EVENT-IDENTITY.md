@@ -1,0 +1,4 @@
+# R84h4 — event identity
+Plugin ClanAchievementManager hashes event.getTimestamp() + "|" + message; backend src/routes/achievements.mjs verifies SHA256(sourceTimestamp + "|" + trimmed rawMessage). Exact identity is required for election and ACK suppression. Timestamp equality across real clients has not been established.
+Validation: capture the same real CC event on 2+ clients, record sourceTimestamp and eventKey locally (no tokens, no extra network calls), compare exact keys and count actual POSTs. Include adjacent-second delivery, world hopping, two identical legitimate drops, owner absent, owner present, and mixed plugin versions. Local synthetic chat injection does not prove cross-client timestamp equality. Do not send synthetic events to production. Do not use content-only or time-bucket deduplication: false merges are possible. Preserve current API until evidence supports a safe change.
+No tests executed, no deployment.
