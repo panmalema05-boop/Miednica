@@ -36,3 +36,19 @@ test("roster advertises ACK only when enabled",()=>{
  registry.broadcast();
  assert.equal(Object.hasOwn(sender.messages[1],"commitAck"),false);
 });
+
+test("repeated exact ACK is bounded per socket identity",()=>{
+ const {registry,sender,witness}=fixture();
+ assert.equal(registry.committed(key,owner),true);
+ assert.equal(registry.committed(key,owner),true);
+ assert.equal(sender.messages.length,1);
+ assert.equal(witness.messages.length,1);
+ assert.equal(registry.committed("e".repeat(64),owner),true);
+ assert.equal(sender.messages.length,2);
+ assert.equal(witness.messages.length,2);
+ const a=witness.deserializeAttachment();
+ witness.serializeAttachment({...a,achievementReporter:{...a.achievementReporter,id:"4".repeat(32)}});
+ assert.equal(registry.committed(key,owner),true);
+ assert.equal(sender.messages.length,2);
+ assert.equal(witness.messages.length,3);
+});
