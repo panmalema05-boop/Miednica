@@ -166,9 +166,7 @@ export class AchievementReporterRegistry {
     try {
       const owner=await sha256(m.token);
       const pairing=await this.env.DB.prepare(
-        this.env.ACHIEVEMENT_REPORTER_GRANTS_REQUIRED === "true"
-          ? "SELECT p.client_id FROM radio_plugin_pairings p JOIN achievement_reporter_grants g ON g.token_hash=p.token_hash WHERE p.token_hash=? AND NOT EXISTS (SELECT 1 FROM radio_plugin_revocations r WHERE r.token_hash=p.token_hash)"
-          : "SELECT client_id FROM radio_plugin_pairings WHERE token_hash = ? AND NOT EXISTS (SELECT 1 FROM radio_plugin_revocations r WHERE r.token_hash=radio_plugin_pairings.token_hash)"
+        "SELECT client_id FROM radio_plugin_pairings WHERE token_hash = ? AND NOT EXISTS (SELECT 1 FROM radio_plugin_revocations r WHERE r.token_hash=radio_plugin_pairings.token_hash)"
       ).bind(owner).first();
       const latest=this.attachment(socket);
       if (latest?.achievementPending!==nonce) return;
