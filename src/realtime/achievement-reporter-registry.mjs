@@ -78,11 +78,13 @@ export class AchievementReporterRegistry {
     for (let attempt=0; attempt<3; attempt++) {
       const entries=this.members(), ids=entries.map(e=>e.a.achievementReporter.id).sort();
       let failed=false;
+      const rosterSignature=ids.join(",");
       for (const {socket,a} of entries) {
         const commitAck=this.env.ACHIEVEMENT_COMMIT_ACK_ENABLED==="true";
-        const signature=(commitAck?"1:":"0:")+a.achievementReporter.id+":"+ids.join(",");
+        const messageAck=commitAck && a.achievementReporter.messageAck===true && this.env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED==="true" && this.env.ACHIEVEMENT_MESSAGE_ACK_ENABLED==="true";
+        const signature=(commitAck?"1:":"0:")+(messageAck?"1:":"0:")+a.achievementReporter.id+":"+rosterSignature;
         if(this.deliveredRosters.get(socket)===signature) continue;
-        if (!this.send(socket,{type:"achievement-roster",self:a.achievementReporter.id,members:ids,...(commitAck?{commitAck:true}:{})})) failed=true;
+        if (!this.send(socket,{type:"achievement-roster",self:a.achievementReporter.id,members:ids,...(commitAck?{commitAck:true}:{}),...(messageAck?{messageAck:true}:{})})) failed=true;
         else this.deliveredRosters.set(socket,signature);
       }
       if (!failed) return;
@@ -102,7 +104,8 @@ export class AchievementReporterRegistry {
     const entries=this.members();
     if(!entries.some(e=>e.a.achievementReporter.owner===owner)) return false;
     let failed=false;
-    for(const {socket} of entries) {
+    for(const {socket,a} of entries) {
+      if(a.achievementReporter.messageAck!==true) continue;
       if(!this.send(socket,{type:"achievement-message-committed",messageKey,remainingMs:5000-age})) failed=true;
     }
     if(failed)this.broadcast();
@@ -204,7 +207,7 @@ export class AchievementReporterRegistry {
       const current=this.attachment(socket);
       if(current?.achievementPending!==nonce) return;
       socket.serializeAttachment({...current,achievementPending:null,
-        achievementReporter:{id,owner,clientId:pairing.client_id}});
+        achievementReporter:{id,owner,clientId:pairing.client_id,messageAck:m.messageAck===true}});
       this.broadcast();
     } catch {
       const latest=this.attachment(socket);
