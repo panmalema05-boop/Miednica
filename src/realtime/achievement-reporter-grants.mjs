@@ -18,6 +18,6 @@ export async function revokeAchievementReporter(env, hash) {
     "DELETE FROM achievement_reporter_grants WHERE token_hash=?"
   ).bind(hash).run();
   // Always invalidate, including retries after a previous successful deletion.
-  await invalidateAchievementReporters(env,hash);
-  return Number(result.meta?.changes || 0)>0;
+  const invalidated = await invalidateAchievementReporters(env,hash);
+  return { changed: Number(result.meta?.changes || 0)>0, invalidated };
 }
