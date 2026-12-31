@@ -2,6 +2,41 @@ import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fal
 import { sha256 } from "../auth.mjs";
 import { getWarsawWeekBounds, getWarsawMonthBounds } from "../warsaw-calendar.mjs";
 import { ensureClanAchievementTables } from "../storage/achievements.mjs";
+const readAchievementByEventKey = (env, eventKey) => env.DB.prepare(
+  "SELECT id, category, player_name, item_name, value_gp, share_token_hash, share_owner_token_hash, share_token_used_at FROM clan_achievements WHERE event_key = ?"
+).bind(eventKey).first();
+
+// Both the early-duplicate and the normal insert paths use the same owner/share contract.
+async function achievementReportResponse(env, achievement, { eventKey, token, tokenHash, localPlayerName, duplicate }) {
+  let shareToken = null;
+  const isOwner = localPlayerName && localPlayerName.toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim()
+    === String(achievement.player_name).toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  const shareable = ["DROP", "RAID_DROP", "PET_DROP"].includes(achievement.category)
+    && String(achievement.item_name || "").length > 0
+    && (achievement.category === "PET_DROP" || Number(achievement.value_gp) > 0);
+  if (isOwner && shareable && !achievement.share_token_used_at) {
+    const candidate = await sha256("mennica-clan-drop-share:" + eventKey + ":" + token);
+    const candidateHash = await sha256(candidate);
+    await env.DB.prepare(
+      "UPDATE clan_achievements SET share_token_hash = COALESCE(share_token_hash, ?), share_owner_token_hash = COALESCE(share_owner_token_hash, ?) WHERE id = ? AND share_token_used_at IS NULL"
+    ).bind(candidateHash, tokenHash, achievement.id).run();
+    const updated = await env.DB.prepare(
+      "SELECT share_token_hash, share_owner_token_hash, share_token_used_at FROM clan_achievements WHERE id = ?"
+    ).bind(achievement.id).first();
+    if (updated && !updated.share_token_used_at
+      && updated.share_owner_token_hash === tokenHash && updated.share_token_hash === candidateHash) {
+      shareToken = candidate;
+    }
+  }
+  return Response.json({
+    success: true,
+    achievementId: achievement.id,
+    duplicate,
+    canShare: !!shareToken,
+    shareToken
+  }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function handleAchievements(request,env,url){
     // Clan achievements: public event list and last ten screenshots.
     if (url.pathname === "/api/clan/achievements" && request.method === "GET") {
@@ -181,7 +216,11 @@ export async function handleAchievements(request,env,url){
     // cryptographic proof of the game event.
     if (url.pathname === "/api/clan/achievements/events" && request.method === "POST") {
       try {
-        await ensureClanAchievementTables(env);
+        const fastDuplicate = env.ACHIEVEMENT_INGEST_FAST_DUPLICATE_ENABLED === "true";
+        // Skip lazy DDL only after the existing database schema has been explicitly verified.
+        if (!fastDuplicate || env.ACHIEVEMENT_INGEST_SCHEMA_READY !== "true") {
+          await ensureClanAchievementTables(env);
+        }
         const body = await request.json();
         const token = String(body.token || "");
         const eventKey = String(body.eventKey || "");
@@ -221,6 +260,15 @@ export async function handleAchievements(request,env,url){
         const pairing = await env.DB.prepare("SELECT token_hash FROM radio_plugin_pairings WHERE token_hash = ?").bind(tokenHash).first();
         if (!pairing) return Response.json({ error: "Plugin RuneLite nie jest sparowany z Mennica." }, { status: 401, headers: { "Cache-Control": "no-store" } });
 
+        // Authenticate and validate the event above before any duplicate response.
+        // The UNIQUE event_key constraint remains authoritative for concurrent reports.
+        if (fastDuplicate) {
+          const existing = await readAchievementByEventKey(env, eventKey);
+          if (existing) return await achievementReportResponse(env, existing, {
+            eventKey, token, tokenHash, localPlayerName, duplicate: true
+          });
+        }
+
         const now = Date.now();
         const week = getWarsawWeekBounds(now);
         const resetState = await env.DB.prepare("SELECT top_reset_at, all_reset_at FROM clan_weekly_reset_state WHERE id = 1").first();
@@ -248,9 +296,7 @@ export async function handleAchievements(request,env,url){
           "INSERT OR IGNORE INTO clan_achievements (event_key, category, player_name, item_name, value_gp, source_name, raw_message, source_timestamp, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
         ).bind(eventKey, category, playerName, itemName, valueGp, sourceName, rawMessage, sourceTimestamp, now).run();
 
-        const achievement = await env.DB.prepare(
-          "SELECT id, category, player_name, item_name, value_gp, share_token_hash, share_owner_token_hash, share_token_used_at FROM clan_achievements WHERE event_key = ?"
-        ).bind(eventKey).first();
+        const achievement = await readAchievementByEventKey(env, eventKey);
         if (!achievement) throw new Error("Event insert failed.");
 
         if (Number(insertResult.meta?.changes || 0) > 0
@@ -277,33 +323,8 @@ export async function handleAchievements(request,env,url){
           }
         }
 
-        let shareToken = null;
-        const isOwner = localPlayerName && localPlayerName.toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim()
-          === String(achievement.player_name).toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim();
-        const shareable = ["DROP", "RAID_DROP", "PET_DROP"].includes(achievement.category)
-          && String(achievement.item_name || "").length > 0
-          && (achievement.category === "PET_DROP" || Number(achievement.value_gp) > 0);
-        if (isOwner && shareable && !achievement.share_token_used_at) {
-          const candidate = await sha256("mennica-clan-drop-share:" + eventKey + ":" + token);
-          const candidateHash = await sha256(candidate);
-          await env.DB.prepare(
-            "UPDATE clan_achievements SET share_token_hash = COALESCE(share_token_hash, ?), share_owner_token_hash = COALESCE(share_owner_token_hash, ?) WHERE id = ? AND share_token_used_at IS NULL"
-          ).bind(candidateHash, tokenHash, achievement.id).run();
-          const updated = await env.DB.prepare(
-            "SELECT share_token_hash, share_owner_token_hash, share_token_used_at FROM clan_achievements WHERE id = ?"
-          ).bind(achievement.id).first();
-          if (updated && !updated.share_token_used_at
-            && updated.share_owner_token_hash === tokenHash && updated.share_token_hash === candidateHash) {
-            shareToken = candidate;
-          }
-        }
-        return Response.json({
-          success: true,
-          achievementId: achievement.id,
-          duplicate: !(Number(insertResult.meta?.changes || 0) > 0),
-          canShare: !!shareToken,
-          shareToken
-        }, { headers: { "Cache-Control": "no-store" } });
+        return await achievementReportResponse(env, achievement, { eventKey, token, tokenHash, localPlayerName,
+          duplicate: !(Number(insertResult.meta?.changes || 0) > 0) });
       } catch (err) {
         return Response.json({ error: "Nie udalo sie zapisac zdarzenia klanu." }, { status: 500, headers: { "Cache-Control": "no-store" } });
       }
