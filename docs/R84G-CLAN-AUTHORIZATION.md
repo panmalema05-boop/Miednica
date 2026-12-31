@@ -1,0 +1,6 @@
+# R84g4i — clan authorization audit
+Verified sources: src/routes/achievements.mjs and src/realtime/achievement-reporter-registry.mjs.
+Pairing token proves possession of a paired credential, not game account ownership or clan membership. Registry compares client-declared clan with configured clan and reads pairing client_id. Achievement ingestion validates message shape and exact SHA-256 but all input is client-controlled. localPlayerName is not proof of Share ownership. These are existing trust limitations, not fixed by election.
+Do not enable registry or ACK in production until a server-side membership policy is agreed and verified. Keep legacy ingestion compatible while evaluating migration.
+Proposed policy: bind pairing identity to independently verified game account, match normalized name against trusted server-side clan roster, invalidate registry on pairing or roster revocation. Registration should use a single indexed query or cached authorization snapshot with bounded revocation latency. Do not query D1 per ACK or add polling. A roster alone cannot prove a game event; avoid claiming otherwise.
+Tests required: unpaired token, paired nonmember, spoofed clan/name, revoked membership, rename, stale roster, reconnect, owner Share, old plugin compatibility. No production changes, no tests executed. Rollback: flags off and revert individual commits.
