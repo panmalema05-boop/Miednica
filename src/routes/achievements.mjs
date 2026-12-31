@@ -1,5 +1,6 @@
 import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
 import { notifyAchievementCommitted } from "../realtime/adapter.mjs";
+import { insertAchievementMessage, readRecentAchievementMessage } from "../realtime/achievement-message-dedup.mjs";
 import { sha256 } from "../auth.mjs";
 import { getWarsawWeekBounds, getWarsawMonthBounds } from "../warsaw-calendar.mjs";
 import { ensureClanAchievementTables } from "../storage/achievements.mjs";
@@ -8,7 +9,7 @@ const readAchievementByEventKey = (env, eventKey) => env.DB.prepare(
 ).bind(eventKey).first();
 
 // Both the early-duplicate and the normal insert paths use the same owner/share contract.
-async function achievementReportResponse(env, achievement, { eventKey, token, tokenHash, localPlayerName, duplicate }) {
+async function achievementReportResponse(env, achievement, { eventKey, token, tokenHash, localPlayerName, duplicate, canonicalEventKey = eventKey }) {
   let shareToken = null;
   const isOwner = localPlayerName && localPlayerName.toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim()
     === String(achievement.player_name).toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim();
@@ -16,7 +17,7 @@ async function achievementReportResponse(env, achievement, { eventKey, token, to
     && String(achievement.item_name || "").length > 0
     && (achievement.category === "PET_DROP" || Number(achievement.value_gp) > 0);
   if (isOwner && shareable && !achievement.share_token_used_at) {
-    const candidate = await sha256("mennica-clan-drop-share:" + eventKey + ":" + token);
+    const candidate = await sha256("mennica-clan-drop-share:" + canonicalEventKey + ":" + token);
     const candidateHash = await sha256(candidate);
     await env.DB.prepare(
       "UPDATE clan_achievements SET share_token_hash = COALESCE(share_token_hash, ?), share_owner_token_hash = COALESCE(share_owner_token_hash, ?) WHERE id = ? AND share_token_used_at IS NULL"
@@ -273,6 +274,14 @@ export async function handleAchievements(request,env,url){
         }
 
         const now = Date.now();
+        const messageDedup = env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED === "true";
+        if (messageDedup) {
+          const recent = await readRecentAchievementMessage(env, rawMessage, now);
+          if (recent) {
+            const existing = await readAchievementByEventKey(env, recent.event_key);
+            if (existing) return await achievementReportResponse(env, existing, { eventKey, canonicalEventKey: recent.event_key, token, tokenHash, localPlayerName, duplicate: true });
+          }
+        }
         const week = getWarsawWeekBounds(now);
         const resetState = await env.DB.prepare("SELECT top_reset_at, all_reset_at FROM clan_weekly_reset_state WHERE id = 1").first();
         const topStart = Math.max(week.start, Number(resetState?.top_reset_at || 0), Number(resetState?.all_reset_at || 0));
@@ -295,11 +304,16 @@ export async function handleAchievements(request,env,url){
             "INSERT OR IGNORE INTO clan_monthly_player_entries (player_key, player_name, entry_count, updated_at) VALUES (?, ?, 1, ?)"
           ).bind(previousMonthlyPlayerKey, previousMonthlyTop.player_name, now).run();
         }
-        const insertResult = await env.DB.prepare(
+        const insertResult = messageDedup ? await insertAchievementMessage(env, {eventKey, category, playerName, itemName, valueGp, sourceName, rawMessage, sourceTimestamp}, now) : await env.DB.prepare(
           "INSERT OR IGNORE INTO clan_achievements (event_key, category, player_name, item_name, value_gp, source_name, raw_message, source_timestamp, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
         ).bind(eventKey, category, playerName, itemName, valueGp, sourceName, rawMessage, sourceTimestamp, now).run();
 
-        const achievement = await readAchievementByEventKey(env, eventKey);
+        let canonicalEventKey = eventKey;
+        let achievement = await readAchievementByEventKey(env, eventKey);
+        if (!achievement && messageDedup) {
+          const recent = await readRecentAchievementMessage(env, rawMessage, now);
+          if (recent) { canonicalEventKey = recent.event_key; achievement = await readAchievementByEventKey(env, canonicalEventKey); }
+        }
         if (!achievement) throw new Error("Event insert failed.");
 
         if (Number(insertResult.meta?.changes || 0) > 0
@@ -326,7 +340,7 @@ export async function handleAchievements(request,env,url){
           }
         }
 
-        return await achievementReportResponse(env, achievement, { eventKey, token, tokenHash, localPlayerName,
+        return await achievementReportResponse(env, achievement, { eventKey, canonicalEventKey, token, tokenHash, localPlayerName,
           duplicate: !(Number(insertResult.meta?.changes || 0) > 0) });
       } catch (err) {
         return Response.json({ error: "Nie udalo sie zapisac zdarzenia klanu." }, { status: 500, headers: { "Cache-Control": "no-store" } });
