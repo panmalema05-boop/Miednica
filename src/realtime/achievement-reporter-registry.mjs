@@ -88,6 +88,26 @@ export class AchievementReporterRegistry {
       if (!failed) return;
     }
   }
+  // Separate capability: never interpret a message hash as a legacy event key.
+  messageCommitted(messageKey, owner, createdAt) {
+    if (!achievementRegistryEnabled(this.env)
+      || this.env.ACHIEVEMENT_COMMIT_ACK_ENABLED !== "true"
+      || this.env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED !== "true"
+      || this.env.ACHIEVEMENT_MESSAGE_ACK_ENABLED !== "true"
+      || typeof messageKey !== "string" || !/^[a-f0-9]{64}$/.test(messageKey)
+      || typeof owner !== "string" || !/^[a-f0-9]{64}$/.test(owner)
+      || !Number.isSafeInteger(createdAt)) return false;
+    const age=Date.now()-createdAt;
+    if(age<0 || age>=5000) return false;
+    const entries=this.members();
+    if(!entries.some(e=>e.a.achievementReporter.owner===owner)) return false;
+    let failed=false;
+    for(const {socket} of entries) {
+      if(!this.send(socket,{type:"achievement-message-committed",messageKey,remainingMs:5000-age})) failed=true;
+    }
+    if(failed)this.broadcast();
+    return true;
+  }
   committed(eventKey,owner) {
     if (!achievementRegistryEnabled(this.env) || this.env.ACHIEVEMENT_COMMIT_ACK_ENABLED !== "true"
       || typeof eventKey !== "string" || !/^[a-f0-9]{64}$/.test(eventKey)
