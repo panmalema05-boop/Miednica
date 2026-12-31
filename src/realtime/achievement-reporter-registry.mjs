@@ -23,7 +23,7 @@ export function parseAchievementRegistryMessage(raw) {
     const m = JSON.parse(raw);
     if (!m || Array.isArray(m) || m.version !== 1) return null;
     const keys = Object.keys(m).sort().join(",");
-    if (m.type === "achievement-register" && keys === "clan,token,type,version"
+    if (m.type === "achievement-register" && (keys === "clan,token,type,version" || (keys === "clan,messageAck,token,type,version" && m.messageAck === true))
       && typeof m.token === "string" && TOKEN.test(m.token) && normalizeClan(m.clan)) return m;
     if (m.type === "achievement-unregister" && keys === "type,version") return m;
   } catch {}
