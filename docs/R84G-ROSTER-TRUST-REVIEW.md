@@ -1,0 +1,6 @@
+# R84g4j — existing roster reuse review
+Reviewed src/routes/clan-roster.mjs, docs/modules/clan-roster.md, migrations/0004_radio_pairing_schema.sql.
+The display roster is a canonical JSON snapshot in clan_roster_snapshot, with sync timestamp in clan_roster_sync_time. Any active nonrevoked pairing may submit it. Validation enforces names, uniqueness, one owner, max 500, and a minimum size guard; none proves membership. The module explicitly prohibits using the roster for authorization. Pairing schema contains token_hash/client_id, nick and revocation tables, but no independently verified game identity.
+Do not promote display roster or client nick to an authorization source. Preserve existing sync and display behavior.
+Candidate low-cost policy: separate admin-approved reporter grants keyed by pairing token hash; indexed join with pairing and revocation at registration, no per-event lookup for ACK. This grants access to the reporter optimization, not proof of game account or drop. Keep default flags off; require explicit administrative approval, revocation invalidation and isolated tests before rollout. A stronger independent identity verification mechanism remains a separate decision.
+No code/schema migration, test execution or production change in this review.
