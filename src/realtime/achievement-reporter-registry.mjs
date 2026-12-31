@@ -45,7 +45,7 @@ export async function rankAchievementReporters(eventKey, members) {
 }
 
 export class AchievementReporterRegistry {
-  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.deliveredAcks = new WeakMap(); }
   attachment(socket) { try { return socket.deserializeAttachment?.() || null; } catch { return null; } }
   sockets() { return this.ctx.getWebSockets(ACHIEVEMENT_REGISTRY_TAG); }
   current(a) { return a?.achievementRegistry === true && a.achievementEpoch === this.env.ACHIEVEMENT_REPORTER_REGISTRY_EPOCH; }
@@ -61,6 +61,7 @@ export class AchievementReporterRegistry {
   forget(socket) {
     const a = this.attachment(socket);
     if (!a?.achievementRegistry) return false;
+    this.deliveredAcks.delete(socket);
     const changed = !!a.achievementReporter;
     if (changed || a.achievementPending) {
       // Read the latest attachment; do not overwrite radio/party session fields.
@@ -90,8 +91,22 @@ export class AchievementReporterRegistry {
     // Require a registered sender; legacy submissions remain compatible but do not publish ACKs.
     if (!entries.some(e=>e.a.achievementReporter.owner===owner)) return false;
     let failed=false;
-    for (const {socket} of entries) {
+    const now=Date.now();
+    for (const {socket,a} of entries) {
+      // Only suppress a recently delivered exact ACK for the same socket identity.
+      // Reconnect, hibernation or cache eviction safely restores normal delivery.
+      let cache=this.deliveredAcks.get(socket);
+      if (!cache || cache.id!==a.achievementReporter.id) {
+        cache={id:a.achievementReporter.id,keys:new Map()};
+        this.deliveredAcks.set(socket,cache);
+      }
+      for (const [key,until] of cache.keys) if(until<=now) cache.keys.delete(key);
+      if(cache.keys.has(eventKey)) continue;
       if (!this.send(socket,{type:"achievement-committed",eventKey})) failed=true;
+      else {
+        if(cache.keys.size>=64) cache.keys.delete(cache.keys.keys().next().value);
+        cache.keys.set(eventKey,now+1000);
+      }
     }
     if(failed)this.broadcast();
     return true;
