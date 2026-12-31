@@ -52,3 +52,17 @@ test("repeated exact ACK is bounded per socket identity",()=>{
  assert.equal(sender.messages.length,2);
  assert.equal(witness.messages.length,3);
 });
+
+test("identical roster is skipped but membership and capability changes publish",()=>{
+ const {registry,env,sender,witness}=fixture();
+ registry.broadcast();
+ registry.broadcast();
+ assert.equal(sender.messages.length,1);
+ assert.equal(witness.messages.length,1);
+ env.ACHIEVEMENT_COMMIT_ACK_ENABLED="false";
+ registry.broadcast();
+ assert.equal(sender.messages.length,2);
+ registry.disconnect(witness);
+ assert.equal(sender.messages.length,3);
+ assert.deepEqual(sender.messages[2].members,["1".repeat(32)]);
+});
