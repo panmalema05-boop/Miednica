@@ -142,6 +142,12 @@ export async function invalidateAchievementReporters(env, owner=null, clientId=n
 }
 
 // Internal RPC only, after authenticated ingestion confirms a durable row.
+export async function notifyAchievementMessageCommitted(env,key,owner,createdAt) {
+  if (!achievementRegistryEnabled(env) || env.ACHIEVEMENT_COMMIT_ACK_ENABLED !== "true" || env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED !== "true" || env.ACHIEVEMENT_MESSAGE_ACK_ENABLED !== "true") return false;
+  try { const target=pluginHub(env); return target ? await target.publishAchievementMessageCommitted(key,owner,createdAt) : false; }
+  catch { return false; }
+}
+
 export async function notifyAchievementCommitted(env,eventKey,owner) {
   if (!achievementRegistryEnabled(env) || env.ACHIEVEMENT_COMMIT_ACK_ENABLED !== "true") return false;
   try { const target=pluginHub(env); return target ? await target.publishAchievementCommitted(eventKey,owner) : false; }
