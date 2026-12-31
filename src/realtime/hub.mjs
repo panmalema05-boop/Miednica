@@ -92,6 +92,7 @@ export class RealtimeHub {
     }
     return count;
   }
+  publishAchievementMessageCommitted(key,owner,createdAt){return this.achievementRegistry.messageCommitted(key,owner,createdAt);}
   publishAchievementCommitted(eventKey,owner){
     return this.achievementRegistry.committed(eventKey,owner);
   }
