@@ -11,6 +11,9 @@ export function makeAchievementFixtureFactory(allocate) {
     const DB=local.DB;
     try {
       await ensureClanAchievementTables({DB});
+      // Capture actual fixture indexes; do not silently add an unverified production index.
+      const indexes=(await DB.prepare("PRAGMA index_list(clan_achievements)").all()).results;
+      if(!indexes.some(index=>Number(index.unique)===1)) throw new Error("Missing unique achievement index");
       const existing=await DB.prepare("SELECT COUNT(*) AS n FROM clan_achievements").first();
       const paired=await DB.prepare("SELECT COUNT(*) AS n FROM radio_plugin_pairings").first();
       if(Number(existing.n)!==0||Number(paired.n)!==0) throw new Error("Fresh fixture required");
@@ -26,6 +29,7 @@ export function makeAchievementFixtureFactory(allocate) {
         .bind(await sha256("fixture-seed"),"DROP","Seed Player","Seed item",100,"Seed Player received a drop: Seed item",now).run();
       return {isolated:true,env:{DB},tokens,dispose:()=>local.dispose(),
         inspect:async()=>({
+          indexes,
           canonical:await DB.prepare("SELECT COUNT(*) AS n FROM clan_achievements WHERE player_name = ?").bind("Example Player").first(),
           weekly:(await DB.prepare("SELECT player_key,entry_count FROM clan_weekly_player_entries ORDER BY player_key").all()).results,
           monthly:(await DB.prepare("SELECT player_key,entry_count FROM clan_monthly_player_entries ORDER BY player_key").all()).results
