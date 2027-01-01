@@ -1,0 +1,35 @@
+import { ensureClanAchievementTables } from "../../src/storage/achievements.mjs";
+import { sha256 } from "../../src/auth.mjs";
+
+// allocate must return a fresh local D1 binding and a disposal callback.
+// Never pass a deployed Worker binding.
+export function makeAchievementFixtureFactory(allocate) {
+  return async function makeFixture(n) {
+    if(!Number.isInteger(n)||n<1||n>100) throw new Error("Invalid client count");
+    const local=await allocate();
+    if(local.isolated!==true) throw new Error("Local database required");
+    const DB=local.DB;
+    try {
+      await ensureClanAchievementTables({DB});
+      const existing=await DB.prepare("SELECT COUNT(*) AS n FROM clan_achievements").first();
+      const paired=await DB.prepare("SELECT COUNT(*) AS n FROM radio_plugin_pairings").first();
+      if(Number(existing.n)!==0||Number(paired.n)!==0) throw new Error("Fresh fixture required");
+      const tokens=[];
+      const now=Date.now();
+      for(let i=0;i<n;i++) {
+        const token="R84gSyntheticToken_"+String(i).padStart(24,"0");
+        tokens.push(token);
+        await DB.prepare("INSERT INTO radio_plugin_pairings(token_hash,client_id,created_at) VALUES(?,?,?)")
+          .bind(await sha256(token),"fixture-"+i,now).run();
+      }
+      await DB.prepare("INSERT INTO clan_achievements(event_key,category,player_name,item_name,value_gp,raw_message,created_at) VALUES(?,?,?,?,?,?,?)")
+        .bind(await sha256("fixture-seed"),"DROP","Seed Player","Seed item",100,"Seed Player received a drop: Seed item",now).run();
+      return {isolated:true,env:{DB},tokens,dispose:()=>local.dispose(),
+        inspect:async()=>({
+          canonical:await DB.prepare("SELECT COUNT(*) AS n FROM clan_achievements WHERE player_name = ?").bind("Example Player").first(),
+          weekly:(await DB.prepare("SELECT player_key,entry_count FROM clan_weekly_player_entries ORDER BY player_key").all()).results,
+          monthly:(await DB.prepare("SELECT player_key,entry_count FROM clan_monthly_player_entries ORDER BY player_key").all()).results
+        })};
+    } catch(error) { await local.dispose(); throw error; }
+  };
+}
