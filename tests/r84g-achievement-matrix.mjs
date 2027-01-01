@@ -12,6 +12,7 @@ export async function measureAchievementMatrix(makeFixture) {
         const measured=instrumentD1(fixture.env.DB);
         const env={...fixture.env,DB:measured.db,
           ACHIEVEMENT_INGEST_FAST_DUPLICATE_ENABLED:String(mode!=="baseline"),
+          ACHIEVEMENT_INGEST_SCHEMA_READY:"true",
           ACHIEVEMENT_MESSAGE_DEDUP_ENABLED:String(mode==="message-dedup"||mode==="ideal-election"),
           ACHIEVEMENT_COMMIT_ACK_ENABLED:"false",ACHIEVEMENT_MESSAGE_ACK_ENABLED:"false"};
         const url=new URL("https://isolated.invalid/api/clan/achievements/events");
