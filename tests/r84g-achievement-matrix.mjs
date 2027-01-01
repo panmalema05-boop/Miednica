@@ -5,8 +5,8 @@ import { sha256 } from "../src/auth.mjs";
 export async function measureAchievementMatrix(makeFixture) {
   const results=[];
   for(const n of [1,5,10,25,50,100]) for(const skew of [false,true])
-    for(const mode of ["baseline","fast-exact","message-dedup","ideal-election"]) {
-      const fixture=await makeFixture(n);
+    for(const messageIndex of [false,true]) for(const mode of ["baseline","fast-exact","message-dedup","ideal-election"]) {
+      const fixture=await makeFixture(n,{messageIndex});
       try {
         if(fixture.isolated!==true) throw new Error("Isolated fixture required");
         const measured=instrumentD1(fixture.env.DB);
@@ -30,7 +30,7 @@ export async function measureAchievementMatrix(makeFixture) {
         }));
         const metrics=measured.snapshot();
         const state=await fixture.inspect();
-        results.push({n,skew,mode,posts,metrics,state,statuses:responses.map(r=>r.status),
+        results.push({n,skew,messageIndex,mode,posts,metrics,state,statuses:responses.map(r=>r.status),
           duplicates:responses.filter(r=>r.body.duplicate===true).length});
       } finally { await fixture.dispose(); }
     }
