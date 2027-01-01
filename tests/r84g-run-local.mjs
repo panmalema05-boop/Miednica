@@ -29,5 +29,15 @@ const comparison=results.map(row=>{
     rowsWritten:a.missingRowsWritten||b.missingRowsWritten?null:reduction(a.rowsWritten,b.rowsWritten)
   },validResponses:row.statuses.every(s=>s===200)};
 });
-console.log(JSON.stringify({environment:"ephemeral local Miniflare D1",results:comparison},null,2));
-if(comparison.some(r=>!r.validResponses)) process.exitCode=1;
+const checks=comparison.map(row=>{
+  const expected=row.skew&&(row.mode==="baseline"||row.mode==="fast-exact")?row.n:1;
+  const canonical=Number(row.state.canonical?.n);
+  const weekly=row.state.weekly?.find(x=>x.player_key==="example player");
+  const monthly=row.state.monthly?.find(x=>x.player_key==="example player");
+  const rankingValid=expected!==1||(Number(weekly?.entry_count)===1&&Number(monthly?.entry_count)===1);
+  return {n:row.n,skew:row.skew,mode:row.mode,expected,canonical,
+    valid:row.validResponses&&canonical===expected&&row.duplicates===row.posts-expected&&rankingValid,
+    rankingValid};
+});
+console.log(JSON.stringify({environment:"ephemeral local Miniflare D1",results:comparison,checks},null,2));
+if(checks.some(r=>!r.valid)) process.exitCode=1;
