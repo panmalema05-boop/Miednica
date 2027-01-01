@@ -20,7 +20,7 @@ function reduction(before,after) {
   return before>0?100*(before-after)/before:null;
 }
 const comparison=results.map(row=>{
-  const baseline=results.find(r=>r.n===row.n&&r.skew===row.skew&&r.mode==="baseline");
+  const baseline=results.find(r=>r.n===row.n&&r.skew===row.skew&&r.messageIndex===row.messageIndex&&r.mode==="baseline");
   const a=baseline.metrics,b=row.metrics;
   return {...row,reduction:{
     posts:reduction(baseline.posts,row.posts),
@@ -35,7 +35,7 @@ const checks=comparison.map(row=>{
   const weekly=row.state.weekly?.find(x=>x.player_key==="example player");
   const monthly=row.state.monthly?.find(x=>x.player_key==="example player");
   const rankingValid=expected!==1||(Number(weekly?.entry_count)===1&&Number(monthly?.entry_count)===1);
-  return {n:row.n,skew:row.skew,mode:row.mode,expected,canonical,
+  return {n:row.n,skew:row.skew,messageIndex:row.messageIndex,mode:row.mode,expected,canonical,
     valid:row.validResponses&&canonical===expected&&row.duplicates===row.posts-expected&&rankingValid,
     rankingValid};
 });
