@@ -27,9 +27,11 @@ export function makeAchievementFixtureFactory(allocate) {
       }
       await DB.prepare("INSERT INTO clan_achievements(event_key,category,player_name,item_name,value_gp,raw_message,created_at) VALUES(?,?,?,?,?,?,?)")
         .bind(await sha256("fixture-seed"),"DROP","Seed Player","Seed item",100,"Seed Player received a drop: Seed item",now).run();
+      const lookupPlan=(await DB.prepare("EXPLAIN QUERY PLAN SELECT event_key FROM clan_achievements WHERE raw_message = ? AND created_at > ? ORDER BY created_at DESC, id DESC LIMIT 1").bind("Example Player received a drop: Twisted bow",now-5000).all()).results;
+      const dedupPlan=(await DB.prepare("EXPLAIN QUERY PLAN SELECT 1 FROM clan_achievements WHERE raw_message = ? AND created_at > ?").bind("Example Player received a drop: Twisted bow",now-5000).all()).results;
       return {isolated:true,env:{DB},tokens,dispose:()=>local.dispose(),
         inspect:async()=>({
-          indexes,
+          indexes,lookupPlan,dedupPlan,
           canonical:await DB.prepare("SELECT COUNT(*) AS n FROM clan_achievements WHERE player_name = ?").bind("Example Player").first(),
           weekly:(await DB.prepare("SELECT player_key,entry_count FROM clan_weekly_player_entries ORDER BY player_key").all()).results,
           monthly:(await DB.prepare("SELECT player_key,entry_count FROM clan_monthly_player_entries ORDER BY player_key").all()).results
