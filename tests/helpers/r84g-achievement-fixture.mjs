@@ -4,13 +4,14 @@ import { sha256 } from "../../src/auth.mjs";
 // allocate must return a fresh local D1 binding and a disposal callback.
 // Never pass a deployed Worker binding.
 export function makeAchievementFixtureFactory(allocate) {
-  return async function makeFixture(n) {
+  return async function makeFixture(n, {messageIndex=false}={}) {
     if(!Number.isInteger(n)||n<1||n>100) throw new Error("Invalid client count");
     const local=await allocate();
     if(local.isolated!==true) throw new Error("Local database required");
     const DB=local.DB;
     try {
       await ensureClanAchievementTables({DB});
+      if(messageIndex) await DB.prepare('CREATE INDEX idx_r84g_message_created ON clan_achievements(raw_message, created_at DESC)').run();
       // Capture actual fixture indexes; do not silently add an unverified production index.
       const indexes=(await DB.prepare("PRAGMA index_list(clan_achievements)").all()).results;
       if(!indexes.some(index=>Number(index.unique)===1)) throw new Error("Missing unique achievement index");
