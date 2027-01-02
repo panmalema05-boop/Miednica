@@ -9,6 +9,6 @@
     "r84g:large": "node r84g-run-local.mjs --large-history"
   },
   "devDependencies": {
-    "wrangler": "4.176.0"
+    "miniflare": "4.20250428.1"
   }
 }
