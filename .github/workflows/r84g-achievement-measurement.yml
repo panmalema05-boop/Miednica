@@ -1,0 +1,42 @@
+name: R84g isolated achievement measurement
+on:
+  workflow_dispatch:
+    inputs:
+      large_history:
+        description: Include large historical datasets
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated dependencies
+        run: npm --prefix tests install --no-audit --no-fund
+      - name: Record dependency versions
+        run: |
+          mkdir -p r84g-results
+          node --version > r84g-results/node-version.txt
+          npm --prefix tests ls --all --json > r84g-results/dependencies.json
+      - name: Measure local D1
+        env:
+          LARGE_HISTORY: ${{ inputs.large_history }}
+        run: |
+          args=()
+          if [[ "$LARGE_HISTORY" == "true" ]]; then args+=(--large-history); fi
+          node tests/r84g-run-local.mjs "${args[@]}" > r84g-results/report.json 2> r84g-results/stderr.log
+      - name: Upload measurement report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r84g-measurement
+          path: r84g-results/
+          if-no-files-found: warn
