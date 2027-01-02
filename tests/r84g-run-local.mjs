@@ -7,14 +7,17 @@ import { measureAchievementMatrix } from "./r84g-achievement-matrix.mjs";
 
 async function allocate() {
   const mf=new Miniflare({
-    modules:true,
-    script:"export default { fetch() { return new Response('isolated'); } }",
-    compatibilityDate:"2025-01-01",
-    d1Databases:{DB:"r84g-isolated"},
+    workers:[{
+      name:"r84g-isolated",
+      modules:true,
+      script:"export default { fetch() { return new Response('isolated'); } }",
+      compatibilityDate:"2025-01-01",
+      d1Databases:{DB:"r84g-isolated"}
+    }],
     d1Persist:false
   });
   try {
-    return {isolated:true,DB:await mf.getD1Database("DB"),dispose:()=>mf.dispose()};
+    return {isolated:true,DB:await mf.getD1Database("DB","r84g-isolated"),dispose:()=>mf.dispose()};
   } catch(error) { await mf.dispose(); throw error; }
 }
 
