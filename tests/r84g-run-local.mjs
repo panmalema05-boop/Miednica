@@ -1,4 +1,7 @@
-import { Miniflare } from "miniflare";
+import { createRequire } from "node:module";
+const require=createRequire(import.meta.url);
+const wranglerRequire=createRequire(require.resolve("wrangler/package.json"));
+const { Miniflare }=wranglerRequire("miniflare");
 import { makeAchievementFixtureFactory } from "./helpers/r84g-achievement-fixture.mjs";
 import { measureAchievementMatrix } from "./r84g-achievement-matrix.mjs";
 
