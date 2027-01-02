@@ -1,23 +1,17 @@
-import { createRequire } from "node:module";
-const require=createRequire(import.meta.url);
-const wranglerRequire=createRequire(require.resolve("wrangler/package.json"));
-const { Miniflare }=wranglerRequire("miniflare");
+import { Miniflare } from "miniflare";
 import { makeAchievementFixtureFactory } from "./helpers/r84g-achievement-fixture.mjs";
 import { measureAchievementMatrix } from "./r84g-achievement-matrix.mjs";
 
 async function allocate() {
   const mf=new Miniflare({
-    workers:[{
-      name:"r84g-isolated",
-      modules:true,
-      script:"export default { fetch() { return new Response('isolated'); } }",
-      compatibilityDate:"2025-01-01",
-      d1Databases:{DB:"r84g-isolated"}
-    }],
+    modules:true,
+    script:"export default { fetch() { return new Response('isolated'); } }",
+    compatibilityDate:"2025-01-01",
+    d1Databases:{DB:"r84g-isolated"},
     d1Persist:false
   });
   try {
-    return {isolated:true,DB:await mf.getD1Database("DB","r84g-isolated"),dispose:()=>mf.dispose()};
+    return {isolated:true,DB:await mf.getD1Database("DB"),dispose:()=>mf.dispose()};
   } catch(error) { await mf.dispose(); throw error; }
 }
 
