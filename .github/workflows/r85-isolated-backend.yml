@@ -1,0 +1,43 @@
+name: R85 isolated backend validation
+on:
+  push:
+    branches: ['review/r84d-achievement-ack']
+    paths: ['.github/workflows/r85-isolated-backend.yml']
+permissions:
+  contents: read
+jobs:
+  negotiation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/r84h-websocket-negotiation.test.mjs
+  measurement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [basic, large]
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix tests install --no-audit --no-fund
+      - run: |
+          mkdir -p r85-results
+          if [ "${{ matrix.mode }}" = large ]; then
+            node tests/r84g-run-local.mjs --large-history > r85-results/report.json 2> r85-results/stderr.log
+          else
+            node tests/r84g-run-local.mjs > r85-results/report.json 2> r85-results/stderr.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r85-d1-${{ matrix.mode }}
+          path: r85-results/
