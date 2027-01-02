@@ -37,7 +37,7 @@ const checks=comparison.map(row=>{
   const canonical=Number(row.state.canonical?.n);
   const weekly=row.state.weekly?.find(x=>x.player_key==="example player");
   const monthly=row.state.monthly?.find(x=>x.player_key==="example player");
-  const rankingValid=expected!==1||(Number(weekly?.entry_count)===1&&Number(monthly?.entry_count)===1);
+  const rankingValid=Number(weekly?.entry_count)===expected&&Number(monthly?.entry_count)===expected;
   return {n:row.n,skew:row.skew,messageIndex:row.messageIndex,historySize:row.historySize,mode:row.mode,expected,canonical,
     valid:row.validResponses&&canonical===expected&&row.duplicates===row.posts-expected&&rankingValid,
     rankingValid};
