@@ -29,6 +29,11 @@ export class RealtimeHub extends DurableObject {
   publish(topic,mutationId){return this.core.publish(topic,mutationId);}
   publishPluginCoffer(value,updatedAt){return this.core.publishPluginCoffer(value,updatedAt);}
   publishPluginParty(){return this.core.publishPluginParty();}
+  publishAchievementAcks(eventKey,owner,messageKey,createdAt){
+    const exact=this.core.publishAchievementCommitted(eventKey,owner);
+    const message=this.core.publishAchievementMessageCommitted(messageKey,owner,createdAt);
+    return {exact,message};
+  }
   publishAchievementMessageCommitted(key,owner,createdAt){return this.core.publishAchievementMessageCommitted(key,owner,createdAt);}
   publishAchievementCommitted(eventKey,owner){return this.core.publishAchievementCommitted(eventKey,owner);}
   invalidateAchievementReporters(owner,clientId,keepOwner){return this.core.invalidateAchievementReporters(owner,clientId,keepOwner);}
