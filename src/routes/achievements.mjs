@@ -1,5 +1,5 @@
 import { missingTable, readWithSchemaFallback } from "../storage/schema-read-fallback.mjs";
-import { notifyAchievementCommitted, notifyAchievementMessageCommitted } from "../realtime/adapter.mjs";
+import { notifyAchievementAcks } from "../realtime/adapter.mjs";
 import { insertAchievementMessage, readRecentAchievementMessage } from "../realtime/achievement-message-dedup.mjs";
 import { sha256 } from "../auth.mjs";
 import { getWarsawWeekBounds, getWarsawMonthBounds } from "../warsaw-calendar.mjs";
@@ -31,10 +31,9 @@ async function achievementReportResponse(env, achievement, { eventKey, token, to
     }
   }
   // The row exists and owner Share processing has completed. ACK is best effort.
-  await notifyAchievementCommitted(env, eventKey, tokenHash);
-  if (env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED === "true" && env.ACHIEVEMENT_MESSAGE_ACK_ENABLED === "true" && typeof achievement.raw_message === "string" && Number.isSafeInteger(achievement.created_at)) {
-    await notifyAchievementMessageCommitted(env, await sha256(achievement.raw_message), tokenHash, achievement.created_at);
-  }
+  const messageKey = env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED === "true" && env.ACHIEVEMENT_MESSAGE_ACK_ENABLED === "true" && typeof achievement.raw_message === "string" && Number.isSafeInteger(achievement.created_at)
+    ? await sha256(achievement.raw_message) : null;
+  await notifyAchievementAcks(env, eventKey, tokenHash, messageKey, achievement.created_at);
   return Response.json({
     success: true,
     achievementId: achievement.id,
