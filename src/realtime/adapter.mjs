@@ -156,3 +156,12 @@ export async function notifyAchievementCommitted(env,eventKey,owner) {
   try { const target=pluginHub(env); return target ? await target.publishAchievementCommitted(eventKey,owner) : false; }
   catch { return false; }
 }
+
+// Combined RPC; older DO implementations retain the independent fallback.
+export async function notifyAchievementAcks(env,eventKey,owner,messageKey,createdAt) {
+  if (!achievementRegistryEnabled(env) || env.ACHIEVEMENT_COMMIT_ACK_ENABLED !== "true") return false;
+  if (env.ACHIEVEMENT_MESSAGE_DEDUP_ENABLED !== "true" || env.ACHIEVEMENT_MESSAGE_ACK_ENABLED !== "true" || !messageKey) return notifyAchievementCommitted(env,eventKey,owner);
+  try { const target=pluginHub(env); if(target) return await target.publishAchievementAcks(eventKey,owner,messageKey,createdAt); } catch {}
+  await notifyAchievementCommitted(env,eventKey,owner);
+  return notifyAchievementMessageCommitted(env,messageKey,owner,createdAt);
+}
