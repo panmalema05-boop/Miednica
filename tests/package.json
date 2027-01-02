@@ -1,0 +1,14 @@
+{
+  "name": "mennica-r84g-local",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "r84g": "node r84g-run-local.mjs",
+    "r84g:large": "node r84g-run-local.mjs --large-history"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}
