@@ -36,6 +36,10 @@ jobs:
           else
             node tests/r84g-run-local.mjs > r85-results/report.json 2> r85-results/stderr.log
           fi
+      - name: Print measurement diagnostics
+        if: always()
+        run: |
+          if [ -f r85-results/stderr.log ]; then cat r85-results/stderr.log; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
