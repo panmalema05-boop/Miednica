@@ -31,7 +31,7 @@ export function makeAchievementFixtureFactory(allocate) {
       if(![0,1000,10000,100000].includes(historySize)) throw new Error("Invalid history size");
       for(let offset=0;offset<historySize;offset+=500) {
         const count=Math.min(500,historySize-offset);
-        await DB.prepare("WITH RECURSIVE seq(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM seq WHERE i+1 < ?) INSERT INTO clan_achievements(event_key,category,player_name,item_name,value_gp,raw_message,created_at) SELECT 'history-' || (i+?), 'DROP', 'Historical Player', 'Historical item', 100, 'Historical drop ' || (i+?), ? FROM seq").bind(count,offset,offset,now-86400000).run();
+        await DB.prepare("WITH RECURSIVE seq(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM seq WHERE i+1 < ?) INSERT INTO clan_achievements(event_key,category,player_name,item_name,value_gp,raw_message,created_at) SELECT 'history-' || (i+?), 'DROP', 'Historical Player', 'Historical item', 100, 'Historical drop ' || (i+?), ? FROM seq").bind(count,offset,offset,now-40*86400000).run();
       }
       const lookupPlan=(await DB.prepare("EXPLAIN QUERY PLAN SELECT event_key FROM clan_achievements WHERE raw_message = ? AND created_at > ? ORDER BY created_at DESC, id DESC LIMIT 1").bind("Example Player received a drop: Twisted bow",now-5000).all()).results;
       const dedupPlan=(await DB.prepare("EXPLAIN QUERY PLAN SELECT 1 FROM clan_achievements WHERE raw_message = ? AND created_at > ?").bind("Example Player received a drop: Twisted bow",now-5000).all()).results;
